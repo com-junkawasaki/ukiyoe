@@ -12,6 +12,7 @@ members = [
     "crates/pal",
     "crates/backends",
     "examples/basic",
+    "examples/texture",
 ]
 
 [workspace.dependencies]
