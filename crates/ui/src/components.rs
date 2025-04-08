@@ -515,3 +515,287 @@ impl From<TextField> for Element {
         }
     }
 }
+
+/// A checkbox component for boolean input
+pub struct Checkbox {
+    label: String,
+    checked: bool,
+    style: Option<Style>,
+    on_change: Option<Event>,
+}
+
+impl Checkbox {
+    /// Create a new checkbox with label
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            checked: false,
+            style: None,
+            on_change: None,
+        }
+    }
+    
+    /// Set initial checked state
+    pub fn with_checked(mut self, checked: bool) -> Self {
+        self.checked = checked;
+        self
+    }
+    
+    /// Set on-change event
+    pub fn with_on_change(mut self, event_id: impl Into<String>, params: Option<Vec<(String, String)>>) -> Self {
+        let mut event_params = std::collections::HashMap::new();
+        if let Some(p) = params {
+            for (key, value) in p {
+                event_params.insert(key, value);
+            }
+        }
+        
+        self.on_change = Some(Event {
+            name: "change".to_string(),
+            event_id: event_id.into(),
+            params: event_params,
+        });
+        
+        self
+    }
+    
+    /// Set style
+    pub fn with_style(mut self, style: Style) -> Self {
+        self.style = Some(style);
+        self
+    }
+    
+    /// Build the checkbox element
+    pub fn build(self) -> Element {
+        // Create container for checkbox and label
+        let mut container = Element::new("container")
+            .with_attribute(Attribute::Layout(Layout {
+                direction: crate::layout::Direction::Horizontal,
+                align_items: Some(crate::layout::Alignment::Center),
+                gap: Some(8.0),
+                ..Default::default()
+            }));
+        
+        // Create checkbox visual element
+        let mut checkbox = Element::new("rect")
+            .with_attribute(Attribute::Number("width".to_string(), 20.0))
+            .with_attribute(Attribute::Number("height".to_string(), 20.0))
+            .with_attribute(Attribute::Number("cornerRadius".to_string(), 4.0))
+            .with_attribute(Attribute::NumberArray("borderColor".to_string(), 
+                vec![0.7, 0.7, 0.7, 1.0]))
+            .with_attribute(Attribute::Number("borderWidth".to_string(), 1.0));
+        
+        // If checked, add checkmark
+        if self.checked {
+            checkbox = checkbox
+                .with_attribute(Attribute::NumberArray("backgroundColor".to_string(), 
+                    vec![0.2, 0.6, 1.0, 1.0]));
+            
+            let checkmark = Element::new("path")
+                .with_attribute(Attribute::String("path".to_string(), "M4,10 L8,14 L16,6".to_string()))
+                .with_attribute(Attribute::NumberArray("strokeColor".to_string(), 
+                    vec![1.0, 1.0, 1.0, 1.0]))
+                .with_attribute(Attribute::Number("strokeWidth".to_string(), 2.0));
+                
+            checkbox = checkbox.with_child(checkmark);
+        }
+        
+        // Create label
+        let label = Element::new("text")
+            .with_attribute(Attribute::String("content".to_string(), self.label))
+            .with_attribute(Attribute::Number("fontSize".to_string(), 16.0));
+        
+        // Add checkbox and label to container
+        container = container.with_child(checkbox).with_child(label);
+        
+        // Add event handler to container
+        if let Some(event) = self.on_change {
+            container = container.with_event(event);
+        }
+        
+        // Add style if provided
+        if let Some(style) = self.style {
+            container = container.with_attribute(Attribute::Style(style));
+        }
+        
+        container
+    }
+}
+
+impl From<Checkbox> for Element {
+    fn from(checkbox: Checkbox) -> Self {
+        let mut attributes = Vec::new();
+        let mut events = Vec::new();
+        
+        if let Some(style) = checkbox.style {
+            attributes.push(Attribute::Style(style));
+        }
+        
+        if let Some(event) = checkbox.on_change {
+            events.push(event);
+        }
+        
+        // Create a custom element for checkbox
+        Element::Custom {
+            tag: "checkbox".to_string(),
+            attributes: attributes,
+            events: events,
+            children: vec![
+                // Checkbox indicator
+                Element::new("rect")
+                    .with_attribute(Attribute::Number("width".to_string(), 20.0))
+                    .with_attribute(Attribute::Number("height".to_string(), 20.0))
+                    .with_attribute(Attribute::Number("cornerRadius".to_string(), 4.0))
+                    .with_attribute(Attribute::NumberArray("color".to_string(), 
+                        if checkbox.checked { vec![0.2, 0.6, 1.0, 1.0] } else { vec![1.0, 1.0, 1.0, 1.0] }))
+                    .with_attribute(Attribute::NumberArray("borderColor".to_string(), 
+                        vec![0.7, 0.7, 0.7, 1.0]))
+                    .with_attribute(Attribute::Number("borderWidth".to_string(), 1.0)),
+                // Label
+                Element::new("text")
+                    .with_attribute(Attribute::String("content".to_string(), checkbox.label))
+                    .with_attribute(Attribute::Number("fontSize".to_string(), 16.0))
+                    .with_attribute(Attribute::Number("x".to_string(), 30.0))
+                    .with_attribute(Attribute::Number("y".to_string(), 10.0)),
+            ],
+        }
+    }
+}
+
+/// A radio button component for mutually exclusive selection
+pub struct RadioButton {
+    /// Label for the radio button
+    label: String,
+    /// Value associated with this radio button
+    value: String,
+    /// Group name for mutually exclusive selection
+    group: String,
+    /// Whether this radio button is selected
+    selected: bool,
+    /// Style for the radio button
+    style: Option<Style>,
+    /// On change event
+    on_change: Option<Event>,
+}
+
+impl RadioButton {
+    /// Create a new radio button with label and value
+    pub fn new(label: impl Into<String>, value: impl Into<String>, group: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            value: value.into(),
+            group: group.into(),
+            selected: false,
+            style: None,
+            on_change: None,
+        }
+    }
+    
+    /// Set whether this radio button is selected
+    pub fn with_selected(mut self, selected: bool) -> Self {
+        self.selected = selected;
+        self
+    }
+    
+    /// Set on-change event
+    pub fn with_on_change(mut self, event_id: impl Into<String>, params: Option<Vec<(String, String)>>) -> Self {
+        let mut event_params = std::collections::HashMap::new();
+        if let Some(p) = params {
+            for (key, value) in p {
+                event_params.insert(key, value);
+            }
+        }
+        
+        // Add radio button value to parameters
+        event_params.insert("value".to_string(), self.value.clone());
+        
+        self.on_change = Some(Event {
+            name: "change".to_string(),
+            event_id: event_id.into(),
+            params: event_params,
+        });
+        
+        self
+    }
+    
+    /// Set style
+    pub fn with_style(mut self, style: Style) -> Self {
+        self.style = Some(style);
+        self
+    }
+}
+
+impl From<RadioButton> for Element {
+    fn from(radio: RadioButton) -> Self {
+        let mut attributes = Vec::new();
+        let mut events = Vec::new();
+        
+        if let Some(style) = radio.style {
+            attributes.push(Attribute::Style(style));
+        }
+        
+        if let Some(event) = radio.on_change {
+            events.push(event);
+        }
+        
+        Element::RadioButton {
+            attributes,
+            events,
+            group: radio.group,
+            value: radio.value,
+            label: radio.label,
+            selected: radio.selected,
+        }
+    }
+}
+
+impl RadioButton {
+    /// Build a radio button element manually (legacy method)
+    pub fn build(self) -> Element {
+        // Create container for radio button and label
+        let mut container = Element::new("container")
+            .with_attribute(Attribute::Layout(Layout {
+                direction: crate::layout::Direction::Horizontal,
+                align_items: Some(crate::layout::Alignment::Center),
+                gap: Some(8.0),
+                ..Default::default()
+            }));
+        
+        // Create radio button visual element (circle)
+        let mut radio = Element::new("circle")
+            .with_attribute(Attribute::Number("radius".to_string(), 10.0))
+            .with_attribute(Attribute::NumberArray("borderColor".to_string(), 
+                vec![0.7, 0.7, 0.7, 1.0]))
+            .with_attribute(Attribute::Number("borderWidth".to_string(), 1.0));
+        
+        // If selected, add inner circle
+        if self.selected {
+            let inner_circle = Element::new("circle")
+                .with_attribute(Attribute::Number("radius".to_string(), 5.0))
+                .with_attribute(Attribute::NumberArray("color".to_string(), 
+                    vec![0.2, 0.6, 1.0, 1.0]));
+            
+            radio = radio.with_child(inner_circle);
+        }
+        
+        // Create label
+        let label = Element::new("text")
+            .with_attribute(Attribute::String("content".to_string(), self.label))
+            .with_attribute(Attribute::Number("fontSize".to_string(), 16.0));
+        
+        // Add radio button and label to container
+        container = container.with_child(radio).with_child(label);
+        
+        // Add event handler to container
+        if let Some(event) = self.on_change {
+            container = container.with_event(event);
+        }
+        
+        // Add style if provided
+        if let Some(style) = self.style {
+            container = container.with_attribute(Attribute::Style(style));
+        }
+        
+        container
+    }
+}

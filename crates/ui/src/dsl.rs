@@ -77,6 +77,15 @@ pub enum Element {
         placeholder: String,
         value: String,
     },
+    /// RadioButton element
+    RadioButton {
+        attributes: Vec<Attribute>,
+        events: Vec<Event>,
+        group: String,
+        value: String,
+        label: String,
+        selected: bool,
+    },
     /// Custom element
     Custom {
         tag: String,
@@ -365,6 +374,10 @@ impl Element {
                 attributes.push(attr);
                 Element::TextField { attributes, events, placeholder, value }
             },
+            Element::RadioButton { mut attributes, events, group, value, label, selected } => {
+                attributes.push(attr);
+                Element::RadioButton { attributes, events, group, value, label, selected }
+            },
             Element::Custom { tag, mut attributes, events, children } => {
                 attributes.push(attr);
                 Element::Custom { tag, attributes, events, children }
@@ -386,6 +399,10 @@ impl Element {
             Element::TextField { mut attributes, events, placeholder, value } => {
                 events.push(event);
                 Element::TextField { attributes, events, placeholder, value }
+            },
+            Element::RadioButton { mut attributes, events, group, value, label, selected } => {
+                events.push(event);
+                Element::RadioButton { attributes, events, group, value, label, selected }
             },
             Element::Custom { tag, attributes, mut events, children } => {
                 events.push(event);
