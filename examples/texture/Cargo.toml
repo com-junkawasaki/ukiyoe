@@ -20,4 +20,12 @@ path = "main.rs"
 
 [[bin]]
 name = "generate_texture"
-path = "assets/generate_texture.rs" 
+path = "assets/generate_texture.rs"
+
+[[bin]]
+name = "generate_texture2"
+path = "assets/generate_texture2.rs"
+
+[[bin]]
+name = "generate_texture3"
+path = "assets/generate_texture3.rs" 

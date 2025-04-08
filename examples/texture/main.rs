@@ -3,13 +3,14 @@ use winit::{
     event_loop::{ControlFlow, EventLoop},
     window::{Window, WindowBuilder},
 };
-use std::path::Path;
 use futures::executor::block_on;
 use wgpu::util::DeviceExt;
-use std::time::{Duration, Instant};
+use std::time::Instant;
+use std::path::Path;
+use image::GenericImageView;
 
 mod ui_widget;
-use ui_widget::{UIWidgetManager, Color, Rect};
+use ui_widget::{UIWidgetManager, Color};
 
 struct State {
     surface: wgpu::Surface,
@@ -22,6 +23,10 @@ struct State {
     index_buffer: wgpu::Buffer,
     num_indices: u32,
     diffuse_bind_group: wgpu::BindGroup,
+    diffuse_texture: wgpu::Texture,
+    diffuse_texture_view: wgpu::TextureView,
+    texture_bind_group_layout: wgpu::BindGroupLayout,
+    diffuse_sampler: wgpu::Sampler,
     effect_pipeline: Option<wgpu::RenderPipeline>,
     effect_bind_group: Option<wgpu::BindGroup>,
     effect_params_buffer: Option<wgpu::Buffer>,
@@ -33,6 +38,9 @@ struct State {
     mouse_position: (f32, f32),
     is_mouse_down: bool,
     active_widget: Option<String>,
+    current_texture_path: String,
+    available_textures: Vec<String>,
+    current_texture_index: usize,
 }
 
 // エフェクトのパラメータ
@@ -144,60 +152,18 @@ impl State {
         };
         surface.configure(&device, &config);
 
-        // Generate texture data
-        let width = 256;
-        let height = 256;
-        let mut rgba = Vec::with_capacity((width * height * 4) as usize);
-        for y in 0..height {
-            for x in 0..width {
-                let r = (0.3 * x as f32) as u8;
-                let g = (0.3 * y as f32) as u8;
-                let b = 128_u8;
-                let a = 255_u8;
-                
-                rgba.push(r);
-                rgba.push(g);
-                rgba.push(b);
-                rgba.push(a);
-            }
-        }
+        // 利用可能なテクスチャのリストを作成
+        let available_textures = vec![
+            "assets/sample_texture.png".to_string(),
+            "assets/checkerboard_texture.png".to_string(),
+            "assets/circles_texture.png".to_string(),
+        ];
+        let current_texture_path = available_textures[0].clone();
 
-        let texture_size = wgpu::Extent3d {
-            width,
-            height,
-            depth_or_array_layers: 1,
-        };
-
-        let diffuse_texture = device.create_texture(
-            &wgpu::TextureDescriptor {
-                size: texture_size,
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D2,
-                format: wgpu::TextureFormat::Rgba8UnormSrgb,
-                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-                label: Some("diffuse_texture"),
-                view_formats: &[],
-            }
-        );
-
-        queue.write_texture(
-            wgpu::ImageCopyTexture {
-                texture: &diffuse_texture,
-                mip_level: 0,
-                origin: wgpu::Origin3d::ZERO,
-                aspect: wgpu::TextureAspect::All,
-            },
-            &rgba,
-            wgpu::ImageDataLayout {
-                offset: 0,
-                bytes_per_row: Some(4 * width),
-                rows_per_image: Some(height),
-            },
-            texture_size,
-        );
-
+        // テクスチャをファイルから読み込む
+        let diffuse_texture = Self::load_texture(&device, &queue, &current_texture_path).unwrap();
         let diffuse_texture_view = diffuse_texture.create_view(&wgpu::TextureViewDescriptor::default());
+        
         let diffuse_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             address_mode_u: wgpu::AddressMode::ClampToEdge,
             address_mode_v: wgpu::AddressMode::ClampToEdge,
@@ -403,7 +369,7 @@ impl State {
         let num_indices = INDICES.len() as u32;
 
         // UIWidgetManagerはnewの外で作成し、後で初期化する
-        let mut state = Self {
+        let state = Self {
             surface,
             device,
             queue,
@@ -414,6 +380,10 @@ impl State {
             index_buffer,
             num_indices,
             diffuse_bind_group,
+            diffuse_texture,
+            diffuse_texture_view,
+            texture_bind_group_layout,
+            diffuse_sampler,
             effect_pipeline: Some(effect_pipeline),
             effect_bind_group: Some(effect_params_bind_group),
             effect_params_buffer: Some(effect_params_buffer),
@@ -424,9 +394,71 @@ impl State {
             mouse_position: (0.0, 0.0),
             is_mouse_down: false,
             active_widget: None,
+            current_texture_path,
+            available_textures,
+            current_texture_index: 0,
         };
 
         state
+    }
+
+    // テクスチャをファイルから読み込む関数を追加
+    fn load_texture(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        path: &str,
+    ) -> Result<wgpu::Texture, String> {
+        // まずファイルパスが存在するか確認
+        let path = Path::new(path);
+        if !path.exists() {
+            return Err(format!("テクスチャファイルが見つかりません: {:?}", path));
+        }
+
+        // 画像を読み込み
+        let img = match image::open(path) {
+            Ok(img) => img,
+            Err(e) => return Err(format!("画像の読み込みに失敗しました: {}", e)),
+        };
+        
+        let dimensions = img.dimensions();
+        let rgba = img.to_rgba8();
+
+        let texture_size = wgpu::Extent3d {
+            width: dimensions.0,
+            height: dimensions.1,
+            depth_or_array_layers: 1,
+        };
+
+        let texture = device.create_texture(
+            &wgpu::TextureDescriptor {
+                size: texture_size,
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba8UnormSrgb,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                label: Some("diffuse_texture"),
+                view_formats: &[],
+            }
+        );
+
+        queue.write_texture(
+            wgpu::ImageCopyTexture {
+                texture: &texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            &rgba,
+            wgpu::ImageDataLayout {
+                offset: 0,
+                bytes_per_row: Some(4 * dimensions.0),
+                rows_per_image: Some(dimensions.1),
+            },
+            texture_size,
+        );
+
+        Ok(texture)
     }
 
     fn resize(&mut self, new_size: winit::dpi::PhysicalSize<u32>) {
@@ -503,6 +535,27 @@ impl State {
                     VirtualKeyCode::Down => {
                         self.effect_params.intensity = (self.effect_params.intensity - 0.1).max(0.0);
                         self.update_ui_widgets();
+                        true
+                    },
+                    // リロード - テクスチャを再読み込み
+                    VirtualKeyCode::R => {
+                        if let Err(e) = self.reload_texture(self.current_texture_path.clone()) {
+                            eprintln!("テクスチャのリロードに失敗: {}", e);
+                        }
+                        true
+                    },
+                    // 次のテクスチャ
+                    VirtualKeyCode::Right => {
+                        if let Err(e) = self.next_texture() {
+                            eprintln!("次のテクスチャの読み込みに失敗: {}", e);
+                        }
+                        true
+                    },
+                    // 前のテクスチャ
+                    VirtualKeyCode::Left => {
+                        if let Err(e) = self.prev_texture() {
+                            eprintln!("前のテクスチャの読み込みに失敗: {}", e);
+                        }
                         true
                     },
                     _ => false,
@@ -598,7 +651,7 @@ impl State {
         }
     }
 
-    // UIウィジェットの初期化・更新 - 一時的な回避策
+    // UIウィジェットの初期化・更新
     fn initialize_ui(&mut self) {
         let device = &self.device;
         let queue = &self.queue;
@@ -610,7 +663,23 @@ impl State {
         // 背景パネル
         ui_manager.add_widget(
             "background_panel".to_string(),
-            ui_widget::create_panel(10.0, 10.0, 220.0, 130.0, Color::new(0.1, 0.1, 0.1, 0.8))
+            ui_widget::create_panel(10.0, 10.0, 220.0, 150.0, Color::new(0.1, 0.1, 0.1, 0.8))
+        );
+        
+        // タイトル
+        let effect_name = match self.effect_params.effect_type {
+            0 => "なし",
+            1 => "グレースケール",
+            2 => "セピア",
+            3 => "波紋",
+            4 => "色反転",
+            5 => "彩度調整",
+            _ => "不明",
+        };
+        
+        ui_manager.add_widget(
+            "title_panel".to_string(),
+            ui_widget::create_panel(15.0, 15.0, 210.0, 25.0, Color::new(0.2, 0.2, 0.3, 1.0))
         );
         
         // エフェクトタイプボタン
@@ -618,7 +687,7 @@ impl State {
         let button_width = 30.0;
         let button_height = 30.0;
         let button_spacing = 5.0;
-        let button_y = 20.0;
+        let button_y = 50.0;
         
         for i in 0..6 {
             let x = button_x + (button_width + button_spacing) * i as f32;
@@ -636,7 +705,7 @@ impl State {
         
         // 強度スライダー
         let (bg, fill) = ui_widget::create_slider(
-            20.0, 60.0, 200.0, 20.0,
+            20.0, 90.0, 200.0, 20.0,
             self.effect_params.intensity,
             Color::new(0.2, 0.2, 0.2, 1.0),
             Color::new(0.2, 0.6, 1.0, 1.0)
@@ -644,6 +713,12 @@ impl State {
         
         ui_manager.add_widget("intensity_slider_bg".to_string(), bg);
         ui_manager.add_widget("intensity_slider_fill".to_string(), fill);
+        
+        // 強度値表示
+        ui_manager.add_widget(
+            "intensity_value".to_string(),
+            ui_widget::create_panel(130.0, 90.0, 80.0, 20.0, Color::new(0.2, 0.2, 0.3, 0.0))
+        );
         
         // エフェクトのオン/オフトグル
         let toggle_color = if self.use_effects {
@@ -654,7 +729,16 @@ impl State {
         
         ui_manager.add_widget(
             "effect_toggle".to_string(),
-            ui_widget::create_button(20.0, 100.0, 100.0, 30.0, toggle_color, if self.use_effects { "ON" } else { "OFF" })
+            ui_widget::create_button(20.0, 120.0, 200.0, 30.0, toggle_color, if self.use_effects { "エフェクト: 有効" } else { "エフェクト: 無効" })
+        );
+        
+        // テクスチャ情報の表示を追加
+        let texture_path = Path::new(&self.current_texture_path);
+        let texture_name = texture_path.file_name().unwrap_or_else(|| std::ffi::OsStr::new("unknown")).to_string_lossy();
+        
+        ui_manager.add_widget(
+            "texture_info".to_string(),
+            ui_widget::create_panel(20.0, 150.0, 200.0, 25.0, Color::new(0.2, 0.2, 0.3, 0.5))
         );
         
         // 安全でない方法だが、開発用として一時的に使用
@@ -732,6 +816,70 @@ impl State {
 
         Ok(())
     }
+
+    // テクスチャのリロード機能
+    fn reload_texture(&mut self, texture_path: String) -> Result<(), String> {
+        // 新しいテクスチャをロード
+        let new_texture = match Self::load_texture(&self.device, &self.queue, &texture_path) {
+            Ok(texture) => texture,
+            Err(e) => return Err(e),
+        };
+        
+        // 古いテクスチャを置き換え
+        self.diffuse_texture = new_texture;
+        self.diffuse_texture_view = self.diffuse_texture.create_view(&wgpu::TextureViewDescriptor::default());
+        
+        // 新しいバインドグループを作成
+        self.diffuse_bind_group = self.device.create_bind_group(
+            &wgpu::BindGroupDescriptor {
+                layout: &self.texture_bind_group_layout,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: wgpu::BindingResource::TextureView(&self.diffuse_texture_view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: wgpu::BindingResource::Sampler(&self.diffuse_sampler),
+                    }
+                ],
+                label: Some("diffuse_bind_group"),
+            }
+        );
+        
+        // 現在のテクスチャパスを更新
+        self.current_texture_path = texture_path;
+        
+        Ok(())
+    }
+
+    // 次のテクスチャに切り替え
+    fn next_texture(&mut self) -> Result<(), String> {
+        if self.available_textures.is_empty() {
+            return Err("利用可能なテクスチャがありません".to_string());
+        }
+        
+        self.current_texture_index = (self.current_texture_index + 1) % self.available_textures.len();
+        let next_texture = self.available_textures[self.current_texture_index].clone();
+        
+        self.reload_texture(next_texture)
+    }
+
+    // 前のテクスチャに切り替え
+    fn prev_texture(&mut self) -> Result<(), String> {
+        if self.available_textures.is_empty() {
+            return Err("利用可能なテクスチャがありません".to_string());
+        }
+        
+        self.current_texture_index = if self.current_texture_index == 0 {
+            self.available_textures.len() - 1
+        } else {
+            self.current_texture_index - 1
+        };
+        
+        let prev_texture = self.available_textures[self.current_texture_index].clone();
+        self.reload_texture(prev_texture)
+    }
 }
 
 fn main() {
@@ -755,6 +903,8 @@ fn main() {
     println!("E - Toggle effects on/off");
     println!("0-5 - Change effect type (0: None, 1: Grayscale, 2: Sepia, 3: Ripple, 4: Invert, 5: Saturation)");
     println!("Up/Down - Adjust effect intensity");
+    println!("Left/Right - Switch between textures");
+    println!("R - Reload current texture");
     println!("Mouse - Interact with UI widgets");
     println!("Esc - Exit");
 

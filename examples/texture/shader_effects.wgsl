@@ -40,6 +40,23 @@ var<uniform> params: EffectParams;
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     var tex_coords = in.tex_coords;
+    
+    // 波紋効果の座標計算を条件分岐の外で行う
+    if (params.effect_type == 3u) {
+        let center = vec2<f32>(0.5, 0.5);
+        let dist = distance(tex_coords, center);
+        let freq = 20.0 * params.intensity;
+        let time_factor = params.time * 2.0;
+        let offset = sin(dist * freq - time_factor) * 0.01 * params.intensity;
+        
+        let dir = normalize(tex_coords - center);
+        tex_coords = tex_coords + dir * offset;
+        
+        // 座標の範囲を0.0〜1.0に制限
+        tex_coords = clamp(tex_coords, vec2<f32>(0.0), vec2<f32>(1.0));
+    }
+    
+    // テクスチャサンプリングを条件分岐の外で行う
     var color = textureSample(t_diffuse, s_diffuse, tex_coords);
     
     // エフェクトのタイプによって異なる処理を行う
@@ -68,22 +85,9 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
                 color.a
             );
         }
-        // 波紋効果
+        // 波紋効果（座標変換は上で済んでいるので何もしない）
         case 3u: {
-            let center = vec2<f32>(0.5, 0.5);
-            let dist = distance(tex_coords, center);
-            let freq = 20.0 * params.intensity;
-            let time_factor = params.time * 2.0;
-            let offset = sin(dist * freq - time_factor) * 0.01 * params.intensity;
-            
-            let dir = normalize(tex_coords - center);
-            let distorted_coords = tex_coords + dir * offset;
-            
-            // サンプリング範囲を制限
-            if (distorted_coords.x >= 0.0 && distorted_coords.x <= 1.0 && 
-                distorted_coords.y >= 0.0 && distorted_coords.y <= 1.0) {
-                color = textureSample(t_diffuse, s_diffuse, distorted_coords);
-            }
+            // 処理は既に上で行われている
         }
         // 色反転
         case 4u: {
