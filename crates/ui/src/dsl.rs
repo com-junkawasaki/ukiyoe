@@ -5,6 +5,8 @@
 use std::collections::HashMap;
 use anyhow::Result;
 use gftd_core::scene::{Scene, Node, NodeId, VisualData};
+use crate::layout::Layout;
+use crate::styling::Style;
 
 /// Attribute for UI elements
 #[derive(Debug, Clone)]
@@ -21,6 +23,10 @@ pub enum Attribute {
     NumberArray(String, Vec<f64>),
     /// Object (nested attributes)
     Object(String, HashMap<String, Attribute>),
+    /// Layout attribute
+    Layout(Layout),
+    /// Style attribute
+    Style(Style),
 }
 
 /// Event handler for UI elements
@@ -36,7 +42,46 @@ pub struct Event {
 
 /// UI element
 #[derive(Debug, Clone)]
-pub struct Element {
+pub enum Element {
+    /// Container element
+    Container {
+        attributes: Vec<Attribute>,
+        children: Vec<Element>,
+    },
+    /// Text element
+    Text {
+        attributes: Vec<Attribute>,
+        text: String,
+    },
+    /// Button element
+    Button {
+        attributes: Vec<Attribute>,
+        events: Vec<Event>,
+        text: String,
+    },
+    /// Image element
+    Image {
+        attributes: Vec<Attribute>,
+        source: String,
+    },
+    /// Input element
+    Input {
+        attributes: Vec<Attribute>,
+        events: Vec<Event>,
+        value: String,
+    },
+    /// Custom element
+    Custom {
+        tag: String,
+        attributes: Vec<Attribute>,
+        events: Vec<Event>,
+        children: Vec<Element>,
+    },
+}
+
+// Legacy Element struct (for compatibility with existing code)
+#[derive(Debug, Clone)]
+pub struct ElementLegacy {
     /// Element type
     pub element_type: String,
     /// Element ID
@@ -48,10 +93,10 @@ pub struct Element {
     /// Event handlers
     pub events: Vec<Event>,
     /// Child elements
-    pub children: Vec<Element>,
+    pub children: Vec<ElementLegacy>,
 }
 
-impl Element {
+impl ElementLegacy {
     /// Create a new element
     pub fn new(element_type: impl Into<String>) -> Self {
         Self {
@@ -89,13 +134,13 @@ impl Element {
     }
     
     /// Add a child element
-    pub fn with_child(mut self, child: Element) -> Self {
+    pub fn with_child(mut self, child: ElementLegacy) -> Self {
         self.children.push(child);
         self
     }
     
     /// Add multiple child elements
-    pub fn with_children(mut self, children: Vec<Element>) -> Self {
+    pub fn with_children(mut self, children: Vec<ElementLegacy>) -> Self {
         self.children.extend(children);
         self
     }
@@ -257,19 +302,111 @@ impl Element {
         None
     }
     
-    /// Get a color attribute value (rgba)
+    /// Get a color attribute value as [f32; 4]
     pub fn get_color_attribute(&self, name: &str) -> Option<[f32; 4]> {
         for attr in &self.attributes {
             if let Attribute::NumberArray(attr_name, values) = attr {
-                if attr_name == name && values.len() >= 3 {
-                    let r = values[0] as f32;
-                    let g = values[1] as f32;
-                    let b = values[2] as f32;
-                    let a = if values.len() >= 4 { values[3] as f32 } else { 1.0 };
-                    return Some([r, g, b, a]);
+                if attr_name == name && values.len() == 4 {
+                    return Some([
+                        values[0] as f32,
+                        values[1] as f32,
+                        values[2] as f32,
+                        values[3] as f32,
+                    ]);
                 }
             }
         }
         None
+    }
+}
+
+impl Element {
+    /// Create a new element with the given tag
+    pub fn new(tag: impl Into<String>) -> Self {
+        Element::Custom {
+            tag: tag.into(),
+            attributes: Vec::new(),
+            events: Vec::new(),
+            children: Vec::new(),
+        }
+    }
+    
+    /// Add an attribute to the element
+    pub fn with_attribute(self, attr: Attribute) -> Self {
+        match self {
+            Element::Container { mut attributes, children } => {
+                attributes.push(attr);
+                Element::Container { attributes, children }
+            },
+            Element::Text { mut attributes, text } => {
+                attributes.push(attr);
+                Element::Text { attributes, text }
+            },
+            Element::Button { mut attributes, events, text } => {
+                attributes.push(attr);
+                Element::Button { attributes, events, text }
+            },
+            Element::Image { mut attributes, source } => {
+                attributes.push(attr);
+                Element::Image { attributes, source }
+            },
+            Element::Input { mut attributes, events, value } => {
+                attributes.push(attr);
+                Element::Input { attributes, events, value }
+            },
+            Element::Custom { tag, mut attributes, events, children } => {
+                attributes.push(attr);
+                Element::Custom { tag, attributes, events, children }
+            },
+        }
+    }
+    
+    /// Add an event to the element
+    pub fn with_event(self, event: Event) -> Self {
+        match self {
+            Element::Button { attributes, mut events, text } => {
+                events.push(event);
+                Element::Button { attributes, events, text }
+            },
+            Element::Input { attributes, mut events, value } => {
+                events.push(event);
+                Element::Input { attributes, events, value }
+            },
+            Element::Custom { tag, attributes, mut events, children } => {
+                events.push(event);
+                Element::Custom { tag, attributes, events, children }
+            },
+            _ => self,
+        }
+    }
+    
+    /// Add a child element
+    pub fn with_child(self, child: impl Into<Element>) -> Self {
+        match self {
+            Element::Container { attributes, mut children } => {
+                children.push(child.into());
+                Element::Container { attributes, children }
+            },
+            Element::Custom { tag, attributes, events, mut children } => {
+                children.push(child.into());
+                Element::Custom { tag, attributes, events, children }
+            },
+            _ => self,
+        }
+    }
+    
+    /// Add multiple children
+    pub fn with_children(self, mut new_children: Vec<Element>) -> Self {
+        match self {
+            Element::Container { attributes, mut children } => {
+                children.append(&mut new_children);
+                Element::Container { attributes, children }
+            },
+            Element::Custom { tag, attributes, events, mut children } => {
+                children.append(&mut new_children);
+                Element::Custom { tag, attributes, events, children }
+            },
+            _ => self,
+        }
     }
 }

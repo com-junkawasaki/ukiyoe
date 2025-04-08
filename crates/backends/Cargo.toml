@@ -1,0 +1,28 @@
+[package]
+name = "gftd-backends"
+version = "0.1.0"
+edition = "2021"
+description = "Rendering backends for GFTD Render Engine"
+
+[dependencies]
+anyhow = "1.0"
+cfg-if = "1.0"
+futures = "0.3"
+wgpu = { version = "0.16", features = ["webgl"] }
+winit = "0.28"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = [
+    "Document", 
+    "Window", 
+    "Element",
+    "HtmlCanvasElement"
+]}
+js-sys = "0.3"
+
+[features]
+default = ["wgpu-backend"]
+wgpu-backend = []
+# Additional backend features will be added later 

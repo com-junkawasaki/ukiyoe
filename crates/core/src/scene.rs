@@ -2,7 +2,7 @@
 //!
 //! This module defines the scene graph data structure.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use glam::{Vec2, Vec3, Mat4};
 
 /// Unique identifier for nodes in the scene graph
@@ -30,6 +30,10 @@ pub struct Scene {
     pub nodes: HashMap<NodeId, Node>,
     /// Next available node ID
     pub next_id: NodeId,
+    /// Set of nodes that were modified since last update
+    pub modified_nodes: HashSet<NodeId>,
+    /// Last update timestamp
+    pub last_update: std::time::Instant,
 }
 
 impl Scene {
@@ -45,6 +49,8 @@ impl Scene {
             root: root_id,
             nodes,
             next_id: NodeId(1),
+            modified_nodes: HashSet::new(),
+            last_update: std::time::Instant::now(),
         }
     }
     
@@ -55,6 +61,7 @@ impl Scene {
         
         let node = Node::new(id);
         self.nodes.insert(id, node);
+        self.mark_modified(id);
         
         id
     }
@@ -66,7 +73,45 @@ impl Scene {
     
     /// Get a mutable reference to a node by ID
     pub fn get_node_mut(&mut self, id: NodeId) -> Option<&mut Node> {
-        self.nodes.get_mut(&id)
+        if let Some(node) = self.nodes.get_mut(&id) {
+            self.mark_modified(id);
+            Some(node)
+        } else {
+            None
+        }
+    }
+    
+    /// Mark a node as modified
+    pub fn mark_modified(&mut self, id: NodeId) {
+        self.modified_nodes.insert(id);
+    }
+    
+    /// Mark a node and all its children as modified
+    pub fn mark_subtree_modified(&mut self, id: NodeId) {
+        self.mark_modified(id);
+        
+        // Get children IDs
+        let children = if let Some(node) = self.nodes.get(&id) {
+            node.children.clone()
+        } else {
+            return;
+        };
+        
+        // Mark all children recursively
+        for child_id in children {
+            self.mark_subtree_modified(child_id);
+        }
+    }
+    
+    /// Check if a node has been modified since last update
+    pub fn is_modified(&self, id: NodeId) -> bool {
+        self.modified_nodes.contains(&id)
+    }
+    
+    /// Clear the modified nodes set
+    pub fn clear_modified(&mut self) {
+        self.modified_nodes.clear();
+        self.last_update = std::time::Instant::now();
     }
     
     /// Add a child to a parent node
@@ -79,11 +124,13 @@ impl Scene {
         // Add child to parent
         if let Some(parent_node) = self.nodes.get_mut(&parent) {
             parent_node.children.push(child);
+            self.mark_modified(parent);
         }
         
         // Set parent of child
         if let Some(child_node) = self.nodes.get_mut(&child) {
             child_node.parent = Some(parent);
+            self.mark_modified(child);
         }
         
         Ok(())
@@ -105,15 +152,25 @@ impl Scene {
         if let Some(parent_id) = parent {
             if let Some(parent_node) = self.nodes.get_mut(&parent_id) {
                 parent_node.children.retain(|&child_id| child_id != id);
+                self.mark_modified(parent_id);
             }
         }
         
-        // Remove node and all its children recursively
+        // Collect all nodes to remove
         let mut to_remove = vec![id];
+        let mut all_removed = HashSet::new();
+        
         while let Some(node_id) = to_remove.pop() {
-            if let Some(node) = self.nodes.remove(&node_id) {
-                to_remove.extend(node.children);
+            if let Some(node) = self.nodes.get(&node_id) {
+                to_remove.extend(node.children.iter().cloned());
+                all_removed.insert(node_id);
             }
+        }
+        
+        // Remove nodes from the scene
+        for node_id in all_removed {
+            self.nodes.remove(&node_id);
+            self.modified_nodes.remove(&node_id);
         }
         
         Ok(())
@@ -122,6 +179,37 @@ impl Scene {
     /// Calculate world transforms for all nodes
     pub fn calculate_transforms(&mut self) {
         self.calculate_transform_recursive(self.root, Mat4::IDENTITY);
+    }
+    
+    /// Calculate world transforms only for modified nodes and their descendants
+    pub fn calculate_transforms_incremental(&mut self) {
+        // Start with root if it's modified
+        if self.is_modified(self.root) {
+            self.calculate_transform_recursive(self.root, Mat4::IDENTITY);
+            return;
+        }
+        
+        // Process each modified node
+        let modified = self.modified_nodes.clone();
+        for node_id in modified {
+            // Find parent's world transform
+            let parent_transform = if let Some(node) = self.nodes.get(&node_id) {
+                if let Some(parent_id) = node.parent {
+                    if let Some(parent) = self.nodes.get(&parent_id) {
+                        parent.world_transform
+                    } else {
+                        Mat4::IDENTITY
+                    }
+                } else {
+                    Mat4::IDENTITY
+                }
+            } else {
+                continue;
+            };
+            
+            // Calculate transforms for this node and its descendants
+            self.calculate_transform_recursive(node_id, parent_transform);
+        }
     }
     
     /// Recursively calculate world transforms
@@ -147,6 +235,42 @@ impl Scene {
             self.calculate_transform_recursive(child_id, world_transform);
         }
     }
+    
+    /// Compare two scenes and return the set of nodes that differ
+    pub fn diff(&self, other: &Scene) -> HashSet<NodeId> {
+        let mut diff_nodes = HashSet::new();
+        
+        // Check nodes that exist in both scenes
+        for (id, node) in &self.nodes {
+            if let Some(other_node) = other.nodes.get(id) {
+                if !node.equals(other_node) {
+                    diff_nodes.insert(*id);
+                }
+            } else {
+                // Node exists in this scene but not in other
+                diff_nodes.insert(*id);
+            }
+        }
+        
+        // Check nodes that exist in other but not in this scene
+        for id in other.nodes.keys() {
+            if !self.nodes.contains_key(id) {
+                diff_nodes.insert(*id);
+            }
+        }
+        
+        diff_nodes
+    }
+    
+    /// Get all modified nodes since last update as a vector
+    pub fn get_modified_nodes(&self) -> Vec<NodeId> {
+        self.modified_nodes.iter().cloned().collect()
+    }
+    
+    /// Get total number of nodes in the scene
+    pub fn node_count(&self) -> usize {
+        self.nodes.len()
+    }
 }
 
 impl Default for Scene {
@@ -156,7 +280,7 @@ impl Default for Scene {
 }
 
 /// Visual data for a node
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum VisualData {
     /// No visual data
     None,
@@ -213,7 +337,7 @@ pub struct Node {
 }
 
 impl Node {
-    /// Create a new node with default values
+    /// Create a new node
     pub fn new(id: NodeId) -> Self {
         Self {
             id,
@@ -270,5 +394,16 @@ impl Node {
     pub fn with_visual(mut self, visual: VisualData) -> Self {
         self.visual = visual;
         self
+    }
+    
+    /// Compare this node with another node for equality
+    /// Note: This only compares properties, not child structure
+    pub fn equals(&self, other: &Node) -> bool {
+        self.position == other.position &&
+        self.rotation == other.rotation &&
+        self.scale == other.scale &&
+        self.visible == other.visible &&
+        self.z_index == other.z_index &&
+        self.visual == other.visual
     }
 }

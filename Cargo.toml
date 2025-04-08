@@ -1,0 +1,46 @@
+[workspace]
+name = "gftd-render"
+version = "0.1.0"
+edition = "2021"
+description = "GFTD Render Engine - ELM-based declarative UI rendering engine for cross-platform apps"
+authors = ["GFTD Team"]
+license = "MIT"
+
+members = [
+    "crates/core",
+    "crates/ui",
+    "crates/pal",
+    "crates/backends",
+    "examples/basic",
+]
+
+[workspace.dependencies]
+anyhow = "1.0"
+log = "0.4"
+glam = "0.24"
+cfg-if = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+futures = "0.3"
+async-trait = "0.1"
+bytemuck = { version = "1.14", features = ["derive"] }
+winit = "0.28"
+wgpu = { version = "0.16", features = ["webgl"] }
+
+[workspace.dependencies.web-sys]
+version = "0.3"
+features = [
+    "Document",
+    "Window",
+    "Element",
+    "HtmlCanvasElement",
+]
+
+[profile.dev]
+opt-level = 1
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort" 

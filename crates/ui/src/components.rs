@@ -3,6 +3,8 @@
 //! This module provides high-level UI components.
 
 use crate::dsl::{Element, Attribute, Event};
+use crate::layout::Layout;
+use crate::styling::Style;
 
 /// Button component
 pub struct Button {
@@ -214,120 +216,182 @@ impl Image {
     }
 }
 
-/// Container component
+/// A container component
 pub struct Container {
-    /// Width
-    width: Option<f64>,
-    /// Height
-    height: Option<f64>,
-    /// Background color
-    bg_color: Option<[f64; 4]>,
-    /// Border color
-    border_color: Option<[f64; 4]>,
-    /// Border width
-    border_width: Option<f64>,
-    /// Corner radius
-    corner_radius: Option<f64>,
-    /// Children
     children: Vec<Element>,
+    layout: Option<Layout>,
+    style: Option<Style>,
 }
 
 impl Container {
     /// Create a new container
     pub fn new() -> Self {
         Self {
-            width: None,
-            height: None,
-            bg_color: None,
-            border_color: None,
-            border_width: None,
-            corner_radius: None,
             children: Vec::new(),
+            layout: None,
+            style: None,
         }
-    }
-    
-    /// Set the container width
-    pub fn with_width(mut self, width: f64) -> Self {
-        self.width = Some(width);
-        self
-    }
-    
-    /// Set the container height
-    pub fn with_height(mut self, height: f64) -> Self {
-        self.height = Some(height);
-        self
-    }
-    
-    /// Set the background color
-    pub fn with_bg_color(mut self, color: [f64; 4]) -> Self {
-        self.bg_color = Some(color);
-        self
-    }
-    
-    /// Set the border color
-    pub fn with_border_color(mut self, color: [f64; 4]) -> Self {
-        self.border_color = Some(color);
-        self
-    }
-    
-    /// Set the border width
-    pub fn with_border_width(mut self, width: f64) -> Self {
-        self.border_width = Some(width);
-        self
-    }
-    
-    /// Set the corner radius
-    pub fn with_corner_radius(mut self, radius: f64) -> Self {
-        self.corner_radius = Some(radius);
-        self
     }
     
     /// Add a child element
-    pub fn with_child(mut self, child: Element) -> Self {
-        self.children.push(child);
+    pub fn with_child(mut self, child: impl Into<Element>) -> Self {
+        self.children.push(child.into());
         self
     }
     
-    /// Add multiple child elements
-    pub fn with_children(mut self, children: Vec<Element>) -> Self {
-        self.children.extend(children);
+    /// Set layout
+    pub fn with_layout(mut self, layout: Layout) -> Self {
+        self.layout = Some(layout);
         self
     }
     
-    /// Build the container element
-    pub fn build(self) -> Element {
-        let mut container = Element::new("container");
+    /// Set style
+    pub fn with_style(mut self, style: Style) -> Self {
+        self.style = Some(style);
+        self
+    }
+}
+
+impl From<Container> for Element {
+    fn from(container: Container) -> Self {
+        let mut attributes = Vec::new();
         
-        // Add attributes
-        if let Some(width) = self.width {
-            container = container.with_attribute(Attribute::Number("width".to_string(), width));
+        if let Some(layout) = container.layout {
+            attributes.push(Attribute::Layout(layout));
         }
         
-        if let Some(height) = self.height {
-            container = container.with_attribute(Attribute::Number("height".to_string(), height));
+        if let Some(style) = container.style {
+            attributes.push(Attribute::Style(style));
         }
         
-        if let Some(color) = self.bg_color {
-            container = container.with_attribute(Attribute::NumberArray("backgroundColor".to_string(), 
-                vec![color[0], color[1], color[2], color[3]]));
+        Element::Container {
+            attributes,
+            children: container.children,
+        }
+    }
+}
+
+/// A text component
+pub struct Text {
+    text: String,
+    style: Option<Style>,
+}
+
+impl Text {
+    /// Create a new text element
+    pub fn new(text: impl Into<String>) -> Self {
+        Self {
+            text: text.into(),
+            style: None,
+        }
+    }
+    
+    /// Set style
+    pub fn with_style(mut self, style: Style) -> Self {
+        self.style = Some(style);
+        self
+    }
+}
+
+impl From<Text> for Element {
+    fn from(text: Text) -> Self {
+        let mut attributes = Vec::new();
+        
+        if let Some(style) = text.style {
+            attributes.push(Attribute::Style(style));
         }
         
-        if let Some(color) = self.border_color {
-            container = container.with_attribute(Attribute::NumberArray("borderColor".to_string(), 
-                vec![color[0], color[1], color[2], color[3]]));
+        Element::Text {
+            attributes,
+            text: text.text,
+        }
+    }
+}
+
+/// A button component
+pub struct Button {
+    text: String,
+    on_click: Option<Box<dyn std::any::Any>>,
+    style: Option<Style>,
+}
+
+impl Button {
+    /// Create a new button with text
+    pub fn new(text: impl Into<String>) -> Self {
+        Self {
+            text: text.into(),
+            on_click: None,
+            style: None,
+        }
+    }
+    
+    /// Set on-click event
+    pub fn on_click<M: Clone + 'static>(mut self, message: M) -> Self {
+        self.on_click = Some(Box::new(message));
+        self
+    }
+    
+    /// Set style
+    pub fn with_style(mut self, style: Style) -> Self {
+        self.style = Some(style);
+        self
+    }
+}
+
+impl From<Button> for Element {
+    fn from(button: Button) -> Self {
+        let mut attributes = Vec::new();
+        let mut events = Vec::new();
+        
+        if let Some(style) = button.style {
+            attributes.push(Attribute::Style(style));
         }
         
-        if let Some(width) = self.border_width {
-            container = container.with_attribute(Attribute::Number("borderWidth".to_string(), width));
+        if let Some(on_click) = button.on_click {
+            events.push(Event::OnClick(on_click));
         }
         
-        if let Some(radius) = self.corner_radius {
-            container = container.with_attribute(Attribute::Number("cornerRadius".to_string(), radius));
+        Element::Button {
+            attributes,
+            events,
+            text: button.text,
+        }
+    }
+}
+
+/// An image component
+pub struct Image {
+    source: String,
+    style: Option<Style>,
+}
+
+impl Image {
+    /// Create a new image with source
+    pub fn new(source: impl Into<String>) -> Self {
+        Self {
+            source: source.into(),
+            style: None,
+        }
+    }
+    
+    /// Set style
+    pub fn with_style(mut self, style: Style) -> Self {
+        self.style = Some(style);
+        self
+    }
+}
+
+impl From<Image> for Element {
+    fn from(image: Image) -> Self {
+        let mut attributes = Vec::new();
+        
+        if let Some(style) = image.style {
+            attributes.push(Attribute::Style(style));
         }
         
-        // Add children
-        container = container.with_children(self.children);
-        
-        container
+        Element::Image {
+            attributes,
+            source: image.source,
+        }
     }
 }
