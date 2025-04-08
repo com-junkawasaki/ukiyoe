@@ -395,3 +395,123 @@ impl From<Image> for Element {
         }
     }
 }
+
+/// A text field component for user input
+pub struct TextField {
+    placeholder: String,
+    value: String,
+    style: Option<Style>,
+    width: Option<f64>,
+    height: Option<f64>,
+    on_change: Option<Event>,
+    on_submit: Option<Event>,
+}
+
+impl TextField {
+    /// Create a new text field with placeholder
+    pub fn new(placeholder: impl Into<String>) -> Self {
+        Self {
+            placeholder: placeholder.into(),
+            value: String::new(),
+            style: None,
+            width: None,
+            height: None,
+            on_change: None,
+            on_submit: None,
+        }
+    }
+    
+    /// Set initial value
+    pub fn with_value(mut self, value: impl Into<String>) -> Self {
+        self.value = value.into();
+        self
+    }
+    
+    /// Set width
+    pub fn with_width(mut self, width: f64) -> Self {
+        self.width = Some(width);
+        self
+    }
+    
+    /// Set height
+    pub fn with_height(mut self, height: f64) -> Self {
+        self.height = Some(height);
+        self
+    }
+    
+    /// Set on-change event
+    pub fn with_on_change(mut self, event_id: impl Into<String>, params: Option<Vec<(String, String)>>) -> Self {
+        let mut event_params = std::collections::HashMap::new();
+        if let Some(p) = params {
+            for (key, value) in p {
+                event_params.insert(key, value);
+            }
+        }
+        
+        self.on_change = Some(Event {
+            name: "change".to_string(),
+            event_id: event_id.into(),
+            params: event_params,
+        });
+        
+        self
+    }
+    
+    /// Set on-submit event
+    pub fn with_on_submit(mut self, event_id: impl Into<String>, params: Option<Vec<(String, String)>>) -> Self {
+        let mut event_params = std::collections::HashMap::new();
+        if let Some(p) = params {
+            for (key, value) in p {
+                event_params.insert(key, value);
+            }
+        }
+        
+        self.on_submit = Some(Event {
+            name: "submit".to_string(),
+            event_id: event_id.into(),
+            params: event_params,
+        });
+        
+        self
+    }
+    
+    /// Set style
+    pub fn with_style(mut self, style: Style) -> Self {
+        self.style = Some(style);
+        self
+    }
+}
+
+impl From<TextField> for Element {
+    fn from(text_field: TextField) -> Self {
+        let mut attributes = Vec::new();
+        let mut events = Vec::new();
+        
+        if let Some(style) = text_field.style {
+            attributes.push(Attribute::Style(style));
+        }
+        
+        if let Some(width) = text_field.width {
+            attributes.push(Attribute::Number("width".to_string(), width));
+        }
+        
+        if let Some(height) = text_field.height {
+            attributes.push(Attribute::Number("height".to_string(), height));
+        }
+        
+        if let Some(event) = text_field.on_change {
+            events.push(event);
+        }
+        
+        if let Some(event) = text_field.on_submit {
+            events.push(event);
+        }
+        
+        Element::TextField {
+            attributes,
+            events,
+            placeholder: text_field.placeholder,
+            value: text_field.value,
+        }
+    }
+}

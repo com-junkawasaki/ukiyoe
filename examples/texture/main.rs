@@ -663,7 +663,7 @@ impl State {
         // 背景パネル
         ui_manager.add_widget(
             "background_panel".to_string(),
-            ui_widget::create_panel(10.0, 10.0, 220.0, 150.0, Color::new(0.1, 0.1, 0.1, 0.8))
+            ui_widget::create_panel(10.0, 10.0, 220.0, 180.0, Color::new(0.1, 0.1, 0.1, 0.8))
         );
         
         // タイトル
@@ -680,6 +680,12 @@ impl State {
         ui_manager.add_widget(
             "title_panel".to_string(),
             ui_widget::create_panel(15.0, 15.0, 210.0, 25.0, Color::new(0.2, 0.2, 0.3, 1.0))
+        );
+        
+        // エフェクト情報ラベル
+        ui_manager.add_widget(
+            "effect_label".to_string(),
+            ui_widget::create_button(20.0, 15.0, 200.0, 25.0, Color::new(0.2, 0.2, 0.3, 1.0), &format!("効果: {}", effect_name))
         );
         
         // エフェクトタイプボタン
@@ -717,7 +723,7 @@ impl State {
         // 強度値表示
         ui_manager.add_widget(
             "intensity_value".to_string(),
-            ui_widget::create_panel(130.0, 90.0, 80.0, 20.0, Color::new(0.2, 0.2, 0.3, 0.0))
+            ui_widget::create_button(130.0, 90.0, 80.0, 20.0, Color::new(0.2, 0.2, 0.3, 0.7), &format!("{:.1}%", self.effect_params.intensity * 100.0))
         );
         
         // エフェクトのオン/オフトグル
@@ -738,7 +744,7 @@ impl State {
         
         ui_manager.add_widget(
             "texture_info".to_string(),
-            ui_widget::create_panel(20.0, 150.0, 200.0, 25.0, Color::new(0.2, 0.2, 0.3, 0.5))
+            ui_widget::create_button(20.0, 160.0, 200.0, 25.0, Color::new(0.2, 0.2, 0.3, 0.7), &format!("テクスチャ: {}", texture_name))
         );
         
         // 安全でない方法だが、開発用として一時的に使用

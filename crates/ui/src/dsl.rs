@@ -70,6 +70,13 @@ pub enum Element {
         events: Vec<Event>,
         value: String,
     },
+    /// TextField element
+    TextField {
+        attributes: Vec<Attribute>,
+        events: Vec<Event>,
+        placeholder: String,
+        value: String,
+    },
     /// Custom element
     Custom {
         tag: String,
@@ -354,6 +361,10 @@ impl Element {
                 attributes.push(attr);
                 Element::Input { attributes, events, value }
             },
+            Element::TextField { mut attributes, events, placeholder, value } => {
+                attributes.push(attr);
+                Element::TextField { attributes, events, placeholder, value }
+            },
             Element::Custom { tag, mut attributes, events, children } => {
                 attributes.push(attr);
                 Element::Custom { tag, attributes, events, children }
@@ -371,6 +382,10 @@ impl Element {
             Element::Input { attributes, mut events, value } => {
                 events.push(event);
                 Element::Input { attributes, events, value }
+            },
+            Element::TextField { mut attributes, events, placeholder, value } => {
+                events.push(event);
+                Element::TextField { attributes, events, placeholder, value }
             },
             Element::Custom { tag, attributes, mut events, children } => {
                 events.push(event);
