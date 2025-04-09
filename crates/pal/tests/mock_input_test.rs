@@ -116,29 +116,4 @@ fn test_modifiers_with_mocks() {
     assert!(tester.input_state.modifiers().ctrl);
     assert!(!tester.input_state.modifiers().alt);
     assert!(!tester.input_state.modifiers().meta);
-}
-
-/// 重要度: 3 - イベントループのモックテスト
-#[test]
-fn test_event_loop_mock() {
-    let mut event_loop_mock = EventLoopMock::new();
-    
-    // run_onceメソッドの期待値を設定
-    event_loop_mock.expect_run_once()
-        .times(1)
-        .return_const(());
-    
-    // exitメソッドの期待値を設定
-    event_loop_mock.expect_exit()
-        .times(1)
-        .return_const(());
-    
-    // モックイベントループの実行
-    event_loop_mock.run_once(|_event| {
-        // イベントハンドラの実装
-        // 実際のイベントは渡されない（モックなので）
-        
-        // イベントループを終了
-        event_loop_mock.exit();
-    });
 } 

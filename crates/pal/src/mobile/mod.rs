@@ -10,13 +10,11 @@ mod ios;
 mod android;
 
 use crate::{
-    Event, EventLoop, EventLoopBuilder, InputState, KeyboardInput, 
-    MouseButton, TouchInput, Window, WindowBuilder, TouchPhase,  
+    Event, EventLoop, EventLoopBuilder, InputState, TouchInput, Window, WindowBuilder, TouchPhase,  
 };
 use crate::event::InputEvent;
-use anyhow::{Result, anyhow};
+use anyhow::Result;
 use std::cell::RefCell;
-use std::rc::Rc;
 
 thread_local! {
     static CONTEXT: RefCell<Option<AppContext>> = RefCell::new(None);

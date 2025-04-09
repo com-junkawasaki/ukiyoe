@@ -3,9 +3,36 @@
 //! This module provides high-level UI components.
 
 use crate::dsl::{Element, Attribute, Event};
-use crate::layout::Layout;
-use crate::styling::Style;
+use crate::layout::{Layout, FlexDirection, JustifyContent, AlignItems};
+use crate::styling::{Style, StyleProperties, Color, Border, Spacing, Dimension};
 use std::collections::HashMap;
+
+/// Layout type for containers
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LayoutType {
+    /// Horizontal layout (row)
+    Horizontal,
+    /// Vertical layout (column)
+    Vertical,
+    /// Horizontal layout with reversed order
+    HorizontalReverse,
+    /// Vertical layout with reversed order
+    VerticalReverse,
+    /// Grid layout
+    Grid,
+}
+
+impl From<LayoutType> for String {
+    fn from(layout_type: LayoutType) -> Self {
+        match layout_type {
+            LayoutType::Horizontal => "horizontal".to_string(),
+            LayoutType::Vertical => "vertical".to_string(),
+            LayoutType::HorizontalReverse => "horizontal-reverse".to_string(),
+            LayoutType::VerticalReverse => "vertical-reverse".to_string(),
+            LayoutType::Grid => "grid".to_string(),
+        }
+    }
+}
 
 /// Button component
 pub struct Button {
@@ -217,38 +244,168 @@ impl Image {
     }
 }
 
-/// A container component
+/// A generic container component that can hold child elements
+#[derive(Debug, Clone)]
 pub struct Container {
-    children: Vec<Element>,
-    layout: Option<Layout>,
-    style: Option<Style>,
+    /// Child elements
+    pub children: Vec<Element>,
+    /// Width of the container
+    pub width: Option<Dimension>,
+    /// Height of the container
+    pub height: Option<Dimension>,
+    /// Background color
+    pub bg_color: Option<Color>,
+    /// Border properties
+    pub border: Option<Border>,
+    /// Layout type
+    pub layout_type: Option<LayoutType>,
+    /// Additional style properties
+    pub style: Option<StyleProperties>,
+    /// Events attached to the container
+    pub events: Option<Vec<Event>>,
+}
+
+impl Default for Container {
+    fn default() -> Self {
+        Self {
+            children: Vec::new(),
+            width: None,
+            height: None,
+            bg_color: None,
+            border: None,
+            layout_type: None,
+            style: None,
+            events: None,
+        }
+    }
 }
 
 impl Container {
     /// Create a new container
     pub fn new() -> Self {
-        Self {
-            children: Vec::new(),
-            layout: None,
-            style: None,
-        }
+        Self::default()
     }
     
-    /// Add a child element
+    /// Add a child element to the container
+    pub fn add_child(&mut self, child: impl Into<Element>) {
+        self.children.push(child.into());
+    }
+    
+    /// Add a child element to the container (fluent API)
     pub fn with_child(mut self, child: impl Into<Element>) -> Self {
         self.children.push(child.into());
         self
     }
     
-    /// Set layout
-    pub fn with_layout(mut self, layout: Layout) -> Self {
-        self.layout = Some(layout);
+    /// Set the width of the container
+    pub fn with_width(mut self, width: impl Into<Dimension>) -> Self {
+        self.width = Some(width.into());
         self
     }
     
-    /// Set style
-    pub fn with_style(mut self, style: Style) -> Self {
+    /// Set the height of the container
+    pub fn with_height(mut self, height: impl Into<Dimension>) -> Self {
+        self.height = Some(height.into());
+        self
+    }
+    
+    /// Set the background color
+    pub fn with_bg_color(mut self, color: impl Into<Color>) -> Self {
+        self.bg_color = Some(color.into());
+        self
+    }
+    
+    /// Set the border properties
+    pub fn with_border(mut self, border: impl Into<Border>) -> Self {
+        self.border = Some(border.into());
+        self
+    }
+    
+    /// Set the layout type
+    pub fn with_layout_type(mut self, layout_type: LayoutType) -> Self {
+        self.layout_type = Some(layout_type);
+        self
+    }
+    
+    /// Set the layout properties (gap, justify, align, etc)
+    pub fn with_layout(mut self, layout: Layout) -> Self {
+        // Convert layout to style properties
+        let mut style = StyleProperties::new();
+        
+        // Add layout properties to style
+        if let Some(direction) = layout.direction {
+            self.layout_type = Some(match direction {
+                FlexDirection::Row => LayoutType::Horizontal,
+                FlexDirection::Column => LayoutType::Vertical,
+                FlexDirection::RowReverse => LayoutType::HorizontalReverse,
+                FlexDirection::ColumnReverse => LayoutType::VerticalReverse,
+            });
+        }
+        
+        if let Some(gap) = layout.gap {
+            style = style.with_attr("gap", Attribute::from(gap));
+        }
+        
+        if let Some(justify) = layout.justify_content {
+            style = style.with_attr("justify-content", Attribute::String(justify.to_string()));
+        }
+        
+        if let Some(align) = layout.align_items {
+            style = style.with_attr("align-items", Attribute::String(align.to_string()));
+        }
+        
+        // Merge with existing style
+        if let Some(existing_style) = self.style {
+            for (key, value) in existing_style.0 {
+                style = style.with_attr(key, value);
+            }
+        }
+        
         self.style = Some(style);
+        self
+    }
+    
+    /// Set the padding using a Spacing value
+    pub fn with_padding(mut self, padding: impl Into<Spacing>) -> Self {
+        let spacing = padding.into();
+        
+        // Create or update style with padding
+        let style = if let Some(mut style) = self.style.clone() {
+            style.0.insert("padding".to_string(), Attribute::from(spacing));
+            style
+        } else {
+            StyleProperties::new().with_attr("padding", Attribute::from(spacing))
+        };
+        
+        self.style = Some(style);
+        self
+    }
+    
+    /// Set additional style properties
+    pub fn with_style(mut self, style: impl Into<StyleProperties>) -> Self {
+        let new_style = style.into();
+        
+        // Merge with existing style if any
+        if let Some(existing) = self.style {
+            let mut merged = existing;
+            for (key, value) in new_style.0 {
+                merged.0.insert(key, value);
+            }
+            self.style = Some(merged);
+        } else {
+            self.style = Some(new_style);
+        }
+        
+        self
+    }
+    
+    /// Add an event handler to the container
+    pub fn with_event(mut self, event: Event) -> Self {
+        if let Some(ref mut events) = self.events {
+            events.push(event);
+        } else {
+            self.events = Some(vec![event]);
+        }
         self
     }
 }
@@ -257,17 +414,37 @@ impl From<Container> for Element {
     fn from(container: Container) -> Self {
         let mut attributes = Vec::new();
         
-        if let Some(layout) = container.layout {
-            attributes.push(Attribute::Layout(layout));
+        // Add explicit attributes
+        if let Some(width) = container.width {
+            attributes.push(("width".to_string(), Attribute::from(width)));
+        }
+        if let Some(height) = container.height {
+            attributes.push(("height".to_string(), Attribute::from(height)));
+        }
+        if let Some(bg_color) = container.bg_color {
+            attributes.push(("background-color".to_string(), Attribute::from(bg_color)));
+        }
+        if let Some(border) = container.border {
+            attributes.push(("border".to_string(), Attribute::from(border)));
         }
         
+        // Add layout type if specified
+        if let Some(layout_type) = container.layout_type {
+            attributes.push(("layout".to_string(), Attribute::String(layout_type.into())));
+        }
+        
+        // Add additional style properties
         if let Some(style) = container.style {
-            attributes.push(Attribute::Style(style));
+            for (key, value) in style.0 {
+                attributes.push((key, value));
+            }
         }
         
         Element::Container {
+            tag: "container".to_string(),
             attributes,
             children: container.children,
+            events: container.events.unwrap_or_default(),
         }
     }
 }
@@ -1173,21 +1350,21 @@ impl From<GridContainer> for Element {
 /// A list view component for displaying a collection of items
 pub struct ListView {
     /// Items in the list
-    items: Vec<Element>,
+    pub items: Vec<Element>,
     /// Direction of the list (vertical or horizontal)
-    direction: ListDirection,
+    pub direction: ListDirection,
     /// Whether the list is scrollable
-    scrollable: bool,
+    pub scrollable: bool,
     /// Height of the list container
-    height: Option<f64>,
+    pub height: Option<Dimension>,
     /// Width of the list container
-    width: Option<f64>,
+    pub width: Option<Dimension>,
     /// Gap between items
-    item_gap: f64,
+    pub item_gap: Option<f32>,
     /// Padding inside the list container
-    padding: f64,
+    pub padding: Option<Spacing>,
     /// Style for the list container
-    style: Option<Style>,
+    pub style: Option<StyleProperties>,
 }
 
 /// Direction of the list view
@@ -1208,8 +1385,8 @@ impl ListView {
             scrollable: false,
             height: None,
             width: None,
-            item_gap: 8.0,
-            padding: 10.0,
+            item_gap: None,
+            padding: None,
             style: None,
         }
     }
@@ -1222,26 +1399,31 @@ impl ListView {
             scrollable: false,
             height: None,
             width: None,
-            item_gap: 8.0,
-            padding: 10.0,
+            item_gap: None,
+            padding: None,
             style: None,
         }
     }
     
-    /// Make the list scrollable
-    pub fn scrollable(mut self) -> Self {
-        self.scrollable = true;
+    /// Set whether the list is scrollable
+    pub fn scrollable(mut self, value: bool) -> Self {
+        self.scrollable = value;
         self
     }
     
     /// Add an item to the list
+    pub fn add_item(&mut self, item: impl Into<Element>) {
+        self.items.push(item.into());
+    }
+    
+    /// Add an item to the list (fluent API)
     pub fn with_item(mut self, item: impl Into<Element>) -> Self {
         self.items.push(item.into());
         self
     }
     
     /// Add multiple items to the list
-    pub fn with_items(mut self, items: Vec<impl Into<Element>>) -> Self {
+    pub fn with_items<T: Into<Element>>(mut self, items: Vec<T>) -> Self {
         for item in items {
             self.items.push(item.into());
         }
@@ -1249,31 +1431,31 @@ impl ListView {
     }
     
     /// Set the height of the list container
-    pub fn with_height(mut self, height: f64) -> Self {
-        self.height = Some(height);
+    pub fn with_height(mut self, height: impl Into<Dimension>) -> Self {
+        self.height = Some(height.into());
         self
     }
     
     /// Set the width of the list container
-    pub fn with_width(mut self, width: f64) -> Self {
-        self.width = Some(width);
+    pub fn with_width(mut self, width: impl Into<Dimension>) -> Self {
+        self.width = Some(width.into());
         self
     }
     
     /// Set the gap between items
-    pub fn with_item_gap(mut self, gap: f64) -> Self {
-        self.item_gap = gap;
+    pub fn with_item_gap(mut self, gap: f32) -> Self {
+        self.item_gap = Some(gap);
         self
     }
     
     /// Set the padding inside the list container
-    pub fn with_padding(mut self, padding: f64) -> Self {
-        self.padding = padding;
+    pub fn with_padding(mut self, padding: impl Into<Spacing>) -> Self {
+        self.padding = Some(padding.into());
         self
     }
     
     /// Set the style for the list container
-    pub fn with_style(mut self, style: Style) -> Self {
+    pub fn with_style(mut self, style: StyleProperties) -> Self {
         self.style = Some(style);
         self
     }
@@ -1281,55 +1463,88 @@ impl ListView {
 
 impl From<ListView> for Element {
     fn from(list: ListView) -> Self {
-        let mut attributes = Vec::new();
-        
-        // Add dimension attributes if provided
-        if let Some(height) = list.height {
-            attributes.push(Attribute::String("height".to_string(), height.to_string()));
-        }
-        if let Some(width) = list.width {
-            attributes.push(Attribute::String("width".to_string(), width.to_string()));
-        }
-        
-        // Add gap attribute if provided
-        if let Some(gap) = list.item_gap {
-            attributes.push(Attribute::Number("item-gap".to_string(), gap as f64));
-        }
-        
-        // Convert padding to attribute if provided
-        if let Some(padding) = list.padding {
-            // Convert to Attribute based on what type of padding we have
-            match padding {
-                Spacing::All(val) => {
-                    attributes.push(Attribute::Number("padding".to_string(), val as f64));
-                },
-                Spacing::Sides(top, right, bottom, left) => {
-                    attributes.push(Attribute::Number("padding-top".to_string(), top as f64));
-                    attributes.push(Attribute::Number("padding-right".to_string(), right as f64));
-                    attributes.push(Attribute::Number("padding-bottom".to_string(), bottom as f64));
-                    attributes.push(Attribute::Number("padding-left".to_string(), left as f64));
-                }
+        if list.scrollable {
+            let overflow = match list.direction {
+                ListDirection::Vertical => OverflowType::ScrollY,
+                ListDirection::Horizontal => OverflowType::ScrollX,
+            };
+
+            // Create flex container for the items
+            let mut flex_container = Container::new()
+                .with_layout_type(match list.direction {
+                    ListDirection::Vertical => LayoutType::Vertical,
+                    ListDirection::Horizontal => LayoutType::Horizontal,
+                });
+
+            // Add gap between items if specified
+            if let Some(gap) = list.item_gap {
+                flex_container = flex_container.with_style(StyleProperties::new().with_attr("gap", Attribute::Number(gap)));
             }
-        }
-        
-        // Direction attribute
-        let direction = match list.direction {
-            ListDirection::Vertical => "vertical",
-            ListDirection::Horizontal => "horizontal",
-        };
-        
-        // Add any additional style properties
-        if let Some(style) = list.style {
-            for (key, value) in style.0 {
-                attributes.push(value);
+
+            // Add the items to the flex container
+            for item in list.items {
+                flex_container.add_child(item);
             }
-        }
-        
-        Element::ListView {
-            attributes,
-            children: list.items,
-            direction: direction.to_string(),
-            scrollable: list.scrollable,
+
+            // Create the scrollable container
+            let mut scroll_container = ScrollableContainer::new()
+                .with_overflow(overflow);
+                
+            // Add the flex container as the child of the scroll container
+            scroll_container = scroll_container.with_children(vec![flex_container.into()]);
+
+            // Apply dimensions if specified
+            if let Some(height) = list.height {
+                scroll_container = scroll_container.with_height(height);
+            }
+            if let Some(width) = list.width {
+                scroll_container = scroll_container.with_width(width);
+            }
+            if let Some(padding) = list.padding {
+                scroll_container = scroll_container.with_padding(padding);
+            }
+
+            // Apply additional styles
+            if let Some(style) = list.style {
+                scroll_container = scroll_container.with_style(style);
+            }
+
+            scroll_container.into()
+        } else {
+            // For non-scrollable lists, create a regular container with flex layout
+            let mut container = Container::new()
+                .with_layout_type(match list.direction {
+                    ListDirection::Vertical => LayoutType::Vertical,
+                    ListDirection::Horizontal => LayoutType::Horizontal,
+                });
+            
+            // Add gap between items if specified
+            if let Some(gap) = list.item_gap {
+                container = container.with_style(StyleProperties::new().with_attr("gap", Attribute::Number(gap)));
+            }
+            
+            // Apply dimensions if specified
+            if let Some(height) = list.height {
+                container = container.with_height(height);
+            }
+            if let Some(width) = list.width {
+                container = container.with_width(width);
+            }
+            if let Some(padding) = list.padding {
+                container = container.with_padding(padding);
+            }
+            
+            // Apply additional styles
+            if let Some(style) = list.style {
+                container = container.with_style(style);
+            }
+            
+            // Add the items directly to the container
+            for item in list.items {
+                container.add_child(item);
+            }
+            
+            container.into()
         }
     }
 }
@@ -1403,6 +1618,8 @@ pub struct ScrollableContainer {
     pub scrollbar_color: Option<Color>,
     /// Additional style properties
     pub style: Option<StyleProperties>,
+    /// Events attached to the container
+    pub events: Option<Vec<Event>>,
 }
 
 impl Default for ScrollableContainer {
@@ -1423,6 +1640,7 @@ impl Default for ScrollableContainer {
             scrollbar_width: 8.0,
             scrollbar_color: None,
             style: None,
+            events: None,
         }
     }
 }
@@ -1434,11 +1652,9 @@ impl ScrollableContainer {
     }
 
     /// Create a new scrollable container with the specified overflow type
-    pub fn with_overflow(overflow: OverflowType) -> Self {
-        Self {
-            overflow,
-            ..Self::default()
-        }
+    pub fn with_overflow(mut self, overflow: OverflowType) -> Self {
+        self.overflow = overflow;
+        self
     }
 
     /// Add a child element to the container
@@ -1495,7 +1711,7 @@ impl ScrollableContainer {
     }
 
     /// Set the overflow behavior
-    pub fn with_overflow(mut self, overflow: OverflowType) -> Self {
+    pub fn with_overflow_type(mut self, overflow: OverflowType) -> Self {
         self.overflow = overflow;
         self
     }
@@ -1528,6 +1744,18 @@ impl ScrollableContainer {
     /// Set additional style properties
     pub fn with_style(mut self, style: impl Into<StyleProperties>) -> Self {
         self.style = Some(style.into());
+        self
+    }
+
+    /// Add an event handler to the container
+    pub fn with_event(mut self, event: Event) -> Self {
+        self.events = Some(match self.events {
+            Some(mut events) => {
+                events.push(event);
+                events
+            },
+            None => vec![event],
+        });
         self
     }
 }
@@ -1587,216 +1815,7 @@ impl From<ScrollableContainer> for Element {
             tag: "scroll-container".to_string(),
             attributes,
             children: container.children,
-        }
-    }
-}
-
-/// Represents a list view for displaying a collection of items
-#[derive(Debug, Clone)]
-pub struct ListView {
-    /// The items in the list
-    pub items: Vec<Element>,
-    /// The direction of the list (horizontal or vertical)
-    pub direction: ListDirection,
-    /// Whether the list is scrollable
-    pub scrollable: bool,
-    /// The height of the list
-    pub height: Option<Dimension>,
-    /// The width of the list
-    pub width: Option<Dimension>,
-    /// The gap between items
-    pub item_gap: Option<f32>,
-    /// The padding around the list
-    pub padding: Option<Spacing>,
-    /// Additional style properties
-    pub style: Option<StyleProperties>,
-}
-
-/// The direction of the list
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum ListDirection {
-    /// Vertical list (items stacked top to bottom)
-    Vertical,
-    /// Horizontal list (items arranged left to right)
-    Horizontal,
-}
-
-impl Default for ListView {
-    fn default() -> Self {
-        Self {
-            items: Vec::new(),
-            direction: ListDirection::Vertical,
-            scrollable: false,
-            height: None,
-            width: None,
-            item_gap: None,
-            padding: None,
-            style: None,
-        }
-    }
-}
-
-impl ListView {
-    /// Create a new list view
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// Create a new vertical list view
-    pub fn vertical() -> Self {
-        Self {
-            direction: ListDirection::Vertical,
-            ..Self::default()
-        }
-    }
-
-    /// Create a new horizontal list view
-    pub fn horizontal() -> Self {
-        Self {
-            direction: ListDirection::Horizontal,
-            ..Self::default()
-        }
-    }
-
-    /// Add an item to the list
-    pub fn add_item(&mut self, item: impl Into<Element>) {
-        self.items.push(item.into());
-    }
-
-    /// Set the items in the list
-    pub fn with_items(mut self, items: Vec<Element>) -> Self {
-        self.items = items;
-        self
-    }
-
-    /// Set the direction of the list
-    pub fn with_direction(mut self, direction: ListDirection) -> Self {
-        self.direction = direction;
-        self
-    }
-
-    /// Set whether the list is scrollable
-    pub fn scrollable(mut self, scrollable: bool) -> Self {
-        self.scrollable = scrollable;
-        self
-    }
-
-    /// Set the height of the list
-    pub fn with_height(mut self, height: impl Into<Dimension>) -> Self {
-        self.height = Some(height.into());
-        self
-    }
-
-    /// Set the width of the list
-    pub fn with_width(mut self, width: impl Into<Dimension>) -> Self {
-        self.width = Some(width.into());
-        self
-    }
-
-    /// Set the gap between items
-    pub fn with_item_gap(mut self, gap: f32) -> Self {
-        self.item_gap = Some(gap);
-        self
-    }
-
-    /// Set the padding around the list
-    pub fn with_padding(mut self, padding: impl Into<Spacing>) -> Self {
-        self.padding = Some(padding.into());
-        self
-    }
-
-    /// Set additional style properties
-    pub fn with_style(mut self, style: impl Into<StyleProperties>) -> Self {
-        self.style = Some(style.into());
-        self
-    }
-}
-
-impl From<ListView> for Element {
-    fn from(list: ListView) -> Self {
-        // Create a scrollable container if needed
-        if list.scrollable {
-            let overflow = match list.direction {
-                ListDirection::Vertical => OverflowType::ScrollY,
-                ListDirection::Horizontal => OverflowType::ScrollX,
-            };
-
-            // Create flex container for the items
-            let mut flex_container = Container::new()
-                .with_layout_type(match list.direction {
-                    ListDirection::Vertical => LayoutType::Vertical,
-                    ListDirection::Horizontal => LayoutType::Horizontal,
-                });
-
-            // Add gap between items if specified
-            if let Some(gap) = list.item_gap {
-                flex_container = flex_container.with_style(StyleProperties::new().with_attr("gap", Attribute::Number(gap)));
-            }
-
-            // Add the items to the flex container
-            for item in list.items {
-                flex_container.add_child(item);
-            }
-
-            // Create the scrollable container
-            let mut scroll_container = ScrollableContainer::new()
-                .with_overflow(overflow)
-                .with_children(vec![flex_container.into()]);
-
-            // Apply dimensions if specified
-            if let Some(height) = list.height {
-                scroll_container = scroll_container.with_height(height);
-            }
-            if let Some(width) = list.width {
-                scroll_container = scroll_container.with_width(width);
-            }
-            if let Some(padding) = list.padding {
-                scroll_container = scroll_container.with_padding(padding);
-            }
-
-            // Apply additional styles
-            if let Some(style) = list.style {
-                scroll_container = scroll_container.with_style(style);
-            }
-
-            scroll_container.into()
-        } else {
-            // Create flex container for the items
-            let mut flex_container = Container::new()
-                .with_layout_type(match list.direction {
-                    ListDirection::Vertical => LayoutType::Vertical,
-                    ListDirection::Horizontal => LayoutType::Horizontal,
-                });
-
-            // Apply dimensions if specified
-            if let Some(height) = list.height {
-                flex_container = flex_container.with_height(height);
-            }
-            if let Some(width) = list.width {
-                flex_container = flex_container.with_width(width);
-            }
-            if let Some(padding) = list.padding {
-                flex_container = flex_container.with_padding(padding);
-            }
-
-            // Add gap between items if specified
-            if let Some(gap) = list.item_gap {
-                flex_container = flex_container.with_style(StyleProperties::new().with_attr("gap", Attribute::Number(gap)));
-            }
-
-            // Apply additional styles
-            if let Some(style) = list.style {
-                for (key, value) in style.0 {
-                    flex_container = flex_container.with_style_attr(key, value);
-                }
-            }
-
-            // Add the items to the flex container
-            for item in list.items {
-                flex_container.add_child(item);
-            }
-
-            flex_container.into()
+            events: container.events.unwrap_or_default(),
         }
     }
 }

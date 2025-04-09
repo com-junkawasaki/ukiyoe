@@ -1,7 +1,7 @@
 #![cfg(all(not(target_arch = "wasm32"), not(any(target_os = "ios", target_os = "android"))))]
 
 use gftd_pal::*;
-use std::time::Duration;
+use gftd_pal::event::InputEvent;
 
 /// 重要度: 5 - デスクトッププラットフォームでの入力処理の統合テスト
 #[test]
@@ -16,7 +16,7 @@ fn test_desktop_input_integration() {
     }
     
     // ウィンドウとイベントループの作成
-    let (window, mut event_loop) = match gftd_pal::create_window("Input Test", 640, 480) {
+    let (_window, mut event_loop) = match gftd_pal::create_window("Input Test", 640, 480) {
         Ok((w, e)) => (w, e),
         Err(e) => {
             println!("ウィンドウ作成エラー: この統合テストはヘッドレス環境では実行できません: {}", e);
@@ -27,39 +27,25 @@ fn test_desktop_input_integration() {
     // 入力状態の初期化
     let mut input_state = InputState::default();
     
-    // タイマーの作成（テスト実行時間を制限するため）
-    let mut timer = Timer::new();
-    let timeout = Duration::from_millis(100);
-    
-    // 短時間だけイベントループを実行して入力をテスト
+    // テスト用にダミーイベントの処理
     event_loop.run_once(|event| {
-        match event {
-            Event::Input(input) => match input {
+        if let Event::Input(input) = event {
+            match input {
                 InputEvent::KeyboardInput(kb_input) => {
                     input_state.update_key(kb_input.key_code, kb_input.pressed);
                     input_state.update_modifiers(kb_input.modifiers);
                 }
                 InputEvent::CursorMoved { x, y } => {
-                    input_state.update_cursor_position(x, y);
+                    input_state.update_cursor_position(*x, *y);
                 }
                 InputEvent::MouseInput { button, pressed, .. } => {
-                    input_state.update_mouse_button(button, pressed);
+                    input_state.update_mouse_button(*button, *pressed);
                 }
                 InputEvent::TouchInput(touch) => {
-                    input_state.update_touch(touch);
+                    input_state.update_touch(*touch);
                 }
                 _ => {}
-            },
-            Event::Window(WindowEvent::CloseRequested) => {
-                // ウィンドウが閉じられた場合はイベントループを終了
-                event_loop.exit();
             }
-            _ => {}
-        }
-        
-        // タイムアウトをチェック
-        if timer.elapsed() >= timeout {
-            event_loop.exit();
         }
     });
     

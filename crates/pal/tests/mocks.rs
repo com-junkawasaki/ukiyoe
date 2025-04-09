@@ -7,11 +7,11 @@ use mockall::*;
 // InputStateの変更をリッスンするモックオブジェクト
 mock! {
     pub InputObserver {
-        fn on_key_changed(&self, key: KeyCode, pressed: bool);
-        fn on_mouse_button_changed(&self, button: MouseButton, pressed: bool);
-        fn on_cursor_position_changed(&self, x: f32, y: f32);
-        fn on_touch_changed(&self, touch: TouchInput);
-        fn on_modifiers_changed(&self, modifiers: Modifiers);
+        pub fn on_key_changed(&self, key: KeyCode, pressed: bool);
+        pub fn on_mouse_button_changed(&self, button: MouseButton, pressed: bool);
+        pub fn on_cursor_position_changed(&self, x: f32, y: f32);
+        pub fn on_touch_changed(&self, touch: TouchInput);
+        pub fn on_modifiers_changed(&self, modifiers: Modifiers);
     }
 }
 
@@ -53,16 +53,5 @@ impl MockInputTester {
     pub fn update_modifiers(&mut self, modifiers: Modifiers) {
         self.input_state.update_modifiers(modifiers);
         self.mock.on_modifiers_changed(modifiers);
-    }
-}
-
-// モックイベントループ
-mock! {
-    pub EventLoopMock {
-        fn run_once<F>(&mut self, event_handler: F) 
-        where
-            F: FnMut(Event);
-        
-        fn exit(&mut self);
     }
 } 

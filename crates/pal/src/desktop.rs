@@ -2,17 +2,13 @@
 //!
 //! This module provides a desktop platform implementation for the platform abstraction layer.
 
-use anyhow::{Result, anyhow};
-use winit::dpi::PhysicalSize;
-use winit::event_loop::{EventLoop as WinitEventLoop, ControlFlow};
-use winit::event::{Event as WinitEvent, WindowEvent as WinitWindowEvent};
+use anyhow::Result;
 use winit::keyboard::{Key, NamedKey};
-use winit::event::MouseButton as WinitMouseButton;
 use winit::keyboard::ModifiersState;
 
-use crate::event::{Event, EventLoop, EventLoopBuilder, ApplicationEvent, InputEvent};
-use crate::window::{Window, WindowBuilder, WindowEvent};
-use crate::input::{KeyboardInput, MouseButton, KeyCode, Modifiers};
+use crate::event::{EventLoop, EventLoopBuilder};
+use crate::window::{Window, WindowBuilder};
+use crate::input::{MouseButton, KeyCode, Modifiers};
 
 /// Initialize the desktop platform
 pub fn init() -> Result<()> {
