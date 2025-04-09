@@ -7,6 +7,7 @@ mod dsl;
 mod components;
 mod layout;
 mod styling;
+mod listview_example;
 
 #[cfg(not(feature = "core"))]
 mod mock;
@@ -38,3 +39,7 @@ pub use components::{
 };
 pub use layout::{Layout, FlexDirection, JustifyContent, AlignItems};
 pub use styling::{Style, StyleSheet};
+pub use listview_example::{
+    create_basic_list_view, create_horizontal_list_view, create_styled_list_view,
+    create_nested_list_view, list_view_demo_app
+};
