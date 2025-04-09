@@ -45,16 +45,16 @@ fn test_window_builder_basics() {
     let builder = WindowBuilder::new("Test Window");
     
     // デフォルト値の確認
-    assert_eq!(builder.title, "Test Window");
-    assert_eq!(builder.width, 800);
-    assert_eq!(builder.height, 600);
-    assert_eq!(builder.resizable, true);
-    assert_eq!(builder.maximized, false);
-    assert_eq!(builder.visible, true);
-    assert_eq!(builder.decorated, true);
-    assert_eq!(builder.transparent, false);
-    assert_eq!(builder.position_x, None);
-    assert_eq!(builder.position_y, None);
+    assert_eq!(builder.get_title(), "Test Window");
+    assert_eq!(builder.get_width(), 800);
+    assert_eq!(builder.get_height(), 600);
+    assert_eq!(builder.is_resizable(), true);
+    assert_eq!(builder.is_maximized(), false);
+    assert_eq!(builder.is_visible(), true);
+    assert_eq!(builder.is_decorated(), true);
+    assert_eq!(builder.is_transparent(), false);
+    assert_eq!(builder.get_position_x(), None);
+    assert_eq!(builder.get_position_y(), None);
 }
 
 /// 重要度: 4 - WindowBuilderのメソッドチェーン
@@ -71,14 +71,14 @@ fn test_window_builder_methods() {
         .with_position(50, 100);
     
     // 設定が正しく適用されていることを確認
-    assert_eq!(builder.title, "Test Window");
-    assert_eq!(builder.width, 1024);
-    assert_eq!(builder.height, 768);
-    assert_eq!(builder.resizable, false);
-    assert_eq!(builder.maximized, true);
-    assert_eq!(builder.visible, false);
-    assert_eq!(builder.decorated, false);
-    assert_eq!(builder.transparent, true);
-    assert_eq!(builder.position_x, Some(50));
-    assert_eq!(builder.position_y, Some(100));
+    assert_eq!(builder.get_title(), "Test Window");
+    assert_eq!(builder.get_width(), 1024);
+    assert_eq!(builder.get_height(), 768);
+    assert_eq!(builder.is_resizable(), false);
+    assert_eq!(builder.is_maximized(), true);
+    assert_eq!(builder.is_visible(), false);
+    assert_eq!(builder.is_decorated(), false);
+    assert_eq!(builder.is_transparent(), true);
+    assert_eq!(builder.get_position_x(), Some(50));
+    assert_eq!(builder.get_position_y(), Some(100));
 } 

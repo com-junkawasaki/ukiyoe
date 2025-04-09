@@ -5,7 +5,7 @@
 use std::fmt;
 
 /// Window events
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WindowEvent {
     /// Window close requested
     CloseRequested,
@@ -132,6 +132,56 @@ impl WindowBuilder {
             position_x: None,
             position_y: None,
         }
+    }
+    
+    /// Get the window title
+    pub fn get_title(&self) -> &str {
+        &self.title
+    }
+    
+    /// Get the window width
+    pub fn get_width(&self) -> u32 {
+        self.width
+    }
+    
+    /// Get the window height
+    pub fn get_height(&self) -> u32 {
+        self.height
+    }
+    
+    /// Get whether the window is resizable
+    pub fn is_resizable(&self) -> bool {
+        self.resizable
+    }
+    
+    /// Get whether the window is maximized
+    pub fn is_maximized(&self) -> bool {
+        self.maximized
+    }
+    
+    /// Get whether the window is visible
+    pub fn is_visible(&self) -> bool {
+        self.visible
+    }
+    
+    /// Get whether the window has decorations
+    pub fn is_decorated(&self) -> bool {
+        self.decorated
+    }
+    
+    /// Get whether the window is transparent
+    pub fn is_transparent(&self) -> bool {
+        self.transparent
+    }
+    
+    /// Get the window position X
+    pub fn get_position_x(&self) -> Option<i32> {
+        self.position_x
+    }
+    
+    /// Get the window position Y
+    pub fn get_position_y(&self) -> Option<i32> {
+        self.position_y
     }
     
     /// Set the window dimensions

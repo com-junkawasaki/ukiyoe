@@ -11,6 +11,7 @@ log = "0.4"
 anyhow = "1.0"
 thiserror = "1.0"
 cfg-if = "1.0"
+tokio = { version = "1.29", features = ["time"] }
 
 # Desktop dependencies
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

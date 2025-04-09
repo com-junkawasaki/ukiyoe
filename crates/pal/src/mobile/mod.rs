@@ -11,8 +11,9 @@ mod android;
 
 use crate::{
     Event, EventLoop, EventLoopBuilder, InputState, KeyboardInput, 
-    MouseButton, TouchInput, Window, WindowBuilder, TouchPhase, InputEvent
+    MouseButton, TouchInput, Window, WindowBuilder, TouchPhase,  
 };
+use crate::event::InputEvent;
 use anyhow::{Result, anyhow};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -40,23 +41,24 @@ pub fn init() -> Result<()> {
 }
 
 /// Build an event loop for the current mobile platform
-pub fn build_event_loop(builder: EventLoopBuilder) -> Result<EventLoop> {
+pub fn build_event_loop(_builder: EventLoopBuilder) -> Result<EventLoop> {
     // Mobile platform event loop creation
     Ok(EventLoop {
         inner: crate::event::EventLoopInner {
             // Fill in the mobile-specific EventLoopInner
-            // For now we create a dummy implementation
             #[cfg(target_arch = "wasm32")]
             window: web_sys::window().expect("no global `window` exists"),
             #[cfg(target_arch = "wasm32")]
             handlers: Vec::new(),
+            #[cfg(not(target_arch = "wasm32"))]
+            winit_loop: None,
         },
         handlers: Vec::new(),
     })
 }
 
 /// Build a window for the current mobile platform
-pub fn build_window(builder: WindowBuilder) -> Result<Window> {
+pub fn build_window(_builder: WindowBuilder) -> Result<Window> {
     // Mobile platform window creation
     Ok(Window {
         // Create a dummy Window for now
@@ -70,7 +72,7 @@ pub fn build_window(builder: WindowBuilder) -> Result<Window> {
 /// Process an input event for mobile platforms
 pub fn process_input_event(event: &Event, input_state: &mut InputState) {
     match event {
-        Event::Touch(touch_input) => {
+        Event::Input(InputEvent::TouchInput(touch_input)) => {
             // Update touch points
             match touch_input.phase {
                 crate::TouchPhase::Started => {
@@ -81,7 +83,7 @@ pub fn process_input_event(event: &Event, input_state: &mut InputState) {
                         *existing = *touch_input;
                     }
                 }
-                crate::TouchPhase::Ended | crate::TouchPhase::Cancelled => {
+                crate::TouchPhase::Ended | crate::TouchPhase::Canceled => {
                     input_state.touch_points.remove(&touch_input.id);
                 }
             }
@@ -108,7 +110,7 @@ pub fn process_touch_event(touch_input: TouchInput) {
             context.input_state.update_touch(touch_input);
             
             // Notify event handlers (in a real implementation)
-            let event = Event::Input(InputEvent::TouchInput(touch_input));
+            let _event = Event::Input(InputEvent::TouchInput(touch_input));
             
             // In a real implementation, we would dispatch the event
             

@@ -17,14 +17,14 @@ fn test_window_builder_configuration() {
         .with_position(100, 100);
     
     // Then: Builderのプロパティが正しく設定されていることを確認
-    assert_eq!(builder.title, title);
-    assert_eq!(builder.width, width);
-    assert_eq!(builder.height, height);
-    assert_eq!(builder.resizable, false);
-    assert_eq!(builder.decorated, true);
-    assert_eq!(builder.visible, true);
-    assert_eq!(builder.position_x, Some(100));
-    assert_eq!(builder.position_y, Some(100));
+    assert_eq!(builder.get_title(), title);
+    assert_eq!(builder.get_width(), width);
+    assert_eq!(builder.get_height(), height);
+    assert_eq!(builder.is_resizable(), false);
+    assert_eq!(builder.is_decorated(), true);
+    assert_eq!(builder.is_visible(), true);
+    assert_eq!(builder.get_position_x(), Some(100));
+    assert_eq!(builder.get_position_y(), Some(100));
 }
 
 /// 重要度: 4 - WindowEventの文字列表現が正しいかテスト

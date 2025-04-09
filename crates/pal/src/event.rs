@@ -154,7 +154,7 @@ impl EventLoop {
     }
     
     /// Run the event loop once, processing a single batch of events
-    pub fn run_once<F>(&mut self, mut callback: F)
+    pub fn run_once<F>(&mut self, _callback: F)
     where
         F: FnMut(&Event),
     {

@@ -3,12 +3,13 @@
 //! This module provides a unified API for window management, input events,
 //! and timing across different platforms (Desktop, Web, iOS, Android).
 
-mod window;
-mod event;
-mod input;
+pub mod window;
+pub mod event;
+pub mod input;
 mod timer;
 mod mobile;
 
+// Re-export public interface
 pub use window::{Window, WindowBuilder, WindowEvent};
 pub use event::{Event, EventLoop, EventLoopBuilder};
 pub use input::{InputState, KeyboardInput, MouseButton, TouchInput, TouchPhase, KeyCode, Modifiers};

@@ -1,4 +1,6 @@
 use gftd_pal::*;
+use gftd_pal::input::{InputState, KeyCode, MouseButton, Modifiers, TouchInput, TouchPhase};
+use std::collections::HashMap;
 
 /// 重要度: 5 - 基本的な入力状態の操作と取得の検証
 #[test]
@@ -221,4 +223,48 @@ fn test_other_mouse_buttons() {
     
     input_state.update_mouse_button(MouseButton::Middle, true);
     assert!(input_state.is_mouse_button_pressed(MouseButton::Middle));
+}
+
+#[test]
+fn test_keyboard_state() {
+    // 代わりにInputStateを使用する
+    let mut input_state = InputState::default();
+    
+    // キーボード状態の更新テスト
+    input_state.update_key(KeyCode::A, true);
+    input_state.update_key(KeyCode::B, true);
+    
+    // キー状態の確認
+    assert_eq!(input_state.is_key_pressed(KeyCode::A), true);
+    assert_eq!(input_state.is_key_pressed(KeyCode::B), true);
+    assert_eq!(input_state.is_key_pressed(KeyCode::C), false);
+    
+    // キー状態の更新と再確認
+    input_state.update_key(KeyCode::A, false);
+    assert_eq!(input_state.is_key_pressed(KeyCode::A), false);
+    assert_eq!(input_state.is_key_pressed(KeyCode::B), true);
+}
+
+#[test]
+fn test_mouse_state() {
+    // 代わりにInputStateを使用する
+    let mut input_state = InputState::default();
+    
+    // マウス状態の更新テスト
+    input_state.update_mouse_button(MouseButton::Left, true);
+    input_state.update_cursor_position(100.0, 200.0);
+    
+    // マウス状態の確認
+    assert_eq!(input_state.is_mouse_button_pressed(MouseButton::Left), true);
+    assert_eq!(input_state.is_mouse_button_pressed(MouseButton::Right), false);
+    assert_eq!(input_state.cursor_position(), (100.0, 200.0));
+    
+    // マウス状態の更新と再確認
+    input_state.update_mouse_button(MouseButton::Left, false);
+    input_state.update_mouse_button(MouseButton::Right, true);
+    input_state.update_cursor_position(300.0, 400.0);
+    
+    assert_eq!(input_state.is_mouse_button_pressed(MouseButton::Left), false);
+    assert_eq!(input_state.is_mouse_button_pressed(MouseButton::Right), true);
+    assert_eq!(input_state.cursor_position(), (300.0, 400.0));
 } 
