@@ -8,6 +8,20 @@ mod components;
 mod layout;
 mod styling;
 
+#[cfg(not(feature = "core"))]
+mod mock;
+
+#[cfg(test)]
+mod dsl_test;
+#[cfg(test)]
+mod parser_test;
+#[cfg(test)]
+mod layout_test;
+#[cfg(test)]
+mod styling_test;
+#[cfg(test)]
+mod components_test;
+
 pub use parser::Parser;
 pub use dsl::{Element, Attribute, Event};
 pub use components::{
@@ -16,7 +30,7 @@ pub use components::{
     Grid, GridArea, GridItem, GridTrack, Icon, Image, Input, Label, LayoutType, Link,
     Panel, Radio, Select, SelectOption, Shadow, Slider, Spacing, StyleProperties, Switch, Text, TextStyle,
     Attribute, Dimension, 
-    OverflowType, ScrollableContainer, ListView, ListDirection
+    OverflowType, ScrollableContainer, ListView, ListDirection, GridContainer, GridSize
 };
 pub use layout::{Layout, FlexDirection, JustifyContent, AlignItems};
 pub use styling::{Style, StyleSheet};

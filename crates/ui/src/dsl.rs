@@ -4,7 +4,12 @@
 
 use std::collections::HashMap;
 use anyhow::Result;
+
+#[cfg(feature = "core")]
 use gftd_core::scene::{Scene, Node, NodeId, VisualData};
+#[cfg(not(feature = "core"))]
+use crate::mock::scene::{Scene, Node, NodeId, VisualData};
+
 use crate::layout::Layout;
 use crate::styling::Style;
 
@@ -47,6 +52,7 @@ pub enum Element {
     Container {
         attributes: Vec<Attribute>,
         children: Vec<Element>,
+        events: Vec<Event>,
     },
     /// Text element
     Text {

@@ -48,6 +48,59 @@ impl Color {
     }
 }
 
+/// Dimension unit types for measurements
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Dimension {
+    /// Pixels (absolute)
+    Pixels(f32),
+    /// Percentage of parent
+    Percent(f32),
+    /// Viewport width percentage
+    Vw(f32),
+    /// Viewport height percentage
+    Vh(f32),
+    /// Auto (determined by layout engine)
+    Auto,
+}
+
+impl Dimension {
+    /// Convert to raw pixel value given parent size and viewport size
+    pub fn to_pixels(&self, parent_size: f32, viewport_size: f32) -> f32 {
+        match self {
+            Dimension::Pixels(px) => *px,
+            Dimension::Percent(pct) => parent_size * (*pct / 100.0),
+            Dimension::Vw(vw) => viewport_size * (*vw / 100.0),
+            Dimension::Vh(vh) => viewport_size * (*vh / 100.0),
+            Dimension::Auto => parent_size, // Default to parent size for Auto
+        }
+    }
+    
+    /// Create a new pixel dimension
+    pub fn px(value: f32) -> Self {
+        Dimension::Pixels(value)
+    }
+    
+    /// Create a new percentage dimension
+    pub fn percent(value: f32) -> Self {
+        Dimension::Percent(value)
+    }
+    
+    /// Create a new viewport width dimension
+    pub fn vw(value: f32) -> Self {
+        Dimension::Vw(value)
+    }
+    
+    /// Create a new viewport height dimension
+    pub fn vh(value: f32) -> Self {
+        Dimension::Vh(value)
+    }
+    
+    /// Create a new auto dimension
+    pub fn auto() -> Self {
+        Dimension::Auto
+    }
+}
+
 /// Border style enum
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BorderStyle {
@@ -72,18 +125,18 @@ pub struct Style {
     pub border_style: Option<BorderStyle>,
     /// Border radius in pixels
     pub border_radius: Option<f32>,
-    /// Width in pixels
-    pub width: Option<f32>,
-    /// Height in pixels
-    pub height: Option<f32>,
-    /// Minimum width in pixels
-    pub min_width: Option<f32>,
-    /// Minimum height in pixels
-    pub min_height: Option<f32>,
-    /// Maximum width in pixels
-    pub max_width: Option<f32>,
-    /// Maximum height in pixels
-    pub max_height: Option<f32>,
+    /// Width dimension
+    pub width: Option<Dimension>,
+    /// Height dimension
+    pub height: Option<Dimension>,
+    /// Minimum width dimension
+    pub min_width: Option<Dimension>,
+    /// Minimum height dimension
+    pub min_height: Option<Dimension>,
+    /// Maximum width dimension
+    pub max_width: Option<Dimension>,
+    /// Maximum height dimension
+    pub max_height: Option<Dimension>,
     /// Font size in pixels
     pub font_size: Option<f32>,
     /// Font weight
@@ -162,15 +215,87 @@ impl Style {
         self
     }
     
-    /// Set width
-    pub fn width(mut self, width: f32) -> Self {
+    /// Set width with dimension
+    pub fn width_dim(mut self, width: Dimension) -> Self {
         self.width = Some(width);
         self
     }
     
-    /// Set height
-    pub fn height(mut self, height: f32) -> Self {
+    /// Set width in pixels
+    pub fn width(mut self, width: f32) -> Self {
+        self.width = Some(Dimension::Pixels(width));
+        self
+    }
+    
+    /// Set width as percentage of parent
+    pub fn width_percent(mut self, percent: f32) -> Self {
+        self.width = Some(Dimension::Percent(percent));
+        self
+    }
+    
+    /// Set height with dimension
+    pub fn height_dim(mut self, height: Dimension) -> Self {
         self.height = Some(height);
+        self
+    }
+    
+    /// Set height in pixels
+    pub fn height(mut self, height: f32) -> Self {
+        self.height = Some(Dimension::Pixels(height));
+        self
+    }
+    
+    /// Set height as percentage of parent
+    pub fn height_percent(mut self, percent: f32) -> Self {
+        self.height = Some(Dimension::Percent(percent));
+        self
+    }
+    
+    /// Set minimum width with dimension
+    pub fn min_width_dim(mut self, min_width: Dimension) -> Self {
+        self.min_width = Some(min_width);
+        self
+    }
+    
+    /// Set minimum width in pixels
+    pub fn min_width(mut self, min_width: f32) -> Self {
+        self.min_width = Some(Dimension::Pixels(min_width));
+        self
+    }
+    
+    /// Set minimum height with dimension
+    pub fn min_height_dim(mut self, min_height: Dimension) -> Self {
+        self.min_height = Some(min_height);
+        self
+    }
+    
+    /// Set minimum height in pixels
+    pub fn min_height(mut self, min_height: f32) -> Self {
+        self.min_height = Some(Dimension::Pixels(min_height));
+        self
+    }
+    
+    /// Set maximum width with dimension
+    pub fn max_width_dim(mut self, max_width: Dimension) -> Self {
+        self.max_width = Some(max_width);
+        self
+    }
+    
+    /// Set maximum width in pixels
+    pub fn max_width(mut self, max_width: f32) -> Self {
+        self.max_width = Some(Dimension::Pixels(max_width));
+        self
+    }
+    
+    /// Set maximum height with dimension
+    pub fn max_height_dim(mut self, max_height: Dimension) -> Self {
+        self.max_height = Some(max_height);
+        self
+    }
+    
+    /// Set maximum height in pixels
+    pub fn max_height(mut self, max_height: f32) -> Self {
+        self.max_height = Some(Dimension::Pixels(max_height));
         self
     }
     
