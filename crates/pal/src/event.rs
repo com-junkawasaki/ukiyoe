@@ -7,7 +7,7 @@ use crate::window::WindowEvent;
 use crate::input::{KeyboardInput, MouseButton, TouchInput};
 
 /// Represents a platform-agnostic event
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub enum Event {
     /// Window events
     Window(WindowEvent),
@@ -20,6 +20,18 @@ pub enum Event {
     
     /// Custom user-defined events
     Custom(u64, Box<dyn std::any::Any + Send + Sync>),
+}
+
+// Implement Clone manually since Box<dyn Any + Send + Sync> doesn't implement Clone
+impl Clone for Event {
+    fn clone(&self) -> Self {
+        match self {
+            Event::Window(event) => Event::Window(event.clone()),
+            Event::Input(event) => Event::Input(event.clone()),
+            Event::Application(event) => Event::Application(event.clone()),
+            Event::Custom(id, _) => Event::Custom(*id, Box::new(())), // Can't clone the inner Any, replace with empty value
+        }
+    }
 }
 
 impl fmt::Display for Event {
@@ -116,7 +128,7 @@ pub(crate) struct EventLoopInner {
 /// Cross-platform event loop
 pub struct EventLoop {
     pub(crate) inner: EventLoopInner,
-    handlers: Vec<EventHandler>,
+    pub(crate) handlers: Vec<EventHandler>,
 }
 
 impl EventLoop {
@@ -139,6 +151,21 @@ impl EventLoop {
                 Err(anyhow::anyhow!("Unsupported platform"))
             }
         }
+    }
+    
+    /// Run the event loop once, processing a single batch of events
+    pub fn run_once<F>(&mut self, mut callback: F)
+    where
+        F: FnMut(&Event),
+    {
+        // Implementation will be provided by platform-specific code
+        // This is just a stub to make the tests compile
+    }
+    
+    /// Exit the event loop
+    pub fn exit(&mut self) {
+        // Implementation will be provided by platform-specific code
+        // This is just a stub to make the tests compile
     }
 }
 

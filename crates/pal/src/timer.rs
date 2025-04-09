@@ -1,132 +1,132 @@
 //! Timer abstraction
 //!
-//! This module provides a unified API for timing and frame synchronization
-//! across different platforms.
+//! This module provides a unified API for timing and delays across different platforms.
 
 use std::time::{Duration, Instant};
 
-/// Platform-specific timer implementation
-#[cfg(not(target_arch = "wasm32"))]
-pub(crate) struct TimerInner {
-    start_time: Instant,
-    last_update: Instant,
-}
-
-#[cfg(target_arch = "wasm32")]
-pub(crate) struct TimerInner {
-    start_time: f64,
-    last_update: f64,
-    performance: web_sys::Performance,
-}
-
-/// Cross-platform timer for frame timing
+/// Platform-agnostic timer
+#[derive(Debug, Clone)]
 pub struct Timer {
-    inner: TimerInner,
-    delta_time: Duration,
-    elapsed_time: Duration,
-    frame_count: u64,
-    fps_update_interval: Duration,
-    fps_timer: Duration,
-    fps: f64,
-    frames_since_last_fps_update: u64,
+    /// Start time
+    start_time: Instant,
+    /// Duration of the timer
+    duration: Option<Duration>,
 }
 
 impl Timer {
     /// Create a new timer
     pub fn new() -> Self {
-        cfg_if::cfg_if! {
-            if #[cfg(not(target_arch = "wasm32"))] {
-                let now = Instant::now();
-                let inner = TimerInner {
-                    start_time: now,
-                    last_update: now,
-                };
-            } else if #[cfg(target_arch = "wasm32")] {
-                let window = web_sys::window().expect("Window not available");
-                let performance = window.performance().expect("Performance not available");
-                let now = performance.now();
-                let inner = TimerInner {
-                    start_time: now,
-                    last_update: now,
-                    performance,
-                };
-            }
-        }
-        
         Self {
-            inner,
-            delta_time: Duration::from_secs(0),
-            elapsed_time: Duration::from_secs(0),
-            frame_count: 0,
-            fps_update_interval: Duration::from_secs(1),
-            fps_timer: Duration::from_secs(0),
-            fps: 0.0,
-            frames_since_last_fps_update: 0,
+            start_time: Instant::now(),
+            duration: None,
         }
     }
     
-    /// Update the timer (call once per frame)
-    pub fn update(&mut self) {
-        cfg_if::cfg_if! {
-            if #[cfg(not(target_arch = "wasm32"))] {
-                let now = Instant::now();
-                self.delta_time = now.duration_since(self.inner.last_update);
-                self.elapsed_time = now.duration_since(self.inner.start_time);
-                self.inner.last_update = now;
-            } else if #[cfg(target_arch = "wasm32")] {
-                let now = self.inner.performance.now();
-                let delta_ms = now - self.inner.last_update;
-                self.delta_time = Duration::from_secs_f64(delta_ms / 1000.0);
-                let elapsed_ms = now - self.inner.start_time;
-                self.elapsed_time = Duration::from_secs_f64(elapsed_ms / 1000.0);
-                self.inner.last_update = now;
+    /// Create a new timer with a specific duration
+    pub fn with_duration(duration: Duration) -> Self {
+        Self {
+            start_time: Instant::now(),
+            duration: Some(duration),
+        }
+    }
+    
+    /// Reset the timer
+    pub fn reset(&mut self) {
+        self.start_time = Instant::now();
+    }
+    
+    /// Get the elapsed time
+    pub fn elapsed(&self) -> Duration {
+        self.start_time.elapsed()
+    }
+    
+    /// Check if the timer has elapsed (completed its duration)
+    pub fn is_elapsed(&self) -> bool {
+        if let Some(duration) = self.duration {
+            self.elapsed() >= duration
+        } else {
+            false
+        }
+    }
+    
+    /// Get the progress of the timer (0.0 to 1.0)
+    pub fn progress(&self) -> f32 {
+        if let Some(duration) = self.duration {
+            let elapsed = self.elapsed();
+            if elapsed >= duration {
+                1.0
+            } else {
+                elapsed.as_secs_f32() / duration.as_secs_f32()
             }
-        }
-        
-        // Update FPS calculation
-        self.frame_count += 1;
-        self.frames_since_last_fps_update += 1;
-        self.fps_timer += self.delta_time;
-        
-        if self.fps_timer >= self.fps_update_interval {
-            self.fps = self.frames_since_last_fps_update as f64 / self.fps_timer.as_secs_f64();
-            self.fps_timer = Duration::from_secs(0);
-            self.frames_since_last_fps_update = 0;
+        } else {
+            0.0
         }
     }
     
-    /// Get the time elapsed since the last frame
-    pub fn delta_time(&self) -> Duration {
-        self.delta_time
+    /// Set a new duration for the timer
+    pub fn set_duration(&mut self, duration: Duration) {
+        self.duration = Some(duration);
     }
     
-    /// Get the delta time in seconds
-    pub fn delta_seconds(&self) -> f32 {
-        self.delta_time.as_secs_f32()
+    /// Get the remaining time
+    pub fn remaining(&self) -> Option<Duration> {
+        if let Some(duration) = self.duration {
+            let elapsed = self.elapsed();
+            if elapsed < duration {
+                Some(duration - elapsed)
+            } else {
+                Some(Duration::from_secs(0))
+            }
+        } else {
+            None
+        }
     }
-    
-    /// Get the total elapsed time since the timer was created
-    pub fn elapsed_time(&self) -> Duration {
-        self.elapsed_time
+}
+
+impl Default for Timer {
+    fn default() -> Self {
+        Self::new()
     }
-    
-    /// Get the elapsed time in seconds
-    pub fn elapsed_seconds(&self) -> f32 {
-        self.elapsed_time.as_secs_f32()
+}
+
+/// Get the current time in seconds
+pub fn get_time() -> f64 {
+    cfg_if::cfg_if! {
+        if #[cfg(not(target_arch = "wasm32"))] {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default();
+            now.as_secs_f64()
+        } else if #[cfg(target_arch = "wasm32")] {
+            let performance = web_sys::window()
+                .expect("should have a window")
+                .performance()
+                .expect("should have performance");
+            performance.now() / 1000.0
+        } else {
+            0.0 // Default for other platforms
+        }
     }
-    
-    /// Get the total frame count
-    pub fn frame_count(&self) -> u64 {
-        self.frame_count
-    }
-    
-    /// Get the current FPS (frames per second)
-    pub fn fps(&self) -> f64 {
-        self.fps
-    }
-    
-    /// Set the FPS update interval
-    pub fn set_fps_update_interval(&mut self, interval: Duration) {
-        self.fps_update_interval = interval;
+}
+
+/// Sleep for a specified duration
+pub async fn sleep(duration: Duration) {
+    cfg_if::cfg_if! {
+        if #[cfg(not(target_arch = "wasm32"))] {
+            tokio::time::sleep(duration).await;
+        } else if #[cfg(target_arch = "wasm32")] {
+            let promise = js_sys::Promise::new(&mut |resolve, _| {
+                let window = web_sys::window().expect("should have a window");
+                window.set_timeout_with_callback_and_timeout_and_arguments_0(
+                    &resolve,
+                    duration.as_millis() as i32,
+                ).unwrap();
+            });
+            let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
+        } else {
+            // Default implementation for other platforms
+            // This is a blocking sleep, which is not ideal, but it's the best we can do
+            std::thread::sleep(duration);
+        }
     }
 }

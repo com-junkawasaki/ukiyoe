@@ -4,55 +4,133 @@
 
 use std::fmt;
 
-/// Represents a window instance
+/// Window events
+#[derive(Debug, Clone)]
+pub enum WindowEvent {
+    /// Window close requested
+    CloseRequested,
+    /// Window resized
+    Resized { width: u32, height: u32 },
+    /// Window moved
+    Moved { x: i32, y: i32 },
+    /// Window gained focus
+    FocusGained,
+    /// Window lost focus
+    FocusLost,
+    /// Window minimized
+    Minimized,
+    /// Window maximized
+    Maximized,
+    /// Window restored
+    Restored,
+}
+
+impl fmt::Display for WindowEvent {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            WindowEvent::CloseRequested => write!(f, "WindowEvent::CloseRequested"),
+            WindowEvent::Resized { width, height } => {
+                write!(f, "WindowEvent::Resized {{ width: {}, height: {} }}", width, height)
+            }
+            WindowEvent::Moved { x, y } => {
+                write!(f, "WindowEvent::Moved {{ x: {}, y: {} }}", x, y)
+            }
+            WindowEvent::FocusGained => write!(f, "WindowEvent::FocusGained"),
+            WindowEvent::FocusLost => write!(f, "WindowEvent::FocusLost"),
+            WindowEvent::Minimized => write!(f, "WindowEvent::Minimized"),
+            WindowEvent::Maximized => write!(f, "WindowEvent::Maximized"),
+            WindowEvent::Restored => write!(f, "WindowEvent::Restored"),
+        }
+    }
+}
+
+/// Platform-agnostic window
+#[derive(Debug, Clone)]
 pub struct Window {
     /// Window title
-    pub title: String,
-    /// Window width in pixels
-    pub width: u32,
-    /// Window height in pixels
-    pub height: u32,
-    /// Internal platform-specific window data
-    pub(crate) inner: WindowInner,
+    pub(crate) title: String,
+    /// Window width
+    pub(crate) width: u32,
+    /// Window height
+    pub(crate) height: u32,
+    // Internal fields will be different for each platform
+    // Additional fields will be added as needed
 }
 
-/// Platform-specific window implementation
-#[cfg(not(target_arch = "wasm32"))]
-pub(crate) enum WindowInner {
-    Desktop(winit::window::Window),
+impl Window {
+    /// Get the window title
+    pub fn title(&self) -> &str {
+        &self.title
+    }
+    
+    /// Get the window width
+    pub fn width(&self) -> u32 {
+        self.width
+    }
+    
+    /// Get the window height
+    pub fn height(&self) -> u32 {
+        self.height
+    }
+    
+    /// Set the window title
+    pub fn set_title(&mut self, title: &str) {
+        self.title = title.to_string();
+        // Platform-specific implementation to update the actual window title
+    }
+    
+    /// Resize the window
+    pub fn resize(&mut self, width: u32, height: u32) {
+        self.width = width;
+        self.height = height;
+        // Platform-specific implementation to resize the actual window
+    }
+    
+    /// Request the window to close
+    pub fn request_close(&self) {
+        // Platform-specific implementation to request window close
+    }
 }
 
-#[cfg(target_arch = "wasm32")]
-pub(crate) enum WindowInner {
-    Web {
-        canvas: web_sys::HtmlCanvasElement,
-        window: web_sys::Window,
-    },
-}
-
-/// Builder for window creation
+/// Window builder
+#[derive(Debug, Clone)]
 pub struct WindowBuilder {
     /// Window title
-    title: String,
-    /// Window width in pixels
-    width: u32,
-    /// Window height in pixels
-    height: u32,
+    pub(crate) title: String,
+    /// Window width
+    pub(crate) width: u32,
+    /// Window height
+    pub(crate) height: u32,
     /// Whether the window is resizable
-    resizable: bool,
-    /// Whether the window is fullscreen
-    fullscreen: bool,
+    pub(crate) resizable: bool,
+    /// Whether the window is maximized
+    pub(crate) maximized: bool,
+    /// Whether the window is visible
+    pub(crate) visible: bool,
+    /// Whether the window is decoraded
+    pub(crate) decorated: bool,
+    /// Whether the window is transparent
+    pub(crate) transparent: bool,
+    /// Window position x (if any)
+    pub(crate) position_x: Option<i32>,
+    /// Window position y (if any)
+    pub(crate) position_y: Option<i32>,
 }
 
 impl WindowBuilder {
-    /// Create a new window builder with default settings
-    pub fn new(title: impl Into<String>) -> Self {
+    /// Create a new window builder with a title
+    pub fn new(title: &str) -> Self {
         Self {
-            title: title.into(),
+            title: title.to_string(),
             width: 800,
             height: 600,
             resizable: true,
-            fullscreen: false,
+            maximized: false,
+            visible: true,
+            decorated: true,
+            transparent: false,
+            position_x: None,
+            position_y: None,
         }
     }
     
@@ -69,56 +147,48 @@ impl WindowBuilder {
         self
     }
     
-    /// Set whether the window is fullscreen
-    pub fn with_fullscreen(mut self, fullscreen: bool) -> Self {
-        self.fullscreen = fullscreen;
+    /// Set whether the window is maximized
+    pub fn with_maximized(mut self, maximized: bool) -> Self {
+        self.maximized = maximized;
         self
     }
     
-    /// Build the window for the current platform
-    pub fn build(self) -> anyhow::Result<Window> {
-        cfg_if::cfg_if! {
-            if #[cfg(not(target_arch = "wasm32"))] {
-                crate::desktop::build_window(self)
-            } else if #[cfg(target_arch = "wasm32")] {
-                crate::web::build_window(self)
-            } else {
-                Err(anyhow::anyhow!("Unsupported platform"))
-            }
-        }
+    /// Set whether the window is visible
+    pub fn with_visible(mut self, visible: bool) -> Self {
+        self.visible = visible;
+        self
+    }
+    
+    /// Set whether the window has decorations
+    pub fn with_decorated(mut self, decorated: bool) -> Self {
+        self.decorated = decorated;
+        self
+    }
+    
+    /// Set whether the window is transparent
+    pub fn with_transparent(mut self, transparent: bool) -> Self {
+        self.transparent = transparent;
+        self
+    }
+    
+    /// Set the window position
+    pub fn with_position(mut self, x: i32, y: i32) -> Self {
+        self.position_x = Some(x);
+        self.position_y = Some(y);
+        self
     }
 }
 
-/// Events related to window state changes
-#[derive(Debug, Clone)]
-pub enum WindowEvent {
-    /// Window has been resized
-    Resized { width: u32, height: u32 },
-    /// Window has been moved
-    Moved { x: i32, y: i32 },
-    /// Window has gained focus
-    FocusGained,
-    /// Window has lost focus
-    FocusLost,
-    /// Window close has been requested
-    CloseRequested,
-    /// Window has been destroyed
-    Destroyed,
+/// Platform-specific window implementation
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) enum WindowInner {
+    Desktop(winit::window::Window),
 }
 
-impl fmt::Display for WindowEvent {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            WindowEvent::Resized { width, height } => {
-                write!(f, "WindowEvent::Resized {{ width: {}, height: {} }}", width, height)
-            }
-            WindowEvent::Moved { x, y } => {
-                write!(f, "WindowEvent::Moved {{ x: {}, y: {} }}", x, y)
-            }
-            WindowEvent::FocusGained => write!(f, "WindowEvent::FocusGained"),
-            WindowEvent::FocusLost => write!(f, "WindowEvent::FocusLost"),
-            WindowEvent::CloseRequested => write!(f, "WindowEvent::CloseRequested"),
-            WindowEvent::Destroyed => write!(f, "WindowEvent::Destroyed"),
-        }
-    }
+#[cfg(target_arch = "wasm32")]
+pub(crate) enum WindowInner {
+    Web {
+        canvas: web_sys::HtmlCanvasElement,
+        window: web_sys::Window,
+    },
 }

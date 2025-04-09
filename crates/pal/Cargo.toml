@@ -25,6 +25,19 @@ web-sys = { version = "0.3", features = [
     "MouseEvent", "KeyboardEvent", "TouchEvent",
     "Performance", "EventTarget", "EventListener"
 ]}
+console_log = "1.0"
+console_error_panic_hook = "0.1"
+wasm-bindgen-futures = "0.4"
+
+[dev-dependencies]
+# Testing and mocking
+mockall = "0.11"
+predicates = "2.1"
+test-case = "3.1"
+
+# Web testing
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = "0.3"
 
 [features]
 default = []
