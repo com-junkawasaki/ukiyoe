@@ -4,7 +4,7 @@ use gftd_core::app::{Application, WindowConfig};
 use gftd_core::elm::{Cmd, Model, Msg, Sub, Update};
 use gftd_core::renderer::Renderer;
 use gftd_pal::event::{Event, Key, WindowEvent};
-use gftd_ui::components::{Button, Container, Text, Checkbox, RadioButton};
+use gftd_ui::components::{Button, Container, Text, Checkbox, RadioButton, Select, GridContainer, ListView};
 use gftd_ui::dsl::{Element, Event as UiEvent};
 use gftd_ui::layout::{Direction, Layout};
 use gftd_ui::styling::Style;
@@ -16,6 +16,7 @@ struct FormModel {
     name: String,
     email: String,
     gender: String,
+    country: String,
     agree_terms: bool,
     subscribe_newsletter: bool,
     show_performance: bool,
@@ -27,6 +28,7 @@ enum FormMsg {
     NameChanged(String),
     EmailChanged(String),
     GenderChanged(String),
+    CountryChanged(String),
     AgreeTermsChanged(bool),
     SubscribeNewsletterChanged(bool),
     Submit,
@@ -43,6 +45,7 @@ impl Model for FormModel {
                 name: String::new(),
                 email: String::new(),
                 gender: String::new(),
+                country: String::new(),
                 agree_terms: false,
                 subscribe_newsletter: false,
                 show_performance: false,
@@ -67,6 +70,10 @@ impl Update for FormModel {
                 self.gender = gender;
                 Cmd::none()
             }
+            FormMsg::CountryChanged(country) => {
+                self.country = country;
+                Cmd::none()
+            }
             FormMsg::AgreeTermsChanged(checked) => {
                 self.agree_terms = checked;
                 Cmd::none()
@@ -77,7 +84,7 @@ impl Update for FormModel {
             }
             FormMsg::Submit => {
                 println!("Form submitted - Name: {}, Email: {}", self.name, self.email);
-                println!("Gender: {}", self.gender);
+                println!("Gender: {}, Country: {}", self.gender, self.country);
                 println!("Terms agreed: {}, Newsletter: {}", self.agree_terms, self.subscribe_newsletter);
                 Cmd::none()
             }
@@ -202,6 +209,40 @@ impl Update for FormModel {
                     )
             )
             .with_child(
+                // Country field label
+                Text::new("Country:")
+                    .with_style(Style {
+                        margin_bottom: Some(5.0),
+                        ..Default::default()
+                    })
+            )
+            .with_child(
+                // Country select dropdown
+                Select::new("Select your country")
+                    .with_option("United States", "us")
+                    .with_option("Canada", "ca")
+                    .with_option("United Kingdom", "uk")
+                    .with_option("Japan", "jp")
+                    .with_option("Australia", "au")
+                    .with_option("Germany", "de")
+                    .with_option("France", "fr")
+                    .with_option("China", "cn")
+                    .with_option("Brazil", "br")
+                    .with_option("India", "in")
+                    .with_selected_value(if self.country.is_empty() { 
+                        "".to_string() 
+                    } else { 
+                        self.country.clone() 
+                    })
+                    .with_width(300.0)
+                    .with_height(40.0)
+                    .with_on_change("country_changed", None)
+                    .with_style(Style {
+                        margin_bottom: Some(20.0),
+                        ..Default::default()
+                    })
+            )
+            .with_child(
                 // Terms checkbox
                 Checkbox::new("I agree to the terms and conditions")
                     .with_checked(self.agree_terms)
@@ -243,6 +284,539 @@ impl Update for FormModel {
                         text_color: Some([1.0, 1.0, 1.0, 1.0]),
                         padding: Some(8.0),
                         border_radius: Some(4.0),
+                        ..Default::default()
+                    })
+            )
+            // Add grid layout example section
+            .with_child(
+                // Section divider
+                Container::new()
+                    .with_style(Style {
+                        border_top: Some((1.0, [0.7, 0.7, 0.7, 1.0])),
+                        margin_top: Some(20.0),
+                        margin_bottom: Some(20.0),
+                        ..Default::default()
+                    })
+            )
+            .with_child(
+                // Grid section title
+                Text::new("Grid Layout Example")
+                    .with_style(Style {
+                        font_size: Some(20.0),
+                        margin_bottom: Some(15.0),
+                        ..Default::default()
+                    })
+            )
+            .with_child(
+                // Grid container demonstration
+                GridContainer::new()
+                    // Define 3 rows: first and third fixed size, middle flexible
+                    .add_row(80.0)          // Fixed height 80px
+                    .add_flex_row(1.0)      // Flexible with weight 1
+                    .add_row(80.0)          // Fixed height 80px
+                    // Define 3 columns: first and third fixed size, middle flexible
+                    .add_column(100.0)      // Fixed width 100px
+                    .add_flex_column(1.0)   // Flexible with weight 1
+                    .add_column(100.0)      // Fixed width 100px
+                    // Set gap between rows and columns
+                    .with_gap(10.0)
+                    // Add elements to the grid with their positions
+                    .with_child_at(
+                        Button::new("Top Left")
+                            .with_style(Style {
+                                background_color: Some([0.2, 0.6, 0.8, 1.0]),
+                                text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(4.0),
+                                ..Default::default()
+                            }),
+                        0, 0, 1, 1  // row, col, rowspan, colspan
+                    )
+                    .with_child_at(
+                        Button::new("Top Center")
+                            .with_style(Style {
+                                background_color: Some([0.2, 0.6, 0.8, 1.0]),
+                                text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(4.0),
+                                ..Default::default()
+                            }),
+                        0, 1, 1, 1
+                    )
+                    .with_child_at(
+                        Button::new("Top Right")
+                            .with_style(Style {
+                                background_color: Some([0.2, 0.6, 0.8, 1.0]),
+                                text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(4.0),
+                                ..Default::default()
+                            }),
+                        0, 2, 1, 1
+                    )
+                    .with_child_at(
+                        Button::new("Middle Left")
+                            .with_style(Style {
+                                background_color: Some([0.2, 0.6, 0.8, 1.0]),
+                                text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(4.0),
+                                ..Default::default()
+                            }),
+                        1, 0, 1, 1
+                    )
+                    .with_child_at(
+                        // Large element spanning middle area
+                        Container::new()
+                            .with_style(Style {
+                                background_color: Some([0.95, 0.95, 0.95, 1.0]),
+                                border: Some((1.0, [0.8, 0.8, 0.8, 1.0])),
+                                border_radius: Some(4.0),
+                                padding: Some(15.0),
+                                ..Default::default()
+                            })
+                            .with_child(
+                                Text::new("This element spans the middle cell")
+                                    .with_style(Style {
+                                        font_size: Some(16.0),
+                                        text_align: Some("center"),
+                                        ..Default::default()
+                                    })
+                            ),
+                        1, 1, 1, 1
+                    )
+                    .with_child_at(
+                        Button::new("Middle Right")
+                            .with_style(Style {
+                                background_color: Some([0.2, 0.6, 0.8, 1.0]),
+                                text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(4.0),
+                                ..Default::default()
+                            }),
+                        1, 2, 1, 1
+                    )
+                    .with_child_at(
+                        Button::new("Bottom Left")
+                            .with_style(Style {
+                                background_color: Some([0.2, 0.6, 0.8, 1.0]),
+                                text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(4.0),
+                                ..Default::default()
+                            }),
+                        2, 0, 1, 1
+                    )
+                    .with_child_at(
+                        Button::new("Bottom Center")
+                            .with_style(Style {
+                                background_color: Some([0.2, 0.6, 0.8, 1.0]),
+                                text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(4.0),
+                                ..Default::default()
+                            }),
+                        2, 1, 1, 1
+                    )
+                    .with_child_at(
+                        Button::new("Bottom Right")
+                            .with_style(Style {
+                                background_color: Some([0.2, 0.6, 0.8, 1.0]),
+                                text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(4.0),
+                                ..Default::default()
+                            }),
+                        2, 2, 1, 1
+                    )
+                    .with_style(Style {
+                        background_color: Some([0.85, 0.85, 0.85, 1.0]),
+                        border_radius: Some(8.0),
+                        padding: Some(15.0),
+                        margin_bottom: Some(20.0),
+                        min_height: Some(300.0),
+                        ..Default::default()
+                    })
+            )
+            // Add spanning example
+            .with_child(
+                // Grid spanning example title
+                Text::new("Grid Spanning Example")
+                    .with_style(Style {
+                        font_size: Some(20.0),
+                        margin_bottom: Some(15.0),
+                        ..Default::default()
+                    })
+            )
+            .with_child(
+                // Grid container with element spanning multiple cells
+                GridContainer::new()
+                    // Define 3 rows with equal heights
+                    .add_flex_row(1.0)
+                    .add_flex_row(1.0)
+                    .add_flex_row(1.0)
+                    // Define 3 columns with equal widths
+                    .add_flex_column(1.0)
+                    .add_flex_column(1.0)
+                    .add_flex_column(1.0)
+                    // Set gap between rows and columns
+                    .with_gap(10.0)
+                    // Add spanning element in the middle
+                    .with_child_at(
+                        Container::new()
+                            .with_style(Style {
+                                background_color: Some([0.9, 0.4, 0.3, 1.0]),
+                                border_radius: Some(4.0),
+                                padding: Some(15.0),
+                                ..Default::default()
+                            })
+                            .with_child(
+                                Text::new("This element spans 2x2 cells")
+                                    .with_style(Style {
+                                        font_size: Some(16.0),
+                                        text_align: Some("center"),
+                                        text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                        ..Default::default()
+                                    })
+                            ),
+                        0, 1, 2, 2  // Spans 2 rows and 2 columns
+                    )
+                    // Fill in other cells
+                    .with_child_at(
+                        Container::new()
+                            .with_style(Style {
+                                background_color: Some([0.3, 0.6, 0.9, 1.0]),
+                                border_radius: Some(4.0),
+                                padding: Some(15.0),
+                                ..Default::default()
+                            })
+                            .with_child(
+                                Text::new("Top Left")
+                                    .with_style(Style {
+                                        font_size: Some(16.0),
+                                        text_align: Some("center"),
+                                        text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                        ..Default::default()
+                                    })
+                            ),
+                        0, 0, 1, 1
+                    )
+                    .with_child_at(
+                        Container::new()
+                            .with_style(Style {
+                                background_color: Some([0.3, 0.6, 0.9, 1.0]),
+                                border_radius: Some(4.0),
+                                padding: Some(15.0),
+                                ..Default::default()
+                            })
+                            .with_child(
+                                Text::new("Bottom Left")
+                                    .with_style(Style {
+                                        font_size: Some(16.0),
+                                        text_align: Some("center"),
+                                        text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                        ..Default::default()
+                                    })
+                            ),
+                        2, 0, 1, 1
+                    )
+                    .with_child_at(
+                        Container::new()
+                            .with_style(Style {
+                                background_color: Some([0.3, 0.6, 0.9, 1.0]),
+                                border_radius: Some(4.0),
+                                padding: Some(15.0),
+                                ..Default::default()
+                            })
+                            .with_child(
+                                Text::new("Bottom Right")
+                                    .with_style(Style {
+                                        font_size: Some(16.0),
+                                        text_align: Some("center"),
+                                        text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                        ..Default::default()
+                                    })
+                            ),
+                        2, 2, 1, 1
+                    )
+                    .with_style(Style {
+                        background_color: Some([0.85, 0.85, 0.85, 1.0]),
+                        border_radius: Some(8.0),
+                        padding: Some(15.0),
+                        min_height: Some(300.0),
+                        ..Default::default()
+                    })
+            )
+            // Add ListView examples section
+            .with_child(
+                // Section divider
+                Container::new()
+                    .with_style(Style {
+                        border_top: Some((1.0, [0.7, 0.7, 0.7, 1.0])),
+                        margin_top: Some(20.0),
+                        margin_bottom: Some(20.0),
+                        ..Default::default()
+                    })
+            )
+            .with_child(
+                // List section title
+                Text::new("List Views Example")
+                    .with_style(Style {
+                        font_size: Some(20.0),
+                        margin_bottom: Some(15.0),
+                        ..Default::default()
+                    })
+            )
+            .with_child(
+                // Vertical list example title
+                Text::new("Vertical List:")
+                    .with_style(Style {
+                        font_size: Some(16.0),
+                        margin_bottom: Some(10.0),
+                        ..Default::default()
+                    })
+            )
+            .with_child(
+                // Vertical scrollable list example
+                ListView::new()
+                    .scrollable()
+                    .with_height(200.0)
+                    .with_width(300.0)
+                    .with_item_gap(12.0)
+                    .with_padding(15.0)
+                    .with_items(vec![
+                        // List items
+                        Container::new()
+                            .with_style(Style {
+                                background_color: Some([0.2, 0.6, 0.8, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(6.0),
+                                ..Default::default()
+                            })
+                            .with_child(
+                                Text::new("List Item 1")
+                                    .with_style(Style {
+                                        font_size: Some(16.0),
+                                        text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                        ..Default::default()
+                                    })
+                            ),
+                        Container::new()
+                            .with_style(Style {
+                                background_color: Some([0.3, 0.7, 0.9, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(6.0),
+                                ..Default::default()
+                            })
+                            .with_child(
+                                Text::new("List Item 2")
+                                    .with_style(Style {
+                                        font_size: Some(16.0),
+                                        text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                        ..Default::default()
+                                    })
+                            ),
+                        Container::new()
+                            .with_style(Style {
+                                background_color: Some([0.4, 0.8, 1.0, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(6.0),
+                                ..Default::default()
+                            })
+                            .with_child(
+                                Text::new("List Item 3")
+                                    .with_style(Style {
+                                        font_size: Some(16.0),
+                                        text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                        ..Default::default()
+                                    })
+                            ),
+                        Container::new()
+                            .with_style(Style {
+                                background_color: Some([0.2, 0.6, 0.8, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(6.0),
+                                ..Default::default()
+                            })
+                            .with_child(
+                                Text::new("List Item 4")
+                                    .with_style(Style {
+                                        font_size: Some(16.0),
+                                        text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                        ..Default::default()
+                                    })
+                            ),
+                        Container::new()
+                            .with_style(Style {
+                                background_color: Some([0.3, 0.7, 0.9, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(6.0),
+                                ..Default::default()
+                            })
+                            .with_child(
+                                Text::new("List Item 5")
+                                    .with_style(Style {
+                                        font_size: Some(16.0),
+                                        text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                        ..Default::default()
+                                    })
+                            ),
+                        Container::new()
+                            .with_style(Style {
+                                background_color: Some([0.4, 0.8, 1.0, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(6.0),
+                                ..Default::default()
+                            })
+                            .with_child(
+                                Text::new("List Item 6")
+                                    .with_style(Style {
+                                        font_size: Some(16.0),
+                                        text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                        ..Default::default()
+                                    })
+                            ),
+                    ])
+                    .with_style(Style {
+                        background_color: Some([0.85, 0.85, 0.85, 1.0]),
+                        border_radius: Some(8.0),
+                        border: Some((1.0, [0.7, 0.7, 0.7, 1.0])),
+                        margin_bottom: Some(20.0),
+                        ..Default::default()
+                    })
+            )
+            .with_child(
+                // Horizontal list example title
+                Text::new("Horizontal List:")
+                    .with_style(Style {
+                        font_size: Some(16.0),
+                        margin_bottom: Some(10.0),
+                        margin_top: Some(10.0),
+                        ..Default::default()
+                    })
+            )
+            .with_child(
+                // Horizontal scrollable list example
+                ListView::horizontal()
+                    .scrollable()
+                    .with_height(120.0)
+                    .with_item_gap(12.0)
+                    .with_padding(15.0)
+                    .with_items(vec![
+                        // List items with fixed width
+                        Container::new()
+                            .with_style(Style {
+                                background_color: Some([0.8, 0.3, 0.3, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(6.0),
+                                width: Some(100.0),
+                                height: Some(80.0),
+                                ..Default::default()
+                            })
+                            .with_child(
+                                Text::new("Item 1")
+                                    .with_style(Style {
+                                        font_size: Some(16.0),
+                                        text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                        text_align: Some("center"),
+                                        ..Default::default()
+                                    })
+                            ),
+                        Container::new()
+                            .with_style(Style {
+                                background_color: Some([0.8, 0.5, 0.3, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(6.0),
+                                width: Some(100.0),
+                                height: Some(80.0),
+                                ..Default::default()
+                            })
+                            .with_child(
+                                Text::new("Item 2")
+                                    .with_style(Style {
+                                        font_size: Some(16.0),
+                                        text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                        text_align: Some("center"),
+                                        ..Default::default()
+                                    })
+                            ),
+                        Container::new()
+                            .with_style(Style {
+                                background_color: Some([0.8, 0.7, 0.3, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(6.0),
+                                width: Some(100.0),
+                                height: Some(80.0),
+                                ..Default::default()
+                            })
+                            .with_child(
+                                Text::new("Item 3")
+                                    .with_style(Style {
+                                        font_size: Some(16.0),
+                                        text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                        text_align: Some("center"),
+                                        ..Default::default()
+                                    })
+                            ),
+                        Container::new()
+                            .with_style(Style {
+                                background_color: Some([0.5, 0.8, 0.3, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(6.0),
+                                width: Some(100.0),
+                                height: Some(80.0),
+                                ..Default::default()
+                            })
+                            .with_child(
+                                Text::new("Item 4")
+                                    .with_style(Style {
+                                        font_size: Some(16.0),
+                                        text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                        text_align: Some("center"),
+                                        ..Default::default()
+                                    })
+                            ),
+                        Container::new()
+                            .with_style(Style {
+                                background_color: Some([0.3, 0.8, 0.5, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(6.0),
+                                width: Some(100.0),
+                                height: Some(80.0),
+                                ..Default::default()
+                            })
+                            .with_child(
+                                Text::new("Item 5")
+                                    .with_style(Style {
+                                        font_size: Some(16.0),
+                                        text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                        text_align: Some("center"),
+                                        ..Default::default()
+                                    })
+                            ),
+                        Container::new()
+                            .with_style(Style {
+                                background_color: Some([0.3, 0.6, 0.8, 1.0]),
+                                padding: Some(10.0),
+                                border_radius: Some(6.0),
+                                width: Some(100.0),
+                                height: Some(80.0),
+                                ..Default::default()
+                            })
+                            .with_child(
+                                Text::new("Item 6")
+                                    .with_style(Style {
+                                        font_size: Some(16.0),
+                                        text_color: Some([1.0, 1.0, 1.0, 1.0]),
+                                        text_align: Some("center"),
+                                        ..Default::default()
+                                    })
+                            ),
+                    ])
+                    .with_style(Style {
+                        background_color: Some([0.85, 0.85, 0.85, 1.0]),
+                        border_radius: Some(8.0),
+                        border: Some((1.0, [0.7, 0.7, 0.7, 1.0])),
                         ..Default::default()
                     })
             )
@@ -298,6 +872,14 @@ fn main() -> Result<()> {
     app.register_handler("gender_changed", |params| {
         if let Some(value) = params.get("value") {
             FormMsg::GenderChanged(value.clone())
+        } else {
+            FormMsg::Noop
+        }
+    });
+    
+    app.register_handler("country_changed", |params| {
+        if let Some(value) = params.get("value") {
+            FormMsg::CountryChanged(value.clone())
         } else {
             FormMsg::Noop
         }

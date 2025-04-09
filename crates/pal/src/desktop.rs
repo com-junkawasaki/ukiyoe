@@ -122,13 +122,7 @@ fn convert_event(event: WinitEvent<()>) -> Option<Event> {
                 }
                 WinitWindowEvent::KeyboardInput { input, .. } => {
                     // Convert winit key code to our key code
-                    // This is a simplified implementation
-                    let key_code = match input.virtual_keycode {
-                        Some(winit::event::VirtualKeyCode::A) => KeyCode::A,
-                        Some(winit::event::VirtualKeyCode::B) => KeyCode::B,
-                        // Add more key mappings as needed
-                        _ => KeyCode::Unknown(0),
-                    };
+                    let key_code = convert_key(input.virtual_keycode.unwrap());
                     
                     let pressed = match input.state {
                         winit::event::ElementState::Pressed => true,
@@ -192,5 +186,98 @@ fn convert_event(event: WinitEvent<()>) -> Option<Event> {
             Some(Event::Application(ApplicationEvent::Exit))
         }
         _ => None,
+    }
+}
+
+#[cfg(feature = "desktop")]
+fn convert_key(key: winit::event::VirtualKeyCode) -> crate::input::KeyCode {
+    use winit::event::VirtualKeyCode;
+    match key {
+        // Alphabetic keys
+        VirtualKeyCode::A => crate::input::KeyCode::A,
+        VirtualKeyCode::B => crate::input::KeyCode::B,
+        VirtualKeyCode::C => crate::input::KeyCode::C,
+        VirtualKeyCode::D => crate::input::KeyCode::D,
+        VirtualKeyCode::E => crate::input::KeyCode::E,
+        VirtualKeyCode::F => crate::input::KeyCode::F,
+        VirtualKeyCode::G => crate::input::KeyCode::G,
+        VirtualKeyCode::H => crate::input::KeyCode::H,
+        VirtualKeyCode::I => crate::input::KeyCode::I,
+        VirtualKeyCode::J => crate::input::KeyCode::J,
+        VirtualKeyCode::K => crate::input::KeyCode::K,
+        VirtualKeyCode::L => crate::input::KeyCode::L,
+        VirtualKeyCode::M => crate::input::KeyCode::M,
+        VirtualKeyCode::N => crate::input::KeyCode::N,
+        VirtualKeyCode::O => crate::input::KeyCode::O,
+        VirtualKeyCode::P => crate::input::KeyCode::P,
+        VirtualKeyCode::Q => crate::input::KeyCode::Q,
+        VirtualKeyCode::R => crate::input::KeyCode::R,
+        VirtualKeyCode::S => crate::input::KeyCode::S,
+        VirtualKeyCode::T => crate::input::KeyCode::T,
+        VirtualKeyCode::U => crate::input::KeyCode::U,
+        VirtualKeyCode::V => crate::input::KeyCode::V,
+        VirtualKeyCode::W => crate::input::KeyCode::W,
+        VirtualKeyCode::X => crate::input::KeyCode::X,
+        VirtualKeyCode::Y => crate::input::KeyCode::Y,
+        VirtualKeyCode::Z => crate::input::KeyCode::Z,
+        
+        // Numeric keys
+        VirtualKeyCode::Key0 => crate::input::KeyCode::Key0,
+        VirtualKeyCode::Key1 => crate::input::KeyCode::Key1,
+        VirtualKeyCode::Key2 => crate::input::KeyCode::Key2,
+        VirtualKeyCode::Key3 => crate::input::KeyCode::Key3,
+        VirtualKeyCode::Key4 => crate::input::KeyCode::Key4,
+        VirtualKeyCode::Key5 => crate::input::KeyCode::Key5,
+        VirtualKeyCode::Key6 => crate::input::KeyCode::Key6,
+        VirtualKeyCode::Key7 => crate::input::KeyCode::Key7,
+        VirtualKeyCode::Key8 => crate::input::KeyCode::Key8,
+        VirtualKeyCode::Key9 => crate::input::KeyCode::Key9,
+        
+        // Function keys
+        VirtualKeyCode::F1 => crate::input::KeyCode::F1,
+        VirtualKeyCode::F2 => crate::input::KeyCode::F2,
+        VirtualKeyCode::F3 => crate::input::KeyCode::F3,
+        VirtualKeyCode::F4 => crate::input::KeyCode::F4,
+        VirtualKeyCode::F5 => crate::input::KeyCode::F5,
+        VirtualKeyCode::F6 => crate::input::KeyCode::F6,
+        VirtualKeyCode::F7 => crate::input::KeyCode::F7,
+        VirtualKeyCode::F8 => crate::input::KeyCode::F8,
+        VirtualKeyCode::F9 => crate::input::KeyCode::F9,
+        VirtualKeyCode::F10 => crate::input::KeyCode::F10,
+        VirtualKeyCode::F11 => crate::input::KeyCode::F11,
+        VirtualKeyCode::F12 => crate::input::KeyCode::F12,
+        
+        // Special keys
+        VirtualKeyCode::Escape => crate::input::KeyCode::Escape,
+        VirtualKeyCode::Tab => crate::input::KeyCode::Tab,
+        VirtualKeyCode::Capital => crate::input::KeyCode::CapsLock,
+        VirtualKeyCode::LShift | VirtualKeyCode::RShift => crate::input::KeyCode::Shift,
+        VirtualKeyCode::LControl | VirtualKeyCode::RControl => crate::input::KeyCode::Control,
+        VirtualKeyCode::LAlt | VirtualKeyCode::RAlt => crate::input::KeyCode::Alt,
+        VirtualKeyCode::LWin | VirtualKeyCode::RWin => crate::input::KeyCode::Meta,
+        VirtualKeyCode::Space => crate::input::KeyCode::Space,
+        VirtualKeyCode::Return => crate::input::KeyCode::Enter,
+        VirtualKeyCode::Back => crate::input::KeyCode::Backspace,
+        VirtualKeyCode::Delete => crate::input::KeyCode::Delete,
+        VirtualKeyCode::Insert => crate::input::KeyCode::Insert,
+        VirtualKeyCode::Home => crate::input::KeyCode::Home,
+        VirtualKeyCode::End => crate::input::KeyCode::End,
+        VirtualKeyCode::PageUp => crate::input::KeyCode::PageUp,
+        VirtualKeyCode::PageDown => crate::input::KeyCode::PageDown,
+        VirtualKeyCode::Left => crate::input::KeyCode::Left,
+        VirtualKeyCode::Right => crate::input::KeyCode::Right,
+        VirtualKeyCode::Up => crate::input::KeyCode::Up,
+        VirtualKeyCode::Down => crate::input::KeyCode::Down,
+        
+        // Additional special keys
+        VirtualKeyCode::Equals => crate::input::KeyCode::Plus, // = key is often used for plus
+        VirtualKeyCode::Add => crate::input::KeyCode::Plus,    // Numpad plus
+        VirtualKeyCode::Minus => crate::input::KeyCode::Minus, // Main keyboard minus
+        VirtualKeyCode::Subtract => crate::input::KeyCode::Minus, // Numpad minus
+        VirtualKeyCode::Period => crate::input::KeyCode::Period,
+        VirtualKeyCode::Decimal => crate::input::KeyCode::Period, // Numpad decimal point
+        VirtualKeyCode::Comma => crate::input::KeyCode::Comma,
+        
+        _ => crate::input::KeyCode::Unknown(key as u32),
     }
 }

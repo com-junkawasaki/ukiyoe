@@ -334,6 +334,18 @@ pub struct Node {
     pub visual: VisualData,
     /// Calculated world transform
     pub world_transform: Mat4,
+    /// Whether this node is scrollable
+    pub scrollable: bool,
+    /// Overflow direction (x, y, or both)
+    pub overflow: Option<String>,
+    /// Scroll position (x, y)
+    pub scroll_position: Vec2,
+    /// Content size (width, height)
+    pub content_size: Vec2,
+    /// Visible size (width, height - the viewport size)
+    pub visible_size: Vec2,
+    /// Dynamic properties
+    pub properties: HashMap<String, Box<dyn std::any::Any + Send + Sync>>,
 }
 
 impl Node {
@@ -351,6 +363,12 @@ impl Node {
             z_index: 0,
             visual: VisualData::None,
             world_transform: Mat4::IDENTITY,
+            scrollable: false,
+            overflow: None,
+            scroll_position: Vec2::ZERO,
+            content_size: Vec2::new(0.0, 0.0),
+            visible_size: Vec2::new(0.0, 0.0),
+            properties: HashMap::new(),
         }
     }
     
@@ -405,5 +423,297 @@ impl Node {
         self.visible == other.visible &&
         self.z_index == other.z_index &&
         self.visual == other.visual
+    }
+    
+    /// Set the node type
+    pub fn set_type(&mut self, node_type: impl Into<String>) {
+        self.name = Some(node_type.into());
+    }
+    
+    /// Set a property on the node
+    pub fn set_property<T: 'static + Send + Sync>(&mut self, name: impl Into<String>, value: T) {
+        self.properties.insert(name.into(), Box::new(value));
+    }
+    
+    /// Get a property from the node
+    pub fn get_property<T: 'static + Clone>(&self, name: &str) -> Option<T> {
+        self.properties.get(name).and_then(|value| {
+            value.downcast_ref::<T>().cloned()
+        })
+    }
+    
+    /// Remove a property from the node
+    pub fn remove_property(&mut self, name: &str) {
+        self.properties.remove(name);
+    }
+    
+    /// Set scrollable state
+    pub fn set_scrollable(&mut self, scrollable: bool) {
+        self.scrollable = scrollable;
+    }
+    
+    /// Set overflow direction
+    pub fn set_overflow(&mut self, overflow: impl Into<String>) {
+        self.overflow = Some(overflow.into());
+    }
+    
+    /// Set scroll position
+    pub fn set_scroll_position(&mut self, x: f32, y: f32) {
+        self.scroll_position = Vec2::new(x, y);
+    }
+    
+    /// Set content size
+    pub fn set_content_size(&mut self, width: f32, height: f32) {
+        self.content_size = Vec2::new(width, height);
+    }
+    
+    /// Set visible size
+    pub fn set_visible_size(&mut self, width: f32, height: f32) {
+        self.visible_size = Vec2::new(width, height);
+    }
+    
+    /// Scroll by delta
+    pub fn scroll_by(&mut self, delta_x: f32, delta_y: f32) {
+        let overflow = self.overflow.as_deref().unwrap_or("both");
+        
+        let mut scroll_x = self.scroll_position.x;
+        let mut scroll_y = self.scroll_position.y;
+        
+        if overflow == "x" || overflow == "both" {
+            scroll_x += delta_x;
+            // Clamp the scrolling within content bounds
+            let max_scroll_x = (self.content_size.x - self.visible_size.x).max(0.0);
+            scroll_x = scroll_x.clamp(0.0, max_scroll_x);
+        }
+        
+        if overflow == "y" || overflow == "both" {
+            scroll_y += delta_y;
+            // Clamp the scrolling within content bounds
+            let max_scroll_y = (self.content_size.y - self.visible_size.y).max(0.0);
+            scroll_y = scroll_y.clamp(0.0, max_scroll_y);
+        }
+        
+        self.scroll_position = Vec2::new(scroll_x, scroll_y);
+    }
+}
+
+/// Process a grid container element
+fn process_grid_container(element: &Element, parent_id: NodeId, scene: &mut Scene) -> Result<NodeId> {
+    let node_id = scene.create_node(parent_id);
+    let node = scene.get_node_mut(node_id).unwrap();
+    node.set_type("gridContainer");
+    
+    // Process attributes
+    for attr in element.attributes() {
+        match attr {
+            Attribute::String(key, value) => {
+                // Handle grid template rows and columns
+                if key == "gridTemplateRows" || key == "gridTemplateColumns" {
+                    node.set_property(key, value.clone());
+                } else {
+                    process_string_attribute(node, key, value);
+                }
+            },
+            Attribute::Number(key, value) => {
+                // Handle grid gaps and other numeric properties
+                if key == "rowGap" || key == "columnGap" {
+                    node.set_property(key, *value);
+                } else {
+                    process_number_attribute(node, key, value);
+                }
+            },
+            _ => process_attribute(node, attr),
+        }
+    }
+    
+    // Process children with their grid positions
+    for child in element.children() {
+        let child_id = process_element(child, node_id, scene)?;
+        
+        // Extract grid position attributes from the child
+        let child_node = scene.get_node_mut(child_id).unwrap();
+        
+        // Get grid position properties if they exist
+        if let Some(row) = child_node.get_property::<f64>("gridRow") {
+            if let Some(column) = child_node.get_property::<f64>("gridColumn") {
+                // Set grid position in the layout system
+                child_node.set_grid_position(row as i32, column as i32);
+                
+                // Set spans if they exist
+                if let Some(rowspan) = child_node.get_property::<f64>("gridRowSpan") {
+                    child_node.set_grid_row_span(rowspan as i32);
+                }
+                
+                if let Some(colspan) = child_node.get_property::<f64>("gridColumnSpan") {
+                    child_node.set_grid_column_span(colspan as i32);
+                }
+                
+                // Remove these properties as they've been processed
+                child_node.remove_property("gridRow");
+                child_node.remove_property("gridColumn");
+                child_node.remove_property("gridRowSpan");
+                child_node.remove_property("gridColumnSpan");
+            }
+        }
+    }
+    
+    Ok(node_id)
+}
+
+/// Add grid positioning fields to Node struct
+impl Node {
+    /// Set grid position
+    pub fn set_grid_position(&mut self, row: i32, column: i32) {
+        self.properties.insert("_gridRow".to_string(), Box::new(row));
+        self.properties.insert("_gridColumn".to_string(), Box::new(column));
+    }
+    
+    /// Set grid row span
+    pub fn set_grid_row_span(&mut self, span: i32) {
+        self.properties.insert("_gridRowSpan".to_string(), Box::new(span));
+    }
+    
+    /// Set grid column span
+    pub fn set_grid_column_span(&mut self, span: i32) {
+        self.properties.insert("_gridColumnSpan".to_string(), Box::new(span));
+    }
+    
+    /// Get grid position
+    pub fn get_grid_position(&self) -> Option<(i32, i32)> {
+        let row = self.get_property::<i32>("_gridRow")?;
+        let column = self.get_property::<i32>("_gridColumn")?;
+        Some((row, column))
+    }
+    
+    /// Get grid row span
+    pub fn get_grid_row_span(&self) -> Option<i32> {
+        self.get_property::<i32>("_gridRowSpan")
+    }
+    
+    /// Get grid column span
+    pub fn get_grid_column_span(&self) -> Option<i32> {
+        self.get_property::<i32>("_gridColumnSpan")
+    }
+}
+
+/// Update the process_element function to handle grid containers
+fn process_element(element: &Element, parent_id: NodeId, scene: &mut Scene) -> Result<NodeId> {
+    match element {
+        // ... existing element types ...
+        
+        Element::Custom(tag_name, attributes, children, events) => {
+            if tag_name == "gridContainer" {
+                // Use the dedicated grid container processor
+                process_grid_container(element, parent_id, scene)
+            } else {
+                // ... existing custom element handling ...
+                let node_id = scene.create_node(parent_id);
+                // ... rest of custom element handling ...
+                Ok(node_id)
+            }
+        },
+        
+        // ... other element types ...
+    }
+}
+
+/// Process an attribute
+fn process_attribute(node: &mut Node, attr: &Attribute) {
+    match attr {
+        Attribute::String(key, value) => {
+            process_string_attribute(node, key, value);
+        },
+        Attribute::Number(key, value) => {
+            process_number_attribute(node, key, value);
+        },
+        Attribute::Boolean(key, value) => {
+            process_boolean_attribute(node, key, value);
+        },
+        Attribute::StringArray(key, values) => {
+            // Handle string array attributes
+            node.set_property(key, values.clone());
+        },
+        Attribute::NumberArray(key, values) => {
+            // Handle number array attributes
+            node.set_property(key, values.clone());
+        },
+        Attribute::Object(key, values) => {
+            // Handle object attributes
+            node.set_property(key, values.clone());
+        },
+        Attribute::Layout(layout) => {
+            // Handle layout attributes
+            node.set_property("layout", layout.clone());
+        },
+        Attribute::Style(style) => {
+            // Handle style attributes
+            node.set_property("style", style.clone());
+        },
+    }
+}
+
+/// Process a string attribute
+fn process_string_attribute(node: &mut Node, key: &str, value: &str) {
+    // Handle specific string attributes
+    match key {
+        "overflow" => {
+            node.set_overflow(value.clone());
+        },
+        _ => {
+            // Generic string property
+            node.set_property(key, value.clone());
+        }
+    }
+}
+
+/// Process a number attribute
+fn process_number_attribute(node: &mut Node, key: &str, value: &f64) {
+    // Handle specific number attributes
+    match key {
+        "width" => {
+            node.set_visible_size(*value as f32, node.visible_size.y);
+        },
+        "height" => {
+            node.set_visible_size(node.visible_size.x, *value as f32);
+        },
+        "x" => {
+            node.position.x = *value as f32;
+        },
+        "y" => {
+            node.position.y = *value as f32;
+        },
+        "rotation" => {
+            node.rotation = *value as f32;
+        },
+        "scaleX" => {
+            node.scale.x = *value as f32;
+        },
+        "scaleY" => {
+            node.scale.y = *value as f32;
+        },
+        "zIndex" => {
+            node.z_index = *value as i32;
+        },
+        _ => {
+            // Generic number property
+            node.set_property(key, *value);
+        }
+    }
+}
+
+/// Process a boolean attribute
+fn process_boolean_attribute(node: &mut Node, key: &str, value: &bool) {
+    // Handle specific boolean attributes
+    match key {
+        "visible" => {
+            node.visible = *value;
+        },
+        "scrollable" => {
+            node.set_scrollable(*value);
+        },
+        _ => {
+            // Generic boolean property
+            node.set_property(key, *value);
+        }
     }
 }

@@ -76,6 +76,9 @@ pub enum KeyCode {
     Home, End, PageUp, PageDown,
     Left, Right, Up, Down,
     
+    // Additional special keys
+    Plus, Minus, Period, Comma,
+    
     // Unknown key
     Unknown(u32),
 }
@@ -111,45 +114,41 @@ impl Default for Modifiers {
     }
 }
 
-/// Represents the current state of user input
+/// The current input state
+#[derive(Debug, Clone)]
 pub struct InputState {
-    /// Currently pressed keys
-    key_states: HashMap<KeyCode, bool>,
-    /// Currently pressed mouse buttons
-    mouse_button_states: HashMap<MouseButton, bool>,
-    /// Current cursor position
-    cursor_position: (f32, f32),
-    /// Current touch points
-    touch_points: HashMap<u64, TouchInput>,
-    /// Current modifier keys state
-    modifiers: Modifiers,
+    /// The current keyboard state
+    pub keyboard: KeyboardState,
+    /// The current mouse state
+    pub mouse: MouseState,
+    /// The touch points indexed by their id
+    pub touch_points: HashMap<u64, TouchInput>,
+}
+
+impl Default for InputState {
+    fn default() -> Self {
+        Self {
+            keyboard: KeyboardState::default(),
+            mouse: MouseState::default(),
+            touch_points: HashMap::new(),
+        }
+    }
 }
 
 impl InputState {
-    /// Create a new empty input state
-    pub fn new() -> Self {
-        Self {
-            key_states: HashMap::new(),
-            mouse_button_states: HashMap::new(),
-            cursor_position: (0.0, 0.0),
-            touch_points: HashMap::new(),
-            modifiers: Modifiers::new(),
-        }
-    }
-    
     /// Update keyboard state
     pub fn update_key(&mut self, key: KeyCode, pressed: bool) {
-        self.key_states.insert(key, pressed);
+        self.keyboard.key_states.insert(key, pressed);
     }
     
     /// Update mouse button state
     pub fn update_mouse_button(&mut self, button: MouseButton, pressed: bool) {
-        self.mouse_button_states.insert(button, pressed);
+        self.mouse.mouse_button_states.insert(button, pressed);
     }
     
     /// Update cursor position
     pub fn update_cursor_position(&mut self, x: f32, y: f32) {
-        self.cursor_position = (x, y);
+        self.mouse.cursor_position = (x, y);
     }
     
     /// Update touch point
@@ -163,22 +162,22 @@ impl InputState {
     
     /// Update modifier keys
     pub fn update_modifiers(&mut self, modifiers: Modifiers) {
-        self.modifiers = modifiers;
+        self.keyboard.modifiers = modifiers;
     }
     
     /// Check if a key is pressed
     pub fn is_key_pressed(&self, key: KeyCode) -> bool {
-        *self.key_states.get(&key).unwrap_or(&false)
+        *self.keyboard.key_states.get(&key).unwrap_or(&false)
     }
     
     /// Check if a mouse button is pressed
     pub fn is_mouse_button_pressed(&self, button: MouseButton) -> bool {
-        *self.mouse_button_states.get(&button).unwrap_or(&false)
+        *self.mouse.mouse_button_states.get(&button).unwrap_or(&false)
     }
     
     /// Get the current cursor position
     pub fn cursor_position(&self) -> (f32, f32) {
-        self.cursor_position
+        self.mouse.cursor_position
     }
     
     /// Get active touch points
@@ -188,6 +187,6 @@ impl InputState {
     
     /// Get current modifier keys state
     pub fn modifiers(&self) -> Modifiers {
-        self.modifiers
+        self.keyboard.modifiers
     }
 }

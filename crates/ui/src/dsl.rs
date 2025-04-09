@@ -86,6 +86,21 @@ pub enum Element {
         label: String,
         selected: bool,
     },
+    /// Select/Dropdown element
+    Select {
+        attributes: Vec<Attribute>,
+        events: Vec<Event>,
+        options: Vec<(String, String)>, // (label, value) pairs
+        selected_value: Option<String>,
+        placeholder: String,
+    },
+    /// Grid Container element
+    GridContainer {
+        attributes: Vec<Attribute>,
+        children: Vec<Element>,
+        row_defs: String, // gridTemplateRows value
+        col_defs: String, // gridTemplateColumns value
+    },
     /// Custom element
     Custom {
         tag: String,
@@ -339,11 +354,22 @@ impl ElementLegacy {
 impl Element {
     /// Create a new element with the given tag
     pub fn new(tag: impl Into<String>) -> Self {
-        Element::Custom {
-            tag: tag.into(),
-            attributes: Vec::new(),
-            events: Vec::new(),
-            children: Vec::new(),
+        let tag_str = tag.into();
+        
+        if tag_str == "gridContainer" {
+            Element::GridContainer {
+                attributes: Vec::new(),
+                children: Vec::new(),
+                row_defs: "".to_string(),
+                col_defs: "".to_string(),
+            }
+        } else {
+            Element::Custom {
+                tag: tag_str,
+                attributes: Vec::new(),
+                events: Vec::new(),
+                children: Vec::new(),
+            }
         }
     }
     
@@ -378,6 +404,35 @@ impl Element {
                 attributes.push(attr);
                 Element::RadioButton { attributes, events, group, value, label, selected }
             },
+            Element::Select { mut attributes, events, options, selected_value, placeholder } => {
+                attributes.push(attr);
+                Element::Select { attributes, events, options, selected_value, placeholder }
+            },
+            Element::GridContainer { mut attributes, children, row_defs, col_defs } => {
+                // Special handling for grid template rows and columns
+                match &attr {
+                    Attribute::String(key, value) if key == "gridTemplateRows" => {
+                        return Element::GridContainer { 
+                            attributes, 
+                            children, 
+                            row_defs: value.clone(), 
+                            col_defs 
+                        };
+                    },
+                    Attribute::String(key, value) if key == "gridTemplateColumns" => {
+                        return Element::GridContainer { 
+                            attributes, 
+                            children, 
+                            row_defs, 
+                            col_defs: value.clone() 
+                        };
+                    },
+                    _ => {}
+                }
+                
+                attributes.push(attr);
+                Element::GridContainer { attributes, children, row_defs, col_defs }
+            },
             Element::Custom { tag, mut attributes, events, children } => {
                 attributes.push(attr);
                 Element::Custom { tag, attributes, events, children }
@@ -396,13 +451,17 @@ impl Element {
                 events.push(event);
                 Element::Input { attributes, events, value }
             },
-            Element::TextField { mut attributes, events, placeholder, value } => {
+            Element::TextField { attributes, mut events, placeholder, value } => {
                 events.push(event);
                 Element::TextField { attributes, events, placeholder, value }
             },
-            Element::RadioButton { mut attributes, events, group, value, label, selected } => {
+            Element::RadioButton { attributes, mut events, group, value, label, selected } => {
                 events.push(event);
                 Element::RadioButton { attributes, events, group, value, label, selected }
+            },
+            Element::Select { attributes, mut events, options, selected_value, placeholder } => {
+                events.push(event);
+                Element::Select { attributes, events, options, selected_value, placeholder }
             },
             Element::Custom { tag, attributes, mut events, children } => {
                 events.push(event);
@@ -419,6 +478,10 @@ impl Element {
                 children.push(child.into());
                 Element::Container { attributes, children }
             },
+            Element::GridContainer { attributes, mut children, row_defs, col_defs } => {
+                children.push(child.into());
+                Element::GridContainer { attributes, children, row_defs, col_defs }
+            },
             Element::Custom { tag, attributes, events, mut children } => {
                 children.push(child.into());
                 Element::Custom { tag, attributes, events, children }
@@ -433,6 +496,10 @@ impl Element {
             Element::Container { attributes, mut children } => {
                 children.append(&mut new_children);
                 Element::Container { attributes, children }
+            },
+            Element::GridContainer { attributes, mut children, row_defs, col_defs } => {
+                children.append(&mut new_children);
+                Element::GridContainer { attributes, children, row_defs, col_defs }
             },
             Element::Custom { tag, attributes, events, mut children } => {
                 children.append(&mut new_children);

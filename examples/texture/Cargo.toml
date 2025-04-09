@@ -3,8 +3,6 @@ name = "texture"
 version = "0.1.0"
 edition = "2021"
 
-[workspace]
-
 [dependencies]
 winit = "0.28"
 wgpu = "0.16"

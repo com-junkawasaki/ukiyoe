@@ -2,7 +2,7 @@ use anyhow::Result;
 use gftd_core::{App, Message, Model, ElmApp, Update, View};
 use gftd_pal::{Event, EventLoop, WindowEvent};
 use gftd_backends::{RenderBackend, common::RenderBackend as RenderBackendTrait};
-use gftd_ui::{Button, Container, Element, FlexDirection, Layout, Text, Style, Color};
+use gftd_ui::{Button, Container, Element, FlexDirection, Layout, Text, Style, Color, ListView, ListDirection};
 use std::sync::{Arc, Mutex};
 use gftd_core::scene::{Scene, VisualData, NodeId};
 use gftd_core::renderer::RenderContext;
@@ -130,8 +130,10 @@ impl View<CounterModel> for CounterViewer {
     
     // Implement view_incremental for optimized rendering
     fn view_incremental(&self, old_model: &CounterModel, new_model: &CounterModel, old_scene: &Scene) -> Result<(Scene, std::collections::HashSet<NodeId>)> {
-        // If toggling stats, do a full re-render
-        if old_model.show_stats != new_model.show_stats {
+        // If toggling stats, changing history, or adding/removing history items, do a full re-render
+        if old_model.show_stats != new_model.show_stats ||
+           old_model.history.len() != new_model.history.len() || 
+           old_model.history_position != new_model.history_position {
             let new_scene = self.view(new_model)?;
             let modified = new_scene.nodes.keys().cloned().collect();
             return Ok((new_scene, modified));
@@ -203,31 +205,79 @@ fn create_main_container(model: &CounterModel) -> Element {
             .with_child(Button::new("Redo").on_click(CounterMessage::Redo))
     );
     
-    // Add stats toggle
+    // Add some space
     container = container.with_child(
-        Button::new("Toggle Stats").on_click(CounterMessage::ToggleStats)
+        Container::new()
+            .with_style(Style::new().height(20.0))
     );
     
-    // Show last action if available
-    if let Some(action) = &model.last_action {
+    // Add history list view (only if there's history)
+    if !model.history.is_empty() {
+        // Create a title
         container = container.with_child(
-            Text::new(format!("Last action: {}", action))
-                .with_style(Style::new().font_size(16.0))
+            Text::new("History:")
+                .with_style(Style::new().font_size(18.0).margin_bottom(5.0))
+        );
+        
+        // Create history items
+        let mut history_items = Vec::new();
+        for (index, &value) in model.history.iter().enumerate() {
+            let is_current = index == model.history_position;
+            
+            history_items.push(
+                Container::new()
+                    .with_style(Style::new()
+                        .background_color(if is_current {
+                            Color::rgb(0.2, 0.6, 1.0)
+                        } else {
+                            Color::rgb(0.9, 0.9, 0.9)
+                        })
+                        .padding(10.0)
+                        .border_radius(5.0)
+                        .width(150.0))
+                    .with_child(
+                        Text::new(format!("Value: {}", value))
+                            .with_style(Style::new()
+                                .font_size(14.0)
+                                .color(if is_current {
+                                    Color::rgb(1.0, 1.0, 1.0)
+                                } else {
+                                    Color::rgb(0.2, 0.2, 0.2)
+                                }))
+                    )
+            );
+        }
+        
+        // Add a list view for the history
+        container = container.with_child(
+            ListView::new()
+                .scrollable(true)
+                .with_height(150.0)
+                .with_width(200.0)
+                .with_item_gap(8.0)
+                .with_items(history_items)
+                .with_style(Style::new()
+                    .background_color(Color::rgb(0.95, 0.95, 0.95))
+                    .border(1.0, Color::rgb(0.8, 0.8, 0.8))
+                    .border_radius(5.0)
+                    .padding(10.0))
         );
     }
     
-    // Show stats if enabled
-    if model.show_stats {
+    // Add last action text
+    if let Some(ref last_action) = model.last_action {
         container = container.with_child(
-            Container::new()
-                .with_layout(Layout::new().direction(FlexDirection::Column).spacing(5.0))
-                .with_style(Style::new().padding(10.0).background(Color::rgba(0.9, 0.9, 0.9, 0.3)))
-                .with_child(Text::new("Performance Stats").with_style(Style::new().font_size(16.0).font_weight("bold")))
-                .with_child(Text::new("Render time: - ms").with_style(Style::new().font_size(14.0)))
-                .with_child(Text::new("Nodes: -").with_style(Style::new().font_size(14.0)))
-                .with_child(Text::new("Draw calls: -").with_style(Style::new().font_size(14.0)))
+            Text::new(format!("Last action: {}", last_action))
+                .with_style(Style::new().font_size(14.0).margin_top(10.0))
         );
     }
+    
+    // Toggle stats button
+    container = container.with_child(
+        Button::new(if model.show_stats { "Hide Stats" } else { "Show Stats" })
+            .on_click(CounterMessage::ToggleStats)
+            .with_style(Style::new().margin_top(20.0))
+    );
     
     container.into()
 }
