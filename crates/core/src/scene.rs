@@ -17,14 +17,14 @@ use crate::element::{Element, Attribute};
 pub struct NodeId(pub u64);
 
 impl NodeId {
-    /// Create a new node ID
+    /// Create a new NodeId with the specified value
     pub fn new(id: u64) -> Self {
-        Self(id)
+        NodeId(id)
     }
     
-    /// Get the next node ID
+    /// Get the next NodeId
     pub fn next(&self) -> Self {
-        Self(self.0 + 1)
+        NodeId(self.0 + 1)
     }
 }
 
@@ -98,12 +98,16 @@ impl Scene {
     
     /// Get a mutable reference to a node by ID
     pub fn get_node_mut(&mut self, id: NodeId) -> Option<&mut Node> {
-        if let Some(node) = self.nodes.get_mut(&id) {
-            self.mark_modified(id);
-            Some(node)
-        } else {
-            None
+        // First check if the node exists without borrowing mutably
+        if !self.nodes.contains_key(&id) {
+            return None;
         }
+        
+        // Mark the node as modified
+        self.mark_modified(id);
+        
+        // Now get the mutable reference
+        self.nodes.get_mut(&id)
     }
     
     /// Mark a node as modified
@@ -304,8 +308,8 @@ impl Default for Scene {
     }
 }
 
-/// Visual data for a node
-#[derive(Debug, Clone, PartialEq)]
+/// Visual data for rendering
+#[derive(Debug)]
 pub enum VisualData {
     /// No visual data
     None,
@@ -334,8 +338,62 @@ pub enum VisualData {
     },
 }
 
+// Implement Clone for VisualData
+impl Clone for VisualData {
+    fn clone(&self) -> Self {
+        match self {
+            VisualData::None => VisualData::None,
+            VisualData::Rectangle { width, height, color } => VisualData::Rectangle {
+                width: *width,
+                height: *height,
+                color: *color,
+            },
+            VisualData::Circle { radius, color } => VisualData::Circle {
+                radius: *radius,
+                color: *color,
+            },
+            VisualData::Text { content, font_size, color } => VisualData::Text {
+                content: content.clone(),
+                font_size: *font_size,
+                color: *color,
+            },
+            VisualData::Image { width, height, image_id } => VisualData::Image {
+                width: *width,
+                height: *height,
+                image_id: image_id.clone(),
+            },
+        }
+    }
+}
+
+// Implement PartialEq for VisualData
+impl PartialEq for VisualData {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (VisualData::None, VisualData::None) => true,
+            (VisualData::Rectangle { width: w1, height: h1, color: c1 }, 
+             VisualData::Rectangle { width: w2, height: h2, color: c2 }) => {
+                w1 == w2 && h1 == h2 && c1 == c2
+            },
+            (VisualData::Circle { radius: r1, color: c1 }, 
+             VisualData::Circle { radius: r2, color: c2 }) => {
+                r1 == r2 && c1 == c2
+            },
+            (VisualData::Text { content: txt1, font_size: fs1, color: c1 }, 
+             VisualData::Text { content: txt2, font_size: fs2, color: c2 }) => {
+                txt1 == txt2 && fs1 == fs2 && c1 == c2
+            },
+            (VisualData::Image { width: w1, height: h1, image_id: id1 }, 
+             VisualData::Image { width: w2, height: h2, image_id: id2 }) => {
+                w1 == w2 && h1 == h2 && id1 == id2
+            },
+            _ => false,
+        }
+    }
+}
+
 /// Node in the scene graph
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct Node {
     /// Unique identifier
     pub id: NodeId,
@@ -522,53 +580,6 @@ impl Node {
     }
 }
 
-// Manually implement Clone for Node to handle the properties HashMap
-impl Clone for Node {
-    fn clone(&self) -> Self {
-        // Clone most fields normally
-        let mut result = Node {
-            id: self.id,
-            name: self.name.clone(),
-            parent: self.parent,
-            children: self.children.clone(),
-            position: self.position,
-            rotation: self.rotation,
-            scale: self.scale,
-            visible: self.visible,
-            z_index: self.z_index,
-            visual: self.visual.clone(),
-            world_transform: self.world_transform,
-            scrollable: self.scrollable,
-            overflow: self.overflow.clone(),
-            scroll_position: self.scroll_position,
-            content_size: self.content_size,
-            visible_size: self.visible_size,
-            properties: HashMap::new(), // Start with empty properties
-        };
-        
-        // Only clone the properties we know how to clone
-        // This isn't perfect but works for our use case
-        
-        // Clone string properties
-        for (key, value) in self.properties.iter() {
-            if let Some(v) = value.downcast_ref::<String>() {
-                result.properties.insert(key.clone(), Box::new(v.clone()));
-            } else if let Some(v) = value.downcast_ref::<f64>() {
-                result.properties.insert(key.clone(), Box::new(*v));
-            } else if let Some(v) = value.downcast_ref::<f32>() {
-                result.properties.insert(key.clone(), Box::new(*v));
-            } else if let Some(v) = value.downcast_ref::<i32>() {
-                result.properties.insert(key.clone(), Box::new(*v));
-            } else if let Some(v) = value.downcast_ref::<bool>() {
-                result.properties.insert(key.clone(), Box::new(*v));
-            }
-            // Add more property types as needed
-        }
-        
-        result
-    }
-}
-
 /// Process a grid container element
 fn process_grid_container(element: &Element, parent_id: NodeId, scene: &mut Scene) -> Result<NodeId, anyhow::Error> {
     let node_id = scene.create_node(parent_id);
@@ -671,21 +682,93 @@ impl Node {
 /// Update the process_element function to handle grid containers
 fn process_element(element: &Element, parent_id: NodeId, scene: &mut Scene) -> Result<NodeId, anyhow::Error> {
     match element {
-        // ... existing element types ...
+        Element::Container { attributes, children, events } => {
+            let node_id = scene.create_node(parent_id);
+            let node = scene.get_node_mut(node_id).unwrap();
+            node.set_type("container");
+            
+            // Process attributes
+            for attr in attributes {
+                process_attribute(node, attr);
+            }
+            
+            // Process children
+            for child in children {
+                process_element(child, node_id, scene)?;
+            }
+            
+            Ok(node_id)
+        },
+        
+        Element::Text { attributes, text } => {
+            let node_id = scene.create_node(parent_id);
+            let node = scene.get_node_mut(node_id).unwrap();
+            node.set_type("text");
+            
+            // Add text content as visual data
+            node.visual = VisualData::Text {
+                content: text.clone(),
+                font_size: 14.0, // Default font size
+                color: [0.0, 0.0, 0.0, 1.0], // Default black
+            };
+            
+            // Process attributes
+            for attr in attributes {
+                process_attribute(node, attr);
+            }
+            
+            Ok(node_id)
+        },
+        
+        Element::Button { attributes, events, text } => {
+            let node_id = scene.create_node(parent_id);
+            let node = scene.get_node_mut(node_id).unwrap();
+            node.set_type("button");
+            
+            // Add button text
+            node.set_property("text", text.clone());
+            
+            // Process attributes
+            for attr in attributes {
+                process_attribute(node, attr);
+            }
+            
+            // Store events
+            for event in events {
+                node.set_property(&format!("event_{}", event.name), event.event_id.clone());
+            }
+            
+            Ok(node_id)
+        },
         
         Element::Custom(tag_name, attributes, children, events) => {
             if tag_name == "gridContainer" {
                 // Use the dedicated grid container processor
                 process_grid_container(element, parent_id, scene)
             } else {
-                // ... existing custom element handling ...
+                // Create a custom element node
                 let node_id = scene.create_node(parent_id);
-                // ... rest of custom element handling ...
+                let node = scene.get_node_mut(node_id).unwrap();
+                node.set_type(tag_name);
+                
+                // Process attributes
+                for attr in attributes {
+                    process_attribute(node, attr);
+                }
+                
+                // Process children
+                for child in children {
+                    process_element(child, node_id, scene)?;
+                }
+                
+                // Store events
+                for event in events {
+                    node.set_property(&format!("event_{}", event.name), event.event_id.clone());
+                }
+                
                 Ok(node_id)
             }
         },
-        
-        // ... other element types ...
     }
 }
 
@@ -729,11 +812,15 @@ fn process_string_attribute(node: &mut Node, key: &str, value: &str) {
     // Handle specific string attributes
     match key {
         "overflow" => {
-            node.set_overflow(value.clone());
+            // Clone the value to avoid lifetime issues
+            let owned_value = value.to_string();
+            node.set_overflow(owned_value);
         },
         _ => {
-            // Generic string property
-            node.set_property(key, value.clone());
+            // Generic string property - clone to avoid lifetime issues
+            let owned_key = key.to_string();
+            let owned_value = value.to_string();
+            node.set_property(owned_key, owned_value);
         }
     }
 }
@@ -787,5 +874,50 @@ fn process_boolean_attribute(node: &mut Node, key: &str, value: &bool) {
             // Generic boolean property
             node.set_property(key, *value);
         }
+    }
+}
+
+// Manual implementation of Clone for Node that handles the properties HashMap
+impl Clone for Node {
+    fn clone(&self) -> Self {
+        // Create a new Node with basic fields cloned
+        let mut cloned = Node {
+            id: self.id,
+            name: self.name.clone(),
+            parent: self.parent,
+            children: self.children.clone(),
+            position: self.position,
+            rotation: self.rotation,
+            scale: self.scale,
+            visible: self.visible,
+            z_index: self.z_index,
+            visual: self.visual.clone(),
+            world_transform: self.world_transform,
+            scrollable: self.scrollable,
+            overflow: self.overflow.clone(),
+            scroll_position: self.scroll_position,
+            content_size: self.content_size,
+            visible_size: self.visible_size,
+            properties: HashMap::new(), // Start with empty properties
+        };
+        
+        // Manually clone the properties we know how to clone
+        for (key, value) in &self.properties {
+            // Try to downcast to common types and clone them
+            if let Some(v) = value.downcast_ref::<String>() {
+                cloned.properties.insert(key.clone(), Box::new(v.clone()));
+            } else if let Some(v) = value.downcast_ref::<i32>() {
+                cloned.properties.insert(key.clone(), Box::new(*v));
+            } else if let Some(v) = value.downcast_ref::<f32>() {
+                cloned.properties.insert(key.clone(), Box::new(*v));
+            } else if let Some(v) = value.downcast_ref::<f64>() {
+                cloned.properties.insert(key.clone(), Box::new(*v));
+            } else if let Some(v) = value.downcast_ref::<bool>() {
+                cloned.properties.insert(key.clone(), Box::new(*v));
+            }
+            // Add more types as needed
+        }
+        
+        cloned
     }
 }

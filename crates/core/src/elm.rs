@@ -8,60 +8,65 @@ use std::time::Instant;
 use anyhow::Result;
 
 use crate::model::Model;
-use crate::message::Message;
 use crate::scene::{Scene, NodeId};
 use crate::renderer::{Renderer, RenderContext, RenderStats};
+use gftd_pal::InputState;
 
-/// Trait for updating a model based on a message
-pub trait Update<M, Msg>
+/// Update trait for ELM applications
+pub trait Update<M>
 where
     M: Model,
-    Msg: Message,
 {
-    /// Update the model based on a message
-    fn update(&self, model: &M, message: &Msg) -> Result<M>;
+    /// Update the model based on input
+    fn update(&self, model: &mut M, input: &InputState) -> Result<()>;
 }
 
-/// Trait for creating a view (scene) from a model
+/// View trait for ELM applications
 pub trait View<M>
 where
     M: Model,
 {
-    /// Create a view (scene) from a model
+    /// Render the model to a scene
     fn view(&self, model: &M) -> Result<Scene>;
     
-    /// Create a view incrementally, updating only parts affected by model changes
-    /// By default, this calls the regular view method, but can be overridden for optimization
-    fn view_incremental(&self, old_model: &M, new_model: &M, old_scene: &Scene) -> Result<(Scene, HashSet<NodeId>)> {
-        // Default implementation creates a new scene and marks all nodes as modified
-        let new_scene = self.view(new_model)?;
-        let modified = new_scene.nodes.keys().cloned().collect();
-        Ok((new_scene, modified))
+    /// Update an existing scene based on model changes
+    fn patch(&self, old_model: &M, new_model: &M, old_scene: &Scene) -> Result<(Scene, HashSet<NodeId>)> {
+        // Default implementation just creates a new scene
+        let scene = self.view(new_model)?;
+        // Return all nodes as modified
+        let mut modified = HashSet::new();
+        for node_id in scene.nodes.keys() {
+            modified.insert(*node_id);
+        }
+        Ok((scene, modified))
     }
 }
 
-/// ELM application structure
-pub struct ElmApp<M, Msg, U, V>
+/// ELM application
+pub struct ElmApp<M, U, V>
 where
     M: Model,
-    Msg: Message,
-    U: Update<M, Msg>,
+    U: Update<M>,
     V: View<M>,
 {
-    /// Current model (state)
+    /// Model
     model: M,
-    /// Previous model, for diff calculations
-    prev_model: Option<M>,
     /// Update function
     updater: U,
     /// View function
     viewer: V,
-    /// Scene created from the model
+    /// Current scene
     scene: Scene,
+    /// Width
+    width: u32,
+    /// Height
+    height: u32,
+    /// Previous model, for diff calculations
+    prev_model: Option<M>,
     /// Set of modified nodes since last render
     modified_nodes: HashSet<NodeId>,
     /// Message queue
-    message_queue: Vec<Msg>,
+    message_queue: Vec<InputState>,
     /// Rendering context
     render_context: RenderContext,
     /// Last render statistics
@@ -73,14 +78,13 @@ where
     /// Last update time
     last_update_time: Instant,
     /// Phantom data for type inference
-    _phantom: PhantomData<(M, Msg, U, V)>,
+    _phantom: PhantomData<(M, U, V)>,
 }
 
-impl<M, Msg, U, V> ElmApp<M, Msg, U, V>
+impl<M, U, V> ElmApp<M, U, V>
 where
     M: Model + Clone,
-    Msg: Message,
-    U: Update<M, Msg>,
+    U: Update<M>,
     V: View<M>,
 {
     /// Create a new ELM application
@@ -103,60 +107,39 @@ where
             start_time: now,
             last_update_time: now,
             _phantom: PhantomData,
+            width,
+            height,
         })
     }
     
     /// Dispatch a message to the application
-    pub fn dispatch(&mut self, message: Msg) {
+    pub fn dispatch(&mut self, message: InputState) {
         self.message_queue.push(message);
     }
     
-    /// Process all pending messages and update the model and view
-    pub fn process_messages(&mut self) -> Result<()> {
-        if self.message_queue.is_empty() {
-            return Ok(());
-        }
-        
-        // Store the old model for incremental updates
+    /// Process all pending input and update the model/view
+    pub fn update(&mut self, input: &InputState) -> Result<()> {
+        // Update the model based on input
         let old_model = self.model.clone();
-        let had_prev_model = self.prev_model.is_some();
+        self.updater.update(&mut self.model, input)?;
         
-        // Process all messages in the queue
-        while let Some(message) = self.message_queue.pop() {
-            // Update the model
-            let new_model = self.updater.update(&self.model, &message)?;
+        // Check if the model changed
+        if self.model != old_model {
+            // Update the view based on the new model
+            self.prev_model = Some(old_model);
             
-            // If the model changed, update the view
-            if !self.model.eq(&new_model) {
-                // Store the previous model for diffing
-                if !had_prev_model {
-                    self.prev_model = Some(self.model.clone());
-                }
-                
-                self.model = new_model;
+            // Update the scene either incrementally or from scratch
+            if let Some(old_model) = &self.prev_model {
+                // Try to update incrementally
+                let (new_scene, modified) = self.viewer.patch(old_model, &self.model, &self.scene)?;
+                self.scene = new_scene;
+                self.modified_nodes = modified;
+            } else {
+                // Full update
+                self.scene = self.viewer.view(&self.model)?;
+                // Mark all nodes as modified
+                self.modified_nodes = self.scene.nodes.keys().cloned().collect();
             }
-        }
-        
-        // Update the view if the model changed
-        if self.prev_model.is_some() {
-            self.update_view(&old_model)?;
-            self.prev_model = None;
-        }
-        
-        Ok(())
-    }
-    
-    /// Update the view based on model changes
-    fn update_view(&mut self, old_model: &M) -> Result<()> {
-        if self.use_incremental {
-            // Try to update incrementally
-            let (new_scene, modified) = self.viewer.view_incremental(old_model, &self.model, &self.scene)?;
-            self.scene = new_scene;
-            self.modified_nodes = modified;
-        } else {
-            // Full update
-            self.scene = self.viewer.view(&self.model)?;
-            self.modified_nodes = self.scene.nodes.keys().cloned().collect();
         }
         
         Ok(())
@@ -164,28 +147,10 @@ where
     
     /// Render the current scene
     pub fn render(&mut self, renderer: &mut dyn Renderer) -> Result<()> {
-        // Update timing
-        let now = Instant::now();
-        let elapsed = now.duration_since(self.start_time).as_secs_f32();
-        let delta = now.duration_since(self.last_update_time).as_secs_f32();
-        self.last_update_time = now;
+        // Render the scene
+        renderer.render(&self.scene, &self.modified_nodes)?;
         
-        // Update render context
-        self.render_context.update(elapsed, delta);
-        
-        // Choose rendering method
-        let stats = if self.use_incremental && !self.modified_nodes.is_empty() && !self.render_context.is_first_frame {
-            // Use incremental rendering
-            renderer.render_incremental(&self.scene, &self.render_context, &self.modified_nodes)?
-        } else {
-            // Use full rendering
-            renderer.render(&self.scene, &self.render_context)?
-        };
-        
-        // Save render stats
-        self.last_render_stats = stats;
-        
-        // Clear modified nodes
+        // Clear the modified nodes set after rendering
         self.modified_nodes.clear();
         
         Ok(())

@@ -2,50 +2,71 @@
 //!
 //! This module provides a high-level wrapper for applications.
 
-use anyhow::Result;
 use std::time::{Duration, Instant};
 
-use gftd_pal::{self, Window, Event, EventLoop, InputState, WindowEvent};
-use pal::{Timer};
-use pal::event::{InputEvent, ApplicationEvent};
+use gftd_pal::{Event, EventLoop, InputState, WindowEvent, Window};
+use gftd_pal::event::{InputEvent, ApplicationEvent};
+use anyhow::Result;
 
 use crate::elm::{ElmApp, Update, View};
 use crate::model::Model;
 use crate::message::Message;
 use crate::renderer::{Renderer, RenderContext};
 
-/// Application wrapper
-pub struct App<M, Msg, U, V, R>
+/// Application builder
+pub struct AppBuilder<M, U, V, R>
 where
     M: Model,
-    Msg: Message,
-    U: Update<M, Msg>,
+    U: Update<M>,
     V: View<M>,
     R: Renderer,
 {
-    /// ELM application
-    elm: ElmApp<M, Msg, U, V>,
+    /// Application title
+    title: String,
+    /// Window width
+    width: u32,
+    /// Window height
+    height: u32,
+    /// Initial model
+    model: Option<M>,
+    /// Update function
+    updater: Option<U>,
+    /// View function
+    viewer: Option<V>,
     /// Renderer
-    renderer: R,
-    /// Window
-    window: Window,
-    /// Event loop
-    event_loop: EventLoop,
-    /// Input state
-    input: InputState,
-    /// Timer for frame timing
-    timer: Timer,
-    /// Render context
-    render_context: RenderContext,
-    /// Running flag
-    running: bool,
+    renderer: Option<R>,
 }
 
-impl<M, Msg, U, V, R> App<M, Msg, U, V, R>
+/// Application
+pub struct App<M, U, V, R>
 where
     M: Model,
-    Msg: Message,
-    U: Update<M, Msg>,
+    U: Update<M>,
+    V: View<M>,
+    R: Renderer,
+{
+    /// Main window
+    pub window: Window,
+    /// Event loop
+    pub event_loop: EventLoop,
+    /// Input state
+    pub input: InputState,
+    /// Timer
+    pub timer: Timer,
+    /// Render context
+    pub render_context: RenderContext,
+    /// Whether the application is running
+    pub running: bool,
+    /// Renderer
+    pub renderer: Option<R>,
+    /// ELM application
+    pub elm: Option<ElmApp<M, U, V>>,
+}
+
+impl<M, U, V, R> App<M, U, V, R>
+where
+    M: Model,
+    U: Update<M>,
     V: View<M>,
     R: Renderer,
 {
@@ -182,9 +203,15 @@ where
     }
     
     /// Render a frame
-    fn render(&mut self, delta_seconds: f32, elapsed_seconds: f32, input: &InputState) -> Result<()> {
-        // Render the current scene
-        self.elm.render(&mut self.renderer)
+    fn render(&mut self, _delta_seconds: f32, _elapsed_seconds: f32, _input: &InputState) -> Result<()> {
+        // Render the current scene via the ELM app if it exists
+        if let Some(elm) = &mut self.elm {
+            if let Some(renderer) = &mut self.renderer {
+                elm.render(renderer)?;
+            }
+        }
+        
+        Ok(())
     }
     
     /// Clean up application resources
@@ -194,36 +221,10 @@ where
     }
 }
 
-/// Builder for creating applications
-pub struct AppBuilder<M, Msg, U, V, R>
+impl<M, U, V, R> AppBuilder<M, U, V, R>
 where
     M: Model,
-    Msg: Message,
-    U: Update<M, Msg>,
-    V: View<M>,
-    R: Renderer,
-{
-    /// Application title
-    title: String,
-    /// Window width
-    width: u32,
-    /// Window height
-    height: u32,
-    /// Initial model
-    model: Option<M>,
-    /// Update function
-    updater: Option<U>,
-    /// View function
-    viewer: Option<V>,
-    /// Renderer
-    renderer: Option<R>,
-}
-
-impl<M, Msg, U, V, R> AppBuilder<M, Msg, U, V, R>
-where
-    M: Model,
-    Msg: Message,
-    U: Update<M, Msg>,
+    U: Update<M>,
     V: View<M>,
     R: Renderer,
 {
@@ -272,7 +273,7 @@ where
     }
     
     /// Build the application
-    pub fn build(self) -> anyhow::Result<App<M, Msg, U, V, R>> {
+    pub fn build(self) -> anyhow::Result<App<M, U, V, R>> {
         // Create window and event loop
         let (window, event_loop) = gftd_pal::create_window(&self.title, self.width, self.height)?;
         
