@@ -1,9 +1,9 @@
 [workspace]
-name = "gftd-render"
+name = "ukiyoe"
 version = "0.1.0"
 edition = "2021"
-description = "GFTD Render Engine - ELM-based declarative UI rendering engine for cross-platform apps"
-authors = ["GFTD Team"]
+description = "Ukiyoe Render Engine - ELM-based declarative UI rendering engine for cross-platform apps"
+authors = ["Jun Kawasaki"]
 license = "MIT"
 
 members = [

@@ -1,18 +1,17 @@
-//! Rendering Core for GFTD Render Engine
-//!
-//! This module implements the core of the rendering engine, including the ELM architecture
-//! (Model-View-Update) and the scene graph management.
+// GFTD Render Core Library
+//
+// This module provides the core rendering functionality for the GFTD engine.
 
-mod app;
-mod model;
-mod message;
-mod scene;
-mod renderer;
-mod elm;
+// Re-export core modules
+pub mod app;
+pub mod elm;
+pub mod message;
+pub mod model;
+pub mod renderer;
+pub mod scene;
 
-pub use app::{App, AppBuilder};
-pub use model::Model;
-pub use message::Message;
-pub use scene::{Scene, Node, NodeId};
-pub use renderer::{Renderer, RenderContext};
-pub use elm::{ElmApp, Update, View};
+// Module with element definitions 
+// These will be used by the gftd-ui crate
+pub mod element;
+
+// Note: wgpu_renderer module is planned but not implemented yet

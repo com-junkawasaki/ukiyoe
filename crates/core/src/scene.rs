@@ -3,7 +3,14 @@
 //! This module defines the scene graph data structure.
 
 use std::collections::{HashMap, HashSet};
+use std::time::Instant;
+use std::any::Any;
+
 use glam::{Vec2, Vec3, Mat4};
+use anyhow::{Result, anyhow};
+
+// Import Element and Attribute types from the element module
+use crate::element::{Element, Attribute};
 
 /// Unique identifier for nodes in the scene graph
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -39,30 +46,48 @@ pub struct Scene {
 impl Scene {
     /// Create a new empty scene
     pub fn new() -> Self {
-        let root_id = NodeId(0);
-        let mut nodes = HashMap::new();
-        
-        // Create a root node
-        nodes.insert(root_id, Node::new(root_id));
-        
-        Self {
-            root: root_id,
-            nodes,
-            next_id: NodeId(1),
+        let mut scene = Scene {
+            root: NodeId::new(0),
+            nodes: HashMap::new(),
+            next_id: NodeId::new(1),
             modified_nodes: HashSet::new(),
-            last_update: std::time::Instant::now(),
-        }
+            last_update: Instant::now(),
+        };
+        
+        // Create the root node
+        scene.root = scene.create_root_node();
+        
+        scene
     }
     
-    /// Create a new node and add it to the scene
-    pub fn create_node(&mut self) -> NodeId {
+    /// Create a new node in the scene with the specified parent
+    pub fn create_node(&mut self, parent_id: NodeId) -> NodeId {
+        let id = self.next_id;
+        self.next_id = self.next_id.next();
+        
+        let mut node = Node::new(id);
+        node.parent = Some(parent_id);
+        
+        self.nodes.insert(id, node);
+        
+        // Update parent's children list
+        if let Some(parent) = self.nodes.get_mut(&parent_id) {
+            parent.children.push(id);
+        }
+        
+        self.mark_modified(id);
+        id
+    }
+    
+    /// Create a root node (with no parent)
+    pub fn create_root_node(&mut self) -> NodeId {
         let id = self.next_id;
         self.next_id = self.next_id.next();
         
         let node = Node::new(id);
         self.nodes.insert(id, node);
-        self.mark_modified(id);
         
+        self.mark_modified(id);
         id
     }
     
@@ -344,7 +369,7 @@ pub struct Node {
     pub content_size: Vec2,
     /// Visible size (width, height - the viewport size)
     pub visible_size: Vec2,
-    /// Dynamic properties
+    /// Dynamic properties (not clonable by default so we'll manually implement Clone)
     pub properties: HashMap<String, Box<dyn std::any::Any + Send + Sync>>,
 }
 
@@ -497,8 +522,55 @@ impl Node {
     }
 }
 
+// Manually implement Clone for Node to handle the properties HashMap
+impl Clone for Node {
+    fn clone(&self) -> Self {
+        // Clone most fields normally
+        let mut result = Node {
+            id: self.id,
+            name: self.name.clone(),
+            parent: self.parent,
+            children: self.children.clone(),
+            position: self.position,
+            rotation: self.rotation,
+            scale: self.scale,
+            visible: self.visible,
+            z_index: self.z_index,
+            visual: self.visual.clone(),
+            world_transform: self.world_transform,
+            scrollable: self.scrollable,
+            overflow: self.overflow.clone(),
+            scroll_position: self.scroll_position,
+            content_size: self.content_size,
+            visible_size: self.visible_size,
+            properties: HashMap::new(), // Start with empty properties
+        };
+        
+        // Only clone the properties we know how to clone
+        // This isn't perfect but works for our use case
+        
+        // Clone string properties
+        for (key, value) in self.properties.iter() {
+            if let Some(v) = value.downcast_ref::<String>() {
+                result.properties.insert(key.clone(), Box::new(v.clone()));
+            } else if let Some(v) = value.downcast_ref::<f64>() {
+                result.properties.insert(key.clone(), Box::new(*v));
+            } else if let Some(v) = value.downcast_ref::<f32>() {
+                result.properties.insert(key.clone(), Box::new(*v));
+            } else if let Some(v) = value.downcast_ref::<i32>() {
+                result.properties.insert(key.clone(), Box::new(*v));
+            } else if let Some(v) = value.downcast_ref::<bool>() {
+                result.properties.insert(key.clone(), Box::new(*v));
+            }
+            // Add more property types as needed
+        }
+        
+        result
+    }
+}
+
 /// Process a grid container element
-fn process_grid_container(element: &Element, parent_id: NodeId, scene: &mut Scene) -> Result<NodeId> {
+fn process_grid_container(element: &Element, parent_id: NodeId, scene: &mut Scene) -> Result<NodeId, anyhow::Error> {
     let node_id = scene.create_node(parent_id);
     let node = scene.get_node_mut(node_id).unwrap();
     node.set_type("gridContainer");
@@ -597,7 +669,7 @@ impl Node {
 }
 
 /// Update the process_element function to handle grid containers
-fn process_element(element: &Element, parent_id: NodeId, scene: &mut Scene) -> Result<NodeId> {
+fn process_element(element: &Element, parent_id: NodeId, scene: &mut Scene) -> Result<NodeId, anyhow::Error> {
     match element {
         // ... existing element types ...
         
