@@ -1279,57 +1279,57 @@ impl ListView {
 }
 
 impl From<ListView> for Element {
-    fn from(list_view: ListView) -> Self {
-        // Create a container for the list
-        let mut container = Element::new("container");
+    fn from(list: ListView) -> Self {
+        let mut attributes = Vec::new();
         
-        // Set layout based on direction
-        let direction = match list_view.direction {
-            ListDirection::Vertical => crate::layout::Direction::Vertical,
-            ListDirection::Horizontal => crate::layout::Direction::Horizontal,
+        // Add dimension attributes if provided
+        if let Some(height) = list.height {
+            attributes.push(Attribute::String("height".to_string(), height.to_string()));
+        }
+        if let Some(width) = list.width {
+            attributes.push(Attribute::String("width".to_string(), width.to_string()));
+        }
+        
+        // Add gap attribute if provided
+        if let Some(gap) = list.item_gap {
+            attributes.push(Attribute::Number("item-gap".to_string(), gap as f64));
+        }
+        
+        // Convert padding to attribute if provided
+        if let Some(padding) = list.padding {
+            // Convert to Attribute based on what type of padding we have
+            match padding {
+                Spacing::All(val) => {
+                    attributes.push(Attribute::Number("padding".to_string(), val as f64));
+                },
+                Spacing::Sides(top, right, bottom, left) => {
+                    attributes.push(Attribute::Number("padding-top".to_string(), top as f64));
+                    attributes.push(Attribute::Number("padding-right".to_string(), right as f64));
+                    attributes.push(Attribute::Number("padding-bottom".to_string(), bottom as f64));
+                    attributes.push(Attribute::Number("padding-left".to_string(), left as f64));
+                }
+            }
+        }
+        
+        // Direction attribute
+        let direction = match list.direction {
+            ListDirection::Vertical => "vertical",
+            ListDirection::Horizontal => "horizontal",
         };
         
-        let layout = Layout {
-            direction,
-            gap: Some(list_view.item_gap),
-            padding: Some(list_view.padding),
-            ..Default::default()
-        };
-        
-        container = container.with_attribute(Attribute::Layout(layout));
-        
-        // Apply style if present
-        if let Some(style) = list_view.style {
-            container = container.with_attribute(Attribute::Style(style));
+        // Add any additional style properties
+        if let Some(style) = list.style {
+            for (key, value) in style.0 {
+                attributes.push(value);
+            }
         }
         
-        // Apply dimensions if specified
-        if let Some(width) = list_view.width {
-            container = container.with_attribute(Attribute::Number("width".to_string(), width));
+        Element::ListView {
+            attributes,
+            children: list.items,
+            direction: direction.to_string(),
+            scrollable: list.scrollable,
         }
-        
-        if let Some(height) = list_view.height {
-            container = container.with_attribute(Attribute::Number("height".to_string(), height));
-        }
-        
-        // Add scrollable container if needed
-        if list_view.scrollable {
-            container = container.with_attribute(Attribute::Boolean("scrollable".to_string(), true));
-            
-            // Set overflow behavior
-            let overflow_direction = match list_view.direction {
-                ListDirection::Vertical => "y",
-                ListDirection::Horizontal => "x",
-            };
-            container = container.with_attribute(Attribute::String("overflow".to_string(), overflow_direction.to_string()));
-        }
-        
-        // Add items to the container
-        for item in list_view.items {
-            container = container.with_child(item);
-        }
-        
-        container
     }
 }
 

@@ -380,4 +380,85 @@ mod tests {
             }
         }
     }
+}
+
+#[cfg(test)]
+mod test_listview {
+    use super::*;
+    use crate::components::{ListView, ListDirection};
+    use crate::dsl::Element;
+
+    #[test]
+    fn test_listview_creation() {
+        // Create a new vertical ListView
+        let list = ListView::new()
+            .with_items(vec![
+                Element::Text {
+                    attributes: vec![],
+                    text: "Item 1".to_string(),
+                },
+                Element::Text {
+                    attributes: vec![],
+                    text: "Item 2".to_string(),
+                },
+                Element::Text {
+                    attributes: vec![],
+                    text: "Item 3".to_string(),
+                },
+            ])
+            .with_height(200.0)
+            .with_width(300.0)
+            .with_item_gap(10.0)
+            .scrollable(true);
+
+        // Convert to Element enum
+        let element: Element = list.into();
+
+        // Verify element type
+        match element {
+            Element::ListView { attributes, children, direction, scrollable } => {
+                // Verify attributes count
+                assert!(!attributes.is_empty());
+                
+                // Verify children count
+                assert_eq!(children.len(), 3);
+                
+                // Verify direction
+                assert_eq!(direction, "vertical");
+                
+                // Verify scrollable
+                assert_eq!(scrollable, true);
+            },
+            _ => panic!("Expected ListView element"),
+        }
+    }
+
+    #[test]
+    fn test_horizontal_listview() {
+        // Create a horizontal ListView
+        let list = ListView::horizontal()
+            .with_items(vec![
+                Element::Text {
+                    attributes: vec![],
+                    text: "Item 1".to_string(),
+                },
+                Element::Text {
+                    attributes: vec![],
+                    text: "Item 2".to_string(),
+                },
+            ])
+            .with_width(500.0);
+
+        // Convert to Element enum
+        let element: Element = list.into();
+
+        // Verify element type
+        match element {
+            Element::ListView { direction, .. } => {
+                // Verify direction
+                assert_eq!(direction, "horizontal");
+            },
+            _ => panic!("Expected ListView element"),
+        }
+    }
 } 

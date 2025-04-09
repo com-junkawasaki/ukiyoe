@@ -107,6 +107,13 @@ pub enum Element {
         row_defs: String, // gridTemplateRows value
         col_defs: String, // gridTemplateColumns value
     },
+    /// ListView element
+    ListView {
+        attributes: Vec<Attribute>,
+        children: Vec<Element>,
+        direction: String, // "vertical" or "horizontal"
+        scrollable: bool,
+    },
     /// Custom element
     Custom {
         tag: String,
@@ -240,6 +247,23 @@ impl ElementLegacy {
                         width,
                         height,
                         image_id,
+                    };
+                }
+                "listview" => {
+                    // Extract listview attributes
+                    let width = self.get_number_attribute("width").unwrap_or(200.0) as f32;
+                    let height = self.get_number_attribute("height").unwrap_or(200.0) as f32;
+                    let direction = self.get_string_attribute("direction").unwrap_or_else(|| "vertical".to_string());
+                    let scrollable = self.get_boolean_attribute("scrollable").unwrap_or(false);
+                    
+                    node.visual = VisualData::Container {
+                        width,
+                        height,
+                        metadata: Some(vec![
+                            ("type".to_string(), "listview".to_string()),
+                            ("direction".to_string(), direction),
+                            ("scrollable".to_string(), scrollable.to_string()),
+                        ]),
                     };
                 }
                 _ => {
