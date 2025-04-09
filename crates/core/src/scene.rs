@@ -13,17 +13,17 @@ use anyhow::{Result, anyhow};
 use crate::element::{Element, Attribute};
 
 /// Unique identifier for nodes in the scene graph
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct NodeId(pub u64);
 
 impl NodeId {
     /// Create a new NodeId with the specified value
-    pub fn new(id: u64) -> Self {
+    pub fn new(id: u64) -> NodeId {
         NodeId(id)
     }
     
     /// Get the next NodeId
-    pub fn next(&self) -> Self {
+    pub fn next(&self) -> NodeId {
         NodeId(self.0 + 1)
     }
 }
@@ -581,66 +581,42 @@ impl Node {
 }
 
 /// Process a grid container element
-fn process_grid_container(element: &Element, parent_id: NodeId, scene: &mut Scene) -> Result<NodeId, anyhow::Error> {
+fn process_grid_container(
+    attributes: &[Attribute],
+    children: &[Element],
+    events: &[Event],
+    parent_id: NodeId,
+    scene: &mut Scene
+) -> Result<()> {
+    // Create a node for the grid container
     let node_id = scene.create_node(parent_id);
+    
+    // Set node type
     let node = scene.get_node_mut(node_id).unwrap();
-    node.set_type("gridContainer");
+    node.node_type = "gridContainer".to_string();
     
     // Process attributes
-    for attr in element.attributes() {
-        match attr {
-            Attribute::String(key, value) => {
-                // Handle grid template rows and columns
-                if key == "gridTemplateRows" || key == "gridTemplateColumns" {
-                    node.set_property(key, value.clone());
-                } else {
-                    process_string_attribute(node, key, value);
-                }
-            },
-            Attribute::Number(key, value) => {
-                // Handle grid gaps and other numeric properties
-                if key == "rowGap" || key == "columnGap" {
-                    node.set_property(key, *value);
-                } else {
-                    process_number_attribute(node, key, value);
-                }
-            },
-            _ => process_attribute(node, attr),
-        }
+    for attr in attributes {
+        process_attribute(attr, node_id, scene)?;
     }
     
-    // Process children with their grid positions
-    for child in element.children() {
-        let child_id = process_element(child, node_id, scene)?;
-        
-        // Extract grid position attributes from the child
-        let child_node = scene.get_node_mut(child_id).unwrap();
-        
-        // Get grid position properties if they exist
-        if let Some(row) = child_node.get_property::<f64>("gridRow") {
-            if let Some(column) = child_node.get_property::<f64>("gridColumn") {
-                // Set grid position in the layout system
-                child_node.set_grid_position(row as i32, column as i32);
-                
-                // Set spans if they exist
-                if let Some(rowspan) = child_node.get_property::<f64>("gridRowSpan") {
-                    child_node.set_grid_row_span(rowspan as i32);
-                }
-                
-                if let Some(colspan) = child_node.get_property::<f64>("gridColumnSpan") {
-                    child_node.set_grid_column_span(colspan as i32);
-                }
-                
-                // Remove these properties as they've been processed
-                child_node.remove_property("gridRow");
-                child_node.remove_property("gridColumn");
-                child_node.remove_property("gridRowSpan");
-                child_node.remove_property("gridColumnSpan");
-            }
-        }
+    // Process children - collect the IDs first
+    let child_elements: Vec<(&Element, NodeId)> = children.iter()
+        .map(|child| (child, node_id))
+        .collect();
+    
+    // Now process each child using the collected IDs
+    for (child, parent_node_id) in child_elements {
+        process_element(child, parent_node_id, scene)?;
     }
     
-    Ok(node_id)
+    // Process events
+    for event in events {
+        let node = scene.get_node_mut(node_id).unwrap();
+        node.set_property(&format!("event_{}", event.name), event.event_id.clone());
+    }
+    
+    Ok(())
 }
 
 /// Add grid positioning fields to Node struct
@@ -683,7 +659,10 @@ impl Node {
 fn process_element(element: &Element, parent_id: NodeId, scene: &mut Scene) -> Result<NodeId, anyhow::Error> {
     match element {
         Element::Container { attributes, children, events } => {
+            // Create a new node for this container
             let node_id = scene.create_node(parent_id);
+            
+            // Set node type
             let node = scene.get_node_mut(node_id).unwrap();
             node.set_type("container");
             
@@ -692,29 +671,30 @@ fn process_element(element: &Element, parent_id: NodeId, scene: &mut Scene) -> R
                 process_attribute(attr, node_id, scene)?;
             }
             
-            // Process children - collect the IDs first
-            let child_elements: Vec<(&Element, NodeId)> = children.iter()
-                .map(|child| (child, node_id))
-                .collect();
+            // Process children
+            for child in children {
+                process_element(child, node_id, scene)?;
+            }
             
-            // Now process each child using the collected IDs
-            for (child, parent_node_id) in child_elements {
-                process_element(child, parent_node_id, scene)?;
+            // Process events
+            for event in events {
+                let node = scene.get_node_mut(node_id).unwrap();
+                node.set_property(&format!("event_{}", event.name), event.event_id.clone());
             }
             
             Ok(node_id)
-        },
-        
-        Element::Text { attributes, text } => {
+        }
+        Element::Text { text, attributes, events: _ } => {
+            // Create a node for text
             let node_id = scene.create_node(parent_id);
+            
+            // Set node type and visual data
             let node = scene.get_node_mut(node_id).unwrap();
             node.set_type("text");
-            
-            // Add text content as visual data
             node.visual = VisualData::Text {
                 content: text.clone(),
-                font_size: 14.0, // Default font size
-                color: [0.0, 0.0, 0.0, 1.0], // Default black
+                font_size: 14.0, // Default font size, can be overridden by attributes
+                color: [0.0, 0.0, 0.0, 1.0], // Default black, can be overridden
             };
             
             // Process attributes
@@ -723,14 +703,14 @@ fn process_element(element: &Element, parent_id: NodeId, scene: &mut Scene) -> R
             }
             
             Ok(node_id)
-        },
-        
-        Element::Button { attributes, events, text } => {
+        }
+        Element::Button { text, attributes, events } => {
+            // Create a node for button
             let node_id = scene.create_node(parent_id);
+            
+            // Set node type and content
             let node = scene.get_node_mut(node_id).unwrap();
             node.set_type("button");
-            
-            // Add button text
             node.set_property("text", text.clone());
             
             // Process attributes
@@ -738,21 +718,45 @@ fn process_element(element: &Element, parent_id: NodeId, scene: &mut Scene) -> R
                 process_attribute(attr, node_id, scene)?;
             }
             
-            // Store events
+            // Process events
             for event in events {
+                let node = scene.get_node_mut(node_id).unwrap();
                 node.set_property(&format!("event_{}", event.name), event.event_id.clone());
             }
             
             Ok(node_id)
-        },
-        
+        }
         Element::Custom(tag_name, attributes, children, events) => {
             if tag_name == "gridContainer" {
                 // Use the dedicated grid container processor
-                process_grid_container(element, parent_id, scene)
+                let node_id = scene.create_node(parent_id);
+            
+                // Set node type
+                let node = scene.get_node_mut(node_id).unwrap();
+                node.set_type("gridContainer");
+                
+                // Process attributes
+                for attr in attributes {
+                    process_attribute(attr, node_id, scene)?;
+                }
+                
+                // Process children
+                for child in children {
+                    process_element(child, node_id, scene)?;
+                }
+                
+                // Process events
+                for event in events {
+                    let node = scene.get_node_mut(node_id).unwrap();
+                    node.set_property(&format!("event_{}", event.name), event.event_id.clone());
+                }
+                
+                Ok(node_id)
             } else {
                 // Create a custom element node
                 let node_id = scene.create_node(parent_id);
+                
+                // Set node type
                 let node = scene.get_node_mut(node_id).unwrap();
                 node.set_type(tag_name);
                 
@@ -761,29 +765,27 @@ fn process_element(element: &Element, parent_id: NodeId, scene: &mut Scene) -> R
                     process_attribute(attr, node_id, scene)?;
                 }
                 
-                // Process children - collect the IDs first
-                let child_elements: Vec<(&Element, NodeId)> = children.iter()
-                    .map(|child| (child, node_id))
-                    .collect();
-                
-                // Now process each child using the collected IDs
-                for (child, parent_node_id) in child_elements {
-                    process_element(child, parent_node_id, scene)?;
+                // Process children
+                for child in children {
+                    process_element(child, node_id, scene)?;
                 }
                 
-                // Store events
+                // Process events
                 for event in events {
+                    let node = scene.get_node_mut(node_id).unwrap();
                     node.set_property(&format!("event_{}", event.name), event.event_id.clone());
                 }
                 
                 Ok(node_id)
             }
-        },
+        }
     }
 }
 
 /// Process an attribute
-fn process_attribute(node: &mut Node, attr: &Attribute) {
+fn process_attribute(attr: &Attribute, node_id: NodeId, scene: &mut Scene) -> Result<()> {
+    let node = scene.get_node_mut(node_id).unwrap();
+    
     match attr {
         Attribute::String(key, value) => {
             process_string_attribute(node, key, value);
@@ -815,6 +817,8 @@ fn process_attribute(node: &mut Node, attr: &Attribute) {
             node.set_property("style", style.clone());
         },
     }
+    
+    Ok(())
 }
 
 /// Process a string attribute
