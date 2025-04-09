@@ -2,14 +2,14 @@
 //!
 //! This module implements the ELM architecture (Model-View-Update).
 
-use std::marker::PhantomData;
-use std::collections::HashSet;
-use std::time::Instant;
 use anyhow::Result;
+use std::collections::HashSet;
+use std::marker::PhantomData;
+use std::time::Instant;
 
 use crate::model::Model;
-use crate::scene::{Scene, NodeId};
-use crate::renderer::{Renderer, RenderContext, RenderStats};
+use crate::renderer::{RenderContext, RenderStats, Renderer};
+use crate::scene::{NodeId, Scene};
 use gftd_pal::InputState;
 
 /// Update trait for ELM applications
@@ -28,9 +28,14 @@ where
 {
     /// Render the model to a scene
     fn view(&self, model: &M) -> Result<Scene>;
-    
+
     /// Update an existing scene based on model changes
-    fn patch(&self, old_model: &M, new_model: &M, old_scene: &Scene) -> Result<(Scene, HashSet<NodeId>)> {
+    fn patch(
+        &self,
+        old_model: &M,
+        new_model: &M,
+        old_scene: &Scene,
+    ) -> Result<(Scene, HashSet<NodeId>)> {
         // Default implementation just creates a new scene
         let scene = self.view(new_model)?;
         // Return all nodes as modified
@@ -92,7 +97,7 @@ where
         let scene = viewer.view(&model)?;
         let modified_nodes = scene.nodes.keys().cloned().collect();
         let now = Instant::now();
-        
+
         Ok(Self {
             model: model.clone(),
             prev_model: None,
@@ -111,27 +116,28 @@ where
             height,
         })
     }
-    
+
     /// Dispatch a message to the application
     pub fn dispatch(&mut self, message: InputState) {
         self.message_queue.push(message);
     }
-    
+
     /// Process all pending input and update the model/view
     pub fn update(&mut self, input: &InputState) -> Result<()> {
         // Update the model based on input
         let old_model = self.model.clone();
         self.updater.update(&mut self.model, input)?;
-        
+
         // Check if the model changed
         if self.model != old_model {
             // Update the view based on the new model
             self.prev_model = Some(old_model);
-            
+
             // Update the scene either incrementally or from scratch
             if let Some(old_model) = &self.prev_model {
                 // Try to update incrementally
-                let (new_scene, modified) = self.viewer.patch(old_model, &self.model, &self.scene)?;
+                let (new_scene, modified) =
+                    self.viewer.patch(old_model, &self.model, &self.scene)?;
                 self.scene = new_scene;
                 self.modified_nodes = modified;
             } else {
@@ -141,47 +147,47 @@ where
                 self.modified_nodes = self.scene.nodes.keys().cloned().collect();
             }
         }
-        
+
         Ok(())
     }
-    
+
     /// Render the current scene
     pub fn render(&mut self, renderer: &mut dyn Renderer) -> Result<()> {
         // Render the scene
         renderer.render(&self.scene, &self.modified_nodes)?;
-        
+
         // Clear the modified nodes set after rendering
         self.modified_nodes.clear();
-        
+
         Ok(())
     }
-    
+
     /// Resize the viewport
     pub fn resize(&mut self, width: u32, height: u32) -> Result<()> {
         self.render_context.resize(width, height);
         Ok(())
     }
-    
+
     /// Enable or disable incremental updates
     pub fn set_incremental_updates(&mut self, enabled: bool) {
         self.use_incremental = enabled;
     }
-    
+
     /// Get a reference to the current model
     pub fn model(&self) -> &M {
         &self.model
     }
-    
+
     /// Get a reference to the current scene
     pub fn scene(&self) -> &Scene {
         &self.scene
     }
-    
+
     /// Get the last render statistics
     pub fn render_stats(&self) -> &RenderStats {
         &self.last_render_stats
     }
-    
+
     /// Get the current render context
     pub fn render_context(&self) -> &RenderContext {
         &self.render_context

@@ -9,10 +9,10 @@ mod ios;
 #[cfg(target_os = "android")]
 mod android;
 
-use crate::{
-    Event, EventLoop, EventLoopBuilder, InputState, TouchInput, Window, WindowBuilder, TouchPhase,  
-};
 use crate::event::InputEvent;
+use crate::{
+    Event, EventLoop, EventLoopBuilder, InputState, TouchInput, TouchPhase, Window, WindowBuilder,
+};
 use anyhow::Result;
 use std::cell::RefCell;
 
@@ -34,7 +34,7 @@ pub fn init() -> Result<()> {
             input_state: InputState::default(),
         });
     });
-    
+
     Ok(())
 }
 
@@ -74,7 +74,9 @@ pub fn process_input_event(event: &Event, input_state: &mut InputState) {
             // Update touch points
             match touch_input.phase {
                 crate::TouchPhase::Started => {
-                    input_state.touch_points.insert(touch_input.id, *touch_input);
+                    input_state
+                        .touch_points
+                        .insert(touch_input.id, *touch_input);
                 }
                 crate::TouchPhase::Moved => {
                     if let Some(existing) = input_state.touch_points.get_mut(&touch_input.id) {
@@ -106,12 +108,12 @@ pub fn process_touch_event(touch_input: TouchInput) {
         if let Some(context) = ctx.borrow_mut().as_mut() {
             // Update input state with touch input
             context.input_state.update_touch(touch_input);
-            
+
             // Notify event handlers (in a real implementation)
             let _event = Event::Input(InputEvent::TouchInput(touch_input));
-            
+
             // In a real implementation, we would dispatch the event
-            
+
             // Clean up ended/canceled touches
             if touch_input.phase == TouchPhase::Ended || touch_input.phase == TouchPhase::Canceled {
                 // Cleanup code here
@@ -129,4 +131,4 @@ pub fn get_input_state() -> InputState {
             InputState::default()
         }
     })
-} 
+}

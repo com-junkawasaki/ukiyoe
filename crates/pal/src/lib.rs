@@ -3,20 +3,25 @@
 //! This module provides a unified API for window management, input events,
 //! and timing across different platforms (Desktop, Web, iOS, Android).
 
-pub mod window;
 pub mod event;
 pub mod input;
-mod timer;
 mod mobile;
+mod timer;
+pub mod window;
 
 // Re-export public interface
-pub use window::{Window, WindowBuilder, WindowEvent};
 pub use event::{Event, EventLoop, EventLoopBuilder};
-pub use input::{InputState, KeyboardInput, MouseButton, TouchInput, TouchPhase, KeyCode, Modifiers};
+pub use input::{
+    InputState, KeyCode, KeyboardInput, Modifiers, MouseButton, TouchInput, TouchPhase,
+};
 pub use timer::Timer;
+pub use window::{Window, WindowBuilder, WindowEvent};
 
 /// Platform-specific implementations
-#[cfg(all(not(target_arch = "wasm32"), not(any(target_os = "ios", target_os = "android"))))]
+#[cfg(all(
+    not(target_arch = "wasm32"),
+    not(any(target_os = "ios", target_os = "android"))
+))]
 pub mod desktop;
 
 #[cfg(target_arch = "wasm32")]

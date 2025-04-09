@@ -168,10 +168,10 @@ impl<'a> ImageData<'a> {
 pub trait RenderTarget: Any + Send + Sync {
     /// Get the width of the render target
     fn width(&self) -> u32;
-    
+
     /// Get the height of the render target
     fn height(&self) -> u32;
-    
+
     /// Get the native handle if available
     fn native_handle(&self) -> Option<Box<dyn Any>>;
 }
@@ -219,19 +219,19 @@ pub enum RenderCommand {
 pub trait RenderBackend: Send + Sync {
     /// Initialize the backend
     fn init(&mut self) -> anyhow::Result<()>;
-    
+
     /// Create a window-based render target
     fn create_window_target(&mut self, window: &dyn Any) -> anyhow::Result<Box<dyn RenderTarget>>;
-    
+
     /// Begin a render pass
     fn begin_pass(&mut self, target: &dyn RenderTarget) -> anyhow::Result<()>;
-    
+
     /// End the current render pass
     fn end_pass(&mut self) -> anyhow::Result<()>;
-    
+
     /// Submit a render command
     fn submit_command(&mut self, command: RenderCommand) -> anyhow::Result<()>;
-    
+
     /// Submit a batch of render commands
     fn submit_commands(&mut self, commands: &[RenderCommand]) -> anyhow::Result<()> {
         for cmd in commands {
@@ -239,26 +239,26 @@ pub trait RenderBackend: Send + Sync {
         }
         Ok(())
     }
-    
+
     /// Flush all pending commands
     fn flush(&mut self) -> anyhow::Result<()>;
-    
+
     /// Resize the render target
     fn resize(&mut self, target: &dyn RenderTarget, width: u32, height: u32) -> anyhow::Result<()>;
-    
+
     /// Create a shader from source code
     fn create_shader(&mut self, source: &str, shader_type: ShaderType) -> anyhow::Result<u64>;
-    
+
     /// Destroy a shader
     fn destroy_shader(&mut self, shader_id: u64) -> anyhow::Result<()>;
-    
+
     /// Create a texture from descriptor and optional initial data
     fn create_texture(
-        &mut self, 
-        descriptor: &TextureDescriptor, 
-        data: Option<ImageData<'_>>
+        &mut self,
+        descriptor: &TextureDescriptor,
+        data: Option<ImageData<'_>>,
     ) -> anyhow::Result<u64>;
-    
+
     /// Update a texture with new data
     fn update_texture(
         &mut self,
@@ -269,25 +269,25 @@ pub trait RenderBackend: Send + Sync {
         width: u32,
         height: u32,
         depth: u32,
-        data: ImageData<'_>
+        data: ImageData<'_>,
     ) -> anyhow::Result<()>;
-    
+
     /// Create a texture from an image path
     fn create_texture_from_path(&mut self, path: &str) -> anyhow::Result<u64> {
         use std::fs::File;
         use std::io::Read;
-        
+
         // Read the image file
         let mut file = File::open(path)?;
         let mut buffer = Vec::new();
         file.read_to_end(&mut buffer)?;
-        
+
         // Decode image
         let img = image::load_from_memory(&buffer)?;
         let rgba = img.to_rgba8();
         let width = rgba.width();
         let height = rgba.height();
-        
+
         // Create texture descriptor
         let descriptor = TextureDescriptor {
             width,
@@ -299,20 +299,20 @@ pub trait RenderBackend: Send + Sync {
             usage: TextureUsage::SHADER_READ | TextureUsage::COPY_DST,
             label: Some(path.to_string()),
         };
-        
+
         // Create texture
         self.create_texture(&descriptor, Some(ImageData::Bytes(rgba.as_raw())))
     }
-    
+
     /// Create a sampler with the given descriptor
     fn create_sampler(&mut self, descriptor: &SamplerDescriptor) -> anyhow::Result<u64>;
-    
+
     /// Destroy a texture
     fn destroy_texture(&mut self, texture_id: u64) -> anyhow::Result<()>;
-    
+
     /// Destroy a sampler
     fn destroy_sampler(&mut self, sampler_id: u64) -> anyhow::Result<()>;
-    
+
     /// Get the name of the backend
     fn name(&self) -> &str;
-} 
+}

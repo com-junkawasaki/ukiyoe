@@ -2,9 +2,9 @@
 //!
 //! This module provides high-level UI components.
 
-use crate::dsl::{Element, Attribute, Event};
-use crate::layout::{Layout, FlexDirection, JustifyContent, AlignItems};
-use crate::styling::{Style, StyleProperties, Color, Border, Spacing, Dimension};
+use crate::dsl::{Attribute, Element, Event};
+use crate::layout::{AlignItems, FlexDirection, JustifyContent, Layout};
+use crate::styling::{Border, Color, Dimension, Spacing, Style, StyleProperties};
 use std::collections::HashMap;
 
 /// Layout type for containers
@@ -65,83 +65,104 @@ impl Button {
             on_click: None,
         }
     }
-    
+
     /// Set the button width
     pub fn with_width(mut self, width: f64) -> Self {
         self.width = width;
         self
     }
-    
+
     /// Set the button height
     pub fn with_height(mut self, height: f64) -> Self {
         self.height = height;
         self
     }
-    
+
     /// Set the background color
     pub fn with_bg_color(mut self, color: [f64; 4]) -> Self {
         self.bg_color = color;
         self
     }
-    
+
     /// Set the text color
     pub fn with_text_color(mut self, color: [f64; 4]) -> Self {
         self.text_color = color;
         self
     }
-    
+
     /// Set the corner radius
     pub fn with_corner_radius(mut self, radius: f64) -> Self {
         self.corner_radius = radius;
         self
     }
-    
+
     /// Set the click event
-    pub fn with_on_click(mut self, event_id: impl Into<String>, params: Option<Vec<(String, String)>>) -> Self {
+    pub fn with_on_click(
+        mut self,
+        event_id: impl Into<String>,
+        params: Option<Vec<(String, String)>>,
+    ) -> Self {
         let mut event_params = std::collections::HashMap::new();
         if let Some(p) = params {
             for (key, value) in p {
                 event_params.insert(key, value);
             }
         }
-        
+
         self.on_click = Some(Event {
             name: "click".to_string(),
             event_id: event_id.into(),
             params: event_params,
         });
-        
+
         self
     }
-    
+
     /// Build the button element
     pub fn build(self) -> Element {
         // Create the container
         let mut button = Element::new("rect")
             .with_attribute(Attribute::Number("width".to_string(), self.width))
             .with_attribute(Attribute::Number("height".to_string(), self.height))
-            .with_attribute(Attribute::NumberArray("color".to_string(), 
-                vec![self.bg_color[0], self.bg_color[1], self.bg_color[2], self.bg_color[3]]))
-            .with_attribute(Attribute::Number("cornerRadius".to_string(), self.corner_radius));
-        
+            .with_attribute(Attribute::NumberArray(
+                "color".to_string(),
+                vec![
+                    self.bg_color[0],
+                    self.bg_color[1],
+                    self.bg_color[2],
+                    self.bg_color[3],
+                ],
+            ))
+            .with_attribute(Attribute::Number(
+                "cornerRadius".to_string(),
+                self.corner_radius,
+            ));
+
         // Add the text
         let text = Element::new("text")
             .with_attribute(Attribute::String("content".to_string(), self.text))
             .with_attribute(Attribute::Number("fontSize".to_string(), 16.0))
-            .with_attribute(Attribute::NumberArray("color".to_string(), 
-                vec![self.text_color[0], self.text_color[1], self.text_color[2], self.text_color[3]]))
+            .with_attribute(Attribute::NumberArray(
+                "color".to_string(),
+                vec![
+                    self.text_color[0],
+                    self.text_color[1],
+                    self.text_color[2],
+                    self.text_color[3],
+                ],
+            ))
             .with_attribute(Attribute::Number("x".to_string(), self.width / 2.0))
             .with_attribute(Attribute::Number("y".to_string(), self.height / 2.0))
             .with_attribute(Attribute::Boolean("centerText".to_string(), true));
-        
+
         // Add the text to the button
         button = button.with_child(text);
-        
+
         // Add the click event
         if let Some(event) = self.on_click {
             button = button.with_event(event);
         }
-        
+
         button
     }
 }
@@ -168,37 +189,39 @@ impl Text {
             center: false,
         }
     }
-    
+
     /// Set the font size
     pub fn with_font_size(mut self, size: f64) -> Self {
         self.font_size = size;
         self
     }
-    
+
     /// Set the text color
     pub fn with_color(mut self, color: [f64; 4]) -> Self {
         self.color = color;
         self
     }
-    
+
     /// Set whether to center the text
     pub fn with_center(mut self, center: bool) -> Self {
         self.center = center;
         self
     }
-    
+
     /// Build the text element
     pub fn build(self) -> Element {
         let mut text = Element::new("text")
             .with_attribute(Attribute::String("content".to_string(), self.content))
             .with_attribute(Attribute::Number("fontSize".to_string(), self.font_size))
-            .with_attribute(Attribute::NumberArray("color".to_string(), 
-                vec![self.color[0], self.color[1], self.color[2], self.color[3]]));
-        
+            .with_attribute(Attribute::NumberArray(
+                "color".to_string(),
+                vec![self.color[0], self.color[1], self.color[2], self.color[3]],
+            ));
+
         if self.center {
             text = text.with_attribute(Attribute::Boolean("centerText".to_string(), true));
         }
-        
+
         text
     }
 }
@@ -222,19 +245,19 @@ impl Image {
             height: 100.0,
         }
     }
-    
+
     /// Set the image width
     pub fn with_width(mut self, width: f64) -> Self {
         self.width = width;
         self
     }
-    
+
     /// Set the image height
     pub fn with_height(mut self, height: f64) -> Self {
         self.height = height;
         self
     }
-    
+
     /// Build the image element
     pub fn build(self) -> Element {
         Element::new("image")
@@ -285,53 +308,53 @@ impl Container {
     pub fn new() -> Self {
         Self::default()
     }
-    
+
     /// Add a child element to the container
     pub fn add_child(&mut self, child: impl Into<Element>) {
         self.children.push(child.into());
     }
-    
+
     /// Add a child element to the container (fluent API)
     pub fn with_child(mut self, child: impl Into<Element>) -> Self {
         self.children.push(child.into());
         self
     }
-    
+
     /// Set the width of the container
     pub fn with_width(mut self, width: impl Into<Dimension>) -> Self {
         self.width = Some(width.into());
         self
     }
-    
+
     /// Set the height of the container
     pub fn with_height(mut self, height: impl Into<Dimension>) -> Self {
         self.height = Some(height.into());
         self
     }
-    
+
     /// Set the background color
     pub fn with_bg_color(mut self, color: impl Into<Color>) -> Self {
         self.bg_color = Some(color.into());
         self
     }
-    
+
     /// Set the border properties
     pub fn with_border(mut self, border: impl Into<Border>) -> Self {
         self.border = Some(border.into());
         self
     }
-    
+
     /// Set the layout type
     pub fn with_layout_type(mut self, layout_type: LayoutType) -> Self {
         self.layout_type = Some(layout_type);
         self
     }
-    
+
     /// Set the layout properties (gap, justify, align, etc)
     pub fn with_layout(mut self, layout: Layout) -> Self {
         // Convert layout to style properties
         let mut style = StyleProperties::new();
-        
+
         // Add layout properties to style
         if let Some(direction) = layout.direction {
             self.layout_type = Some(match direction {
@@ -341,50 +364,52 @@ impl Container {
                 FlexDirection::ColumnReverse => LayoutType::VerticalReverse,
             });
         }
-        
+
         if let Some(gap) = layout.gap {
             style = style.with_attr("gap", Attribute::from(gap));
         }
-        
+
         if let Some(justify) = layout.justify_content {
             style = style.with_attr("justify-content", Attribute::String(justify.to_string()));
         }
-        
+
         if let Some(align) = layout.align_items {
             style = style.with_attr("align-items", Attribute::String(align.to_string()));
         }
-        
+
         // Merge with existing style
         if let Some(existing_style) = self.style {
             for (key, value) in existing_style.0 {
                 style = style.with_attr(key, value);
             }
         }
-        
+
         self.style = Some(style);
         self
     }
-    
+
     /// Set the padding using a Spacing value
     pub fn with_padding(mut self, padding: impl Into<Spacing>) -> Self {
         let spacing = padding.into();
-        
+
         // Create or update style with padding
         let style = if let Some(mut style) = self.style.clone() {
-            style.0.insert("padding".to_string(), Attribute::from(spacing));
+            style
+                .0
+                .insert("padding".to_string(), Attribute::from(spacing));
             style
         } else {
             StyleProperties::new().with_attr("padding", Attribute::from(spacing))
         };
-        
+
         self.style = Some(style);
         self
     }
-    
+
     /// Set additional style properties
     pub fn with_style(mut self, style: impl Into<StyleProperties>) -> Self {
         let new_style = style.into();
-        
+
         // Merge with existing style if any
         if let Some(existing) = self.style {
             let mut merged = existing;
@@ -395,10 +420,10 @@ impl Container {
         } else {
             self.style = Some(new_style);
         }
-        
+
         self
     }
-    
+
     /// Add an event handler to the container
     pub fn with_event(mut self, event: Event) -> Self {
         if let Some(ref mut events) = self.events {
@@ -413,7 +438,7 @@ impl Container {
 impl From<Container> for Element {
     fn from(container: Container) -> Self {
         let mut attributes = Vec::new();
-        
+
         // Add explicit attributes
         if let Some(width) = container.width {
             attributes.push(("width".to_string(), Attribute::from(width)));
@@ -427,19 +452,19 @@ impl From<Container> for Element {
         if let Some(border) = container.border {
             attributes.push(("border".to_string(), Attribute::from(border)));
         }
-        
+
         // Add layout type if specified
         if let Some(layout_type) = container.layout_type {
             attributes.push(("layout".to_string(), Attribute::String(layout_type.into())));
         }
-        
+
         // Add additional style properties
         if let Some(style) = container.style {
             for (key, value) in style.0 {
                 attributes.push((key, value));
             }
         }
-        
+
         Element::Container {
             tag: "container".to_string(),
             attributes,
@@ -463,7 +488,7 @@ impl Text {
             style: None,
         }
     }
-    
+
     /// Set style
     pub fn with_style(mut self, style: Style) -> Self {
         self.style = Some(style);
@@ -474,11 +499,11 @@ impl Text {
 impl From<Text> for Element {
     fn from(text: Text) -> Self {
         let mut attributes = Vec::new();
-        
+
         if let Some(style) = text.style {
             attributes.push(Attribute::Style(style));
         }
-        
+
         Element::Text {
             attributes,
             text: text.text,
@@ -502,13 +527,13 @@ impl Button {
             style: None,
         }
     }
-    
+
     /// Set on-click event
     pub fn on_click<M: Clone + 'static>(mut self, message: M) -> Self {
         self.on_click = Some(Box::new(message));
         self
     }
-    
+
     /// Set style
     pub fn with_style(mut self, style: Style) -> Self {
         self.style = Some(style);
@@ -520,15 +545,15 @@ impl From<Button> for Element {
     fn from(button: Button) -> Self {
         let mut attributes = Vec::new();
         let mut events = Vec::new();
-        
+
         if let Some(style) = button.style {
             attributes.push(Attribute::Style(style));
         }
-        
+
         if let Some(on_click) = button.on_click {
             events.push(Event::OnClick(on_click));
         }
-        
+
         Element::Button {
             attributes,
             events,
@@ -551,7 +576,7 @@ impl Image {
             style: None,
         }
     }
-    
+
     /// Set style
     pub fn with_style(mut self, style: Style) -> Self {
         self.style = Some(style);
@@ -562,11 +587,11 @@ impl Image {
 impl From<Image> for Element {
     fn from(image: Image) -> Self {
         let mut attributes = Vec::new();
-        
+
         if let Some(style) = image.style {
             attributes.push(Attribute::Style(style));
         }
-        
+
         Element::Image {
             attributes,
             source: image.source,
@@ -598,61 +623,69 @@ impl TextField {
             on_submit: None,
         }
     }
-    
+
     /// Set initial value
     pub fn with_value(mut self, value: impl Into<String>) -> Self {
         self.value = value.into();
         self
     }
-    
+
     /// Set width
     pub fn with_width(mut self, width: f64) -> Self {
         self.width = Some(width);
         self
     }
-    
+
     /// Set height
     pub fn with_height(mut self, height: f64) -> Self {
         self.height = Some(height);
         self
     }
-    
+
     /// Set on-change event
-    pub fn with_on_change(mut self, event_id: impl Into<String>, params: Option<Vec<(String, String)>>) -> Self {
+    pub fn with_on_change(
+        mut self,
+        event_id: impl Into<String>,
+        params: Option<Vec<(String, String)>>,
+    ) -> Self {
         let mut event_params = std::collections::HashMap::new();
         if let Some(p) = params {
             for (key, value) in p {
                 event_params.insert(key, value);
             }
         }
-        
+
         self.on_change = Some(Event {
             name: "change".to_string(),
             event_id: event_id.into(),
             params: event_params,
         });
-        
+
         self
     }
-    
+
     /// Set on-submit event
-    pub fn with_on_submit(mut self, event_id: impl Into<String>, params: Option<Vec<(String, String)>>) -> Self {
+    pub fn with_on_submit(
+        mut self,
+        event_id: impl Into<String>,
+        params: Option<Vec<(String, String)>>,
+    ) -> Self {
         let mut event_params = std::collections::HashMap::new();
         if let Some(p) = params {
             for (key, value) in p {
                 event_params.insert(key, value);
             }
         }
-        
+
         self.on_submit = Some(Event {
             name: "submit".to_string(),
             event_id: event_id.into(),
             params: event_params,
         });
-        
+
         self
     }
-    
+
     /// Set style
     pub fn with_style(mut self, style: Style) -> Self {
         self.style = Some(style);
@@ -664,27 +697,27 @@ impl From<TextField> for Element {
     fn from(text_field: TextField) -> Self {
         let mut attributes = Vec::new();
         let mut events = Vec::new();
-        
+
         if let Some(style) = text_field.style {
             attributes.push(Attribute::Style(style));
         }
-        
+
         if let Some(width) = text_field.width {
             attributes.push(Attribute::Number("width".to_string(), width));
         }
-        
+
         if let Some(height) = text_field.height {
             attributes.push(Attribute::Number("height".to_string(), height));
         }
-        
+
         if let Some(event) = text_field.on_change {
             events.push(event);
         }
-        
+
         if let Some(event) = text_field.on_submit {
             events.push(event);
         }
-        
+
         Element::TextField {
             attributes,
             events,
@@ -712,90 +745,101 @@ impl Checkbox {
             on_change: None,
         }
     }
-    
+
     /// Set initial checked state
     pub fn with_checked(mut self, checked: bool) -> Self {
         self.checked = checked;
         self
     }
-    
+
     /// Set on-change event
-    pub fn with_on_change(mut self, event_id: impl Into<String>, params: Option<Vec<(String, String)>>) -> Self {
+    pub fn with_on_change(
+        mut self,
+        event_id: impl Into<String>,
+        params: Option<Vec<(String, String)>>,
+    ) -> Self {
         let mut event_params = std::collections::HashMap::new();
         if let Some(p) = params {
             for (key, value) in p {
                 event_params.insert(key, value);
             }
         }
-        
+
         self.on_change = Some(Event {
             name: "change".to_string(),
             event_id: event_id.into(),
             params: event_params,
         });
-        
+
         self
     }
-    
+
     /// Set style
     pub fn with_style(mut self, style: Style) -> Self {
         self.style = Some(style);
         self
     }
-    
+
     /// Build the checkbox element
     pub fn build(self) -> Element {
         // Create container for checkbox and label
-        let mut container = Element::new("container")
-            .with_attribute(Attribute::Layout(Layout {
-                direction: crate::layout::Direction::Horizontal,
-                align_items: Some(crate::layout::Alignment::Center),
-                gap: Some(8.0),
-                ..Default::default()
-            }));
-        
+        let mut container = Element::new("container").with_attribute(Attribute::Layout(Layout {
+            direction: crate::layout::Direction::Horizontal,
+            align_items: Some(crate::layout::Alignment::Center),
+            gap: Some(8.0),
+            ..Default::default()
+        }));
+
         // Create checkbox visual element
         let mut checkbox = Element::new("rect")
             .with_attribute(Attribute::Number("width".to_string(), 20.0))
             .with_attribute(Attribute::Number("height".to_string(), 20.0))
             .with_attribute(Attribute::Number("cornerRadius".to_string(), 4.0))
-            .with_attribute(Attribute::NumberArray("borderColor".to_string(), 
-                vec![0.7, 0.7, 0.7, 1.0]))
+            .with_attribute(Attribute::NumberArray(
+                "borderColor".to_string(),
+                vec![0.7, 0.7, 0.7, 1.0],
+            ))
             .with_attribute(Attribute::Number("borderWidth".to_string(), 1.0));
-        
+
         // If checked, add checkmark
         if self.checked {
-            checkbox = checkbox
-                .with_attribute(Attribute::NumberArray("backgroundColor".to_string(), 
-                    vec![0.2, 0.6, 1.0, 1.0]));
-            
+            checkbox = checkbox.with_attribute(Attribute::NumberArray(
+                "backgroundColor".to_string(),
+                vec![0.2, 0.6, 1.0, 1.0],
+            ));
+
             let checkmark = Element::new("path")
-                .with_attribute(Attribute::String("path".to_string(), "M4,10 L8,14 L16,6".to_string()))
-                .with_attribute(Attribute::NumberArray("strokeColor".to_string(), 
-                    vec![1.0, 1.0, 1.0, 1.0]))
+                .with_attribute(Attribute::String(
+                    "path".to_string(),
+                    "M4,10 L8,14 L16,6".to_string(),
+                ))
+                .with_attribute(Attribute::NumberArray(
+                    "strokeColor".to_string(),
+                    vec![1.0, 1.0, 1.0, 1.0],
+                ))
                 .with_attribute(Attribute::Number("strokeWidth".to_string(), 2.0));
-                
+
             checkbox = checkbox.with_child(checkmark);
         }
-        
+
         // Create label
         let label = Element::new("text")
             .with_attribute(Attribute::String("content".to_string(), self.label))
             .with_attribute(Attribute::Number("fontSize".to_string(), 16.0));
-        
+
         // Add checkbox and label to container
         container = container.with_child(checkbox).with_child(label);
-        
+
         // Add event handler to container
         if let Some(event) = self.on_change {
             container = container.with_event(event);
         }
-        
+
         // Add style if provided
         if let Some(style) = self.style {
             container = container.with_attribute(Attribute::Style(style));
         }
-        
+
         container
     }
 }
@@ -804,15 +848,15 @@ impl From<Checkbox> for Element {
     fn from(checkbox: Checkbox) -> Self {
         let mut attributes = Vec::new();
         let mut events = Vec::new();
-        
+
         if let Some(style) = checkbox.style {
             attributes.push(Attribute::Style(style));
         }
-        
+
         if let Some(event) = checkbox.on_change {
             events.push(event);
         }
-        
+
         // Create a custom element for checkbox
         Element::Custom {
             tag: "checkbox".to_string(),
@@ -824,10 +868,18 @@ impl From<Checkbox> for Element {
                     .with_attribute(Attribute::Number("width".to_string(), 20.0))
                     .with_attribute(Attribute::Number("height".to_string(), 20.0))
                     .with_attribute(Attribute::Number("cornerRadius".to_string(), 4.0))
-                    .with_attribute(Attribute::NumberArray("color".to_string(), 
-                        if checkbox.checked { vec![0.2, 0.6, 1.0, 1.0] } else { vec![1.0, 1.0, 1.0, 1.0] }))
-                    .with_attribute(Attribute::NumberArray("borderColor".to_string(), 
-                        vec![0.7, 0.7, 0.7, 1.0]))
+                    .with_attribute(Attribute::NumberArray(
+                        "color".to_string(),
+                        if checkbox.checked {
+                            vec![0.2, 0.6, 1.0, 1.0]
+                        } else {
+                            vec![1.0, 1.0, 1.0, 1.0]
+                        },
+                    ))
+                    .with_attribute(Attribute::NumberArray(
+                        "borderColor".to_string(),
+                        vec![0.7, 0.7, 0.7, 1.0],
+                    ))
                     .with_attribute(Attribute::Number("borderWidth".to_string(), 1.0)),
                 // Label
                 Element::new("text")
@@ -858,7 +910,11 @@ pub struct RadioButton {
 
 impl RadioButton {
     /// Create a new radio button with label and value
-    pub fn new(label: impl Into<String>, value: impl Into<String>, group: impl Into<String>) -> Self {
+    pub fn new(
+        label: impl Into<String>,
+        value: impl Into<String>,
+        group: impl Into<String>,
+    ) -> Self {
         Self {
             label: label.into(),
             value: value.into(),
@@ -868,34 +924,38 @@ impl RadioButton {
             on_change: None,
         }
     }
-    
+
     /// Set whether this radio button is selected
     pub fn with_selected(mut self, selected: bool) -> Self {
         self.selected = selected;
         self
     }
-    
+
     /// Set on-change event
-    pub fn with_on_change(mut self, event_id: impl Into<String>, params: Option<Vec<(String, String)>>) -> Self {
+    pub fn with_on_change(
+        mut self,
+        event_id: impl Into<String>,
+        params: Option<Vec<(String, String)>>,
+    ) -> Self {
         let mut event_params = std::collections::HashMap::new();
         if let Some(p) = params {
             for (key, value) in p {
                 event_params.insert(key, value);
             }
         }
-        
+
         // Add radio button value to parameters
         event_params.insert("value".to_string(), self.value.clone());
-        
+
         self.on_change = Some(Event {
             name: "change".to_string(),
             event_id: event_id.into(),
             params: event_params,
         });
-        
+
         self
     }
-    
+
     /// Set style
     pub fn with_style(mut self, style: Style) -> Self {
         self.style = Some(style);
@@ -907,15 +967,15 @@ impl From<RadioButton> for Element {
     fn from(radio: RadioButton) -> Self {
         let mut attributes = Vec::new();
         let mut events = Vec::new();
-        
+
         if let Some(style) = radio.style {
             attributes.push(Attribute::Style(style));
         }
-        
+
         if let Some(event) = radio.on_change {
             events.push(event);
         }
-        
+
         Element::RadioButton {
             attributes,
             events,
@@ -931,49 +991,52 @@ impl RadioButton {
     /// Build a radio button element manually (legacy method)
     pub fn build(self) -> Element {
         // Create container for radio button and label
-        let mut container = Element::new("container")
-            .with_attribute(Attribute::Layout(Layout {
-                direction: crate::layout::Direction::Horizontal,
-                align_items: Some(crate::layout::Alignment::Center),
-                gap: Some(8.0),
-                ..Default::default()
-            }));
-        
+        let mut container = Element::new("container").with_attribute(Attribute::Layout(Layout {
+            direction: crate::layout::Direction::Horizontal,
+            align_items: Some(crate::layout::Alignment::Center),
+            gap: Some(8.0),
+            ..Default::default()
+        }));
+
         // Create radio button visual element (circle)
         let mut radio = Element::new("circle")
             .with_attribute(Attribute::Number("radius".to_string(), 10.0))
-            .with_attribute(Attribute::NumberArray("borderColor".to_string(), 
-                vec![0.7, 0.7, 0.7, 1.0]))
+            .with_attribute(Attribute::NumberArray(
+                "borderColor".to_string(),
+                vec![0.7, 0.7, 0.7, 1.0],
+            ))
             .with_attribute(Attribute::Number("borderWidth".to_string(), 1.0));
-        
+
         // If selected, add inner circle
         if self.selected {
             let inner_circle = Element::new("circle")
                 .with_attribute(Attribute::Number("radius".to_string(), 5.0))
-                .with_attribute(Attribute::NumberArray("color".to_string(), 
-                    vec![0.2, 0.6, 1.0, 1.0]));
-            
+                .with_attribute(Attribute::NumberArray(
+                    "color".to_string(),
+                    vec![0.2, 0.6, 1.0, 1.0],
+                ));
+
             radio = radio.with_child(inner_circle);
         }
-        
+
         // Create label
         let label = Element::new("text")
             .with_attribute(Attribute::String("content".to_string(), self.label))
             .with_attribute(Attribute::Number("fontSize".to_string(), 16.0));
-        
+
         // Add radio button and label to container
         container = container.with_child(radio).with_child(label);
-        
+
         // Add event handler to container
         if let Some(event) = self.on_change {
             container = container.with_event(event);
         }
-        
+
         // Add style if provided
         if let Some(style) = self.style {
             container = container.with_attribute(Attribute::Style(style));
         }
-        
+
         container
     }
 }
@@ -1009,13 +1072,13 @@ impl Select {
             height: None,
         }
     }
-    
+
     /// Add an option to the select
     pub fn with_option(mut self, label: impl Into<String>, value: impl Into<String>) -> Self {
         self.options.push((label.into(), value.into()));
         self
     }
-    
+
     /// Add multiple options to the select
     pub fn with_options(mut self, options: Vec<(impl Into<String>, impl Into<String>)>) -> Self {
         for (label, value) in options {
@@ -1023,43 +1086,47 @@ impl Select {
         }
         self
     }
-    
+
     /// Set the selected value
     pub fn with_selected_value(mut self, value: impl Into<String>) -> Self {
         self.selected_value = Some(value.into());
         self
     }
-    
+
     /// Set width
     pub fn with_width(mut self, width: f64) -> Self {
         self.width = Some(width);
         self
     }
-    
+
     /// Set height
     pub fn with_height(mut self, height: f64) -> Self {
         self.height = Some(height);
         self
     }
-    
+
     /// Set on-change event
-    pub fn with_on_change(mut self, event_id: impl Into<String>, params: Option<Vec<(String, String)>>) -> Self {
+    pub fn with_on_change(
+        mut self,
+        event_id: impl Into<String>,
+        params: Option<Vec<(String, String)>>,
+    ) -> Self {
         let mut event_params = std::collections::HashMap::new();
         if let Some(p) = params {
             for (key, value) in p {
                 event_params.insert(key, value);
             }
         }
-        
+
         self.on_change = Some(Event {
             name: "change".to_string(),
             event_id: event_id.into(),
             params: event_params,
         });
-        
+
         self
     }
-    
+
     /// Set style
     pub fn with_style(mut self, style: Style) -> Self {
         self.style = Some(style);
@@ -1071,23 +1138,23 @@ impl From<Select> for Element {
     fn from(select: Select) -> Self {
         let mut attributes = Vec::new();
         let mut events = Vec::new();
-        
+
         if let Some(style) = select.style {
             attributes.push(Attribute::Style(style));
         }
-        
+
         if let Some(width) = select.width {
             attributes.push(Attribute::Number("width".to_string(), width));
         }
-        
+
         if let Some(height) = select.height {
             attributes.push(Attribute::Number("height".to_string(), height));
         }
-        
+
         if let Some(event) = select.on_change {
             events.push(event);
         }
-        
+
         Element::Select {
             attributes,
             events,
@@ -1103,57 +1170,80 @@ impl Select {
     pub fn build(self) -> Element {
         // Get selected label if any
         let selected_label = if let Some(selected_value) = &self.selected_value {
-            self.options.iter()
+            self.options
+                .iter()
                 .find(|(_, value)| value == selected_value)
                 .map(|(label, _)| label.clone())
                 .unwrap_or_else(|| self.placeholder.clone())
         } else {
             self.placeholder.clone()
         };
-        
+
         // Create the select container
         let mut select = Element::new("rect")
-            .with_attribute(Attribute::Number("width".to_string(), self.width.unwrap_or(200.0)))
-            .with_attribute(Attribute::Number("height".to_string(), self.height.unwrap_or(40.0)))
-            .with_attribute(Attribute::NumberArray("color".to_string(), vec![1.0, 1.0, 1.0, 1.0]))
-            .with_attribute(Attribute::NumberArray("borderColor".to_string(), vec![0.7, 0.7, 0.7, 1.0]))
+            .with_attribute(Attribute::Number(
+                "width".to_string(),
+                self.width.unwrap_or(200.0),
+            ))
+            .with_attribute(Attribute::Number(
+                "height".to_string(),
+                self.height.unwrap_or(40.0),
+            ))
+            .with_attribute(Attribute::NumberArray(
+                "color".to_string(),
+                vec![1.0, 1.0, 1.0, 1.0],
+            ))
+            .with_attribute(Attribute::NumberArray(
+                "borderColor".to_string(),
+                vec![0.7, 0.7, 0.7, 1.0],
+            ))
             .with_attribute(Attribute::Number("borderWidth".to_string(), 1.0))
             .with_attribute(Attribute::Number("cornerRadius".to_string(), 4.0));
-        
+
         // Create the selected text
         let text = Element::new("text")
             .with_attribute(Attribute::String("content".to_string(), selected_label))
             .with_attribute(Attribute::Number("fontSize".to_string(), 16.0))
             .with_attribute(Attribute::Number("x".to_string(), 10.0))
-            .with_attribute(Attribute::Number("y".to_string(), 
-                self.height.unwrap_or(40.0) / 2.0))
+            .with_attribute(Attribute::Number(
+                "y".to_string(),
+                self.height.unwrap_or(40.0) / 2.0,
+            ))
             .with_attribute(Attribute::Boolean("centerVertical".to_string(), true));
-        
+
         // Create dropdown icon
         let dropdown_icon = Element::new("path")
-            .with_attribute(Attribute::String("path".to_string(), 
-                "M5,10 L10,15 L15,10".to_string()))
-            .with_attribute(Attribute::NumberArray("strokeColor".to_string(), 
-                vec![0.3, 0.3, 0.3, 1.0]))
+            .with_attribute(Attribute::String(
+                "path".to_string(),
+                "M5,10 L10,15 L15,10".to_string(),
+            ))
+            .with_attribute(Attribute::NumberArray(
+                "strokeColor".to_string(),
+                vec![0.3, 0.3, 0.3, 1.0],
+            ))
             .with_attribute(Attribute::Number("strokeWidth".to_string(), 2.0))
-            .with_attribute(Attribute::Number("x".to_string(), 
-                self.width.unwrap_or(200.0) - 25.0))
-            .with_attribute(Attribute::Number("y".to_string(), 
-                self.height.unwrap_or(40.0) / 2.0 - 2.5));
-        
+            .with_attribute(Attribute::Number(
+                "x".to_string(),
+                self.width.unwrap_or(200.0) - 25.0,
+            ))
+            .with_attribute(Attribute::Number(
+                "y".to_string(),
+                self.height.unwrap_or(40.0) / 2.0 - 2.5,
+            ));
+
         // Add the text and dropdown icon to the select
         select = select.with_child(text).with_child(dropdown_icon);
-        
+
         // Add event handler
         if let Some(event) = self.on_change {
             select = select.with_event(event);
         }
-        
+
         // Add style if provided
         if let Some(style) = self.style {
             select = select.with_attribute(Attribute::Style(style));
         }
-        
+
         select
     }
 }
@@ -1197,97 +1287,93 @@ impl GridContainer {
             style: None,
         }
     }
-    
+
     /// Define row sizes
     pub fn with_rows(mut self, rows: Vec<GridSize>) -> Self {
         self.row_defs = rows;
         self
     }
-    
+
     /// Define column sizes
     pub fn with_columns(mut self, columns: Vec<GridSize>) -> Self {
         self.col_defs = columns;
         self
     }
-    
+
     /// Add a row with fixed size
     pub fn add_row(mut self, height: f64) -> Self {
         self.row_defs.push(GridSize::Fixed(height));
         self
     }
-    
+
     /// Add a flexible row
     pub fn add_flex_row(mut self, flex: f64) -> Self {
         self.row_defs.push(GridSize::Flex(flex));
         self
     }
-    
+
     /// Add an auto-sized row
     pub fn add_auto_row(mut self) -> Self {
         self.row_defs.push(GridSize::Auto);
         self
     }
-    
+
     /// Add a column with fixed size
     pub fn add_column(mut self, width: f64) -> Self {
         self.col_defs.push(GridSize::Fixed(width));
         self
     }
-    
+
     /// Add a flexible column
     pub fn add_flex_column(mut self, flex: f64) -> Self {
         self.col_defs.push(GridSize::Flex(flex));
         self
     }
-    
+
     /// Add an auto-sized column
     pub fn add_auto_column(mut self) -> Self {
         self.col_defs.push(GridSize::Auto);
         self
     }
-    
+
     /// Set row gap
     pub fn with_row_gap(mut self, gap: f64) -> Self {
         self.row_gap = gap;
         self
     }
-    
+
     /// Set column gap
     pub fn with_col_gap(mut self, gap: f64) -> Self {
         self.col_gap = gap;
         self
     }
-    
+
     /// Set both row and column gaps
     pub fn with_gap(mut self, gap: f64) -> Self {
         self.row_gap = gap;
         self.col_gap = gap;
         self
     }
-    
+
     /// Add a child element at the specified position
     pub fn with_child_at(
-        mut self, 
-        child: impl Into<Element>, 
-        row: u32, 
-        column: u32, 
-        rowspan: u32, 
-        colspan: u32
+        mut self,
+        child: impl Into<Element>,
+        row: u32,
+        column: u32,
+        rowspan: u32,
+        colspan: u32,
     ) -> Self {
-        self.children.push((child.into(), row, column, rowspan, colspan));
+        self.children
+            .push((child.into(), row, column, rowspan, colspan));
         self
     }
-    
+
     /// Add a child that spans a single cell
-    pub fn with_child_at_pos(
-        self, 
-        child: impl Into<Element>, 
-        row: u32, 
-        column: u32
-    ) -> Self {
+    pub fn with_child_at_pos(self, child: impl Into<Element>, row: u32, column: u32) -> Self {
         self.with_child_at(child, row, column, 1, 1)
     }
-    
+
     /// Set style
     pub fn with_style(mut self, style: Style) -> Self {
         self.style = Some(style);
@@ -1298,51 +1384,64 @@ impl GridContainer {
 impl From<GridContainer> for Element {
     fn from(grid: GridContainer) -> Self {
         let mut element = Element::new("gridContainer");
-        
+
         // Add row definitions
-        let row_defs = grid.row_defs.iter().map(|size| {
-            match size {
+        let row_defs = grid
+            .row_defs
+            .iter()
+            .map(|size| match size {
                 GridSize::Fixed(value) => format!("{}px", value),
                 GridSize::Flex(value) => format!("{}fr", value),
                 GridSize::Auto => "auto".to_string(),
-            }
-        }).collect::<Vec<String>>().join(" ");
-        
-        element = element.with_attribute(Attribute::String("gridTemplateRows".to_string(), row_defs));
-        
+            })
+            .collect::<Vec<String>>()
+            .join(" ");
+
+        element =
+            element.with_attribute(Attribute::String("gridTemplateRows".to_string(), row_defs));
+
         // Add column definitions
-        let col_defs = grid.col_defs.iter().map(|size| {
-            match size {
+        let col_defs = grid
+            .col_defs
+            .iter()
+            .map(|size| match size {
                 GridSize::Fixed(value) => format!("{}px", value),
                 GridSize::Flex(value) => format!("{}fr", value),
                 GridSize::Auto => "auto".to_string(),
-            }
-        }).collect::<Vec<String>>().join(" ");
-        
-        element = element.with_attribute(Attribute::String("gridTemplateColumns".to_string(), col_defs));
-        
+            })
+            .collect::<Vec<String>>()
+            .join(" ");
+
+        element = element.with_attribute(Attribute::String(
+            "gridTemplateColumns".to_string(),
+            col_defs,
+        ));
+
         // Add gaps
         element = element.with_attribute(Attribute::Number("rowGap".to_string(), grid.row_gap));
         element = element.with_attribute(Attribute::Number("columnGap".to_string(), grid.col_gap));
-        
+
         // Add children with their positions
         for (child, row, column, rowspan, colspan) in grid.children {
             let mut positioned_child = child;
-            
+
             positioned_child = positioned_child
                 .with_attribute(Attribute::Number("gridRow".to_string(), row as f64))
                 .with_attribute(Attribute::Number("gridColumn".to_string(), column as f64))
                 .with_attribute(Attribute::Number("gridRowSpan".to_string(), rowspan as f64))
-                .with_attribute(Attribute::Number("gridColumnSpan".to_string(), colspan as f64));
-                
+                .with_attribute(Attribute::Number(
+                    "gridColumnSpan".to_string(),
+                    colspan as f64,
+                ));
+
             element = element.with_child(positioned_child);
         }
-        
+
         // Add style if present
         if let Some(style) = grid.style {
             element = element.with_attribute(Attribute::Style(style));
         }
-        
+
         element
     }
 }
@@ -1390,7 +1489,7 @@ impl ListView {
             style: None,
         }
     }
-    
+
     /// Create a new horizontal list view
     pub fn horizontal() -> Self {
         Self {
@@ -1404,24 +1503,24 @@ impl ListView {
             style: None,
         }
     }
-    
+
     /// Set whether the list is scrollable
     pub fn scrollable(mut self, value: bool) -> Self {
         self.scrollable = value;
         self
     }
-    
+
     /// Add an item to the list
     pub fn add_item(&mut self, item: impl Into<Element>) {
         self.items.push(item.into());
     }
-    
+
     /// Add an item to the list (fluent API)
     pub fn with_item(mut self, item: impl Into<Element>) -> Self {
         self.items.push(item.into());
         self
     }
-    
+
     /// Add multiple items to the list
     pub fn with_items<T: Into<Element>>(mut self, items: Vec<T>) -> Self {
         for item in items {
@@ -1429,31 +1528,31 @@ impl ListView {
         }
         self
     }
-    
+
     /// Set the height of the list container
     pub fn with_height(mut self, height: impl Into<Dimension>) -> Self {
         self.height = Some(height.into());
         self
     }
-    
+
     /// Set the width of the list container
     pub fn with_width(mut self, width: impl Into<Dimension>) -> Self {
         self.width = Some(width.into());
         self
     }
-    
+
     /// Set the gap between items
     pub fn with_item_gap(mut self, gap: f32) -> Self {
         self.item_gap = Some(gap);
         self
     }
-    
+
     /// Set the padding inside the list container
     pub fn with_padding(mut self, padding: impl Into<Spacing>) -> Self {
         self.padding = Some(padding.into());
         self
     }
-    
+
     /// Set the style for the list container
     pub fn with_style(mut self, style: StyleProperties) -> Self {
         self.style = Some(style);
@@ -1470,15 +1569,15 @@ impl From<ListView> for Element {
             };
 
             // Create flex container for the items
-            let mut flex_container = Container::new()
-                .with_layout_type(match list.direction {
-                    ListDirection::Vertical => LayoutType::Vertical,
-                    ListDirection::Horizontal => LayoutType::Horizontal,
-                });
+            let mut flex_container = Container::new().with_layout_type(match list.direction {
+                ListDirection::Vertical => LayoutType::Vertical,
+                ListDirection::Horizontal => LayoutType::Horizontal,
+            });
 
             // Add gap between items if specified
             if let Some(gap) = list.item_gap {
-                flex_container = flex_container.with_style(StyleProperties::new().with_attr("gap", Attribute::Number(gap)));
+                flex_container = flex_container
+                    .with_style(StyleProperties::new().with_attr("gap", Attribute::Number(gap)));
             }
 
             // Add the items to the flex container
@@ -1487,9 +1586,8 @@ impl From<ListView> for Element {
             }
 
             // Create the scrollable container
-            let mut scroll_container = ScrollableContainer::new()
-                .with_overflow(overflow);
-                
+            let mut scroll_container = ScrollableContainer::new().with_overflow(overflow);
+
             // Add the flex container as the child of the scroll container
             scroll_container = scroll_container.with_children(vec![flex_container.into()]);
 
@@ -1512,17 +1610,17 @@ impl From<ListView> for Element {
             scroll_container.into()
         } else {
             // For non-scrollable lists, create a regular container with flex layout
-            let mut container = Container::new()
-                .with_layout_type(match list.direction {
-                    ListDirection::Vertical => LayoutType::Vertical,
-                    ListDirection::Horizontal => LayoutType::Horizontal,
-                });
-            
+            let mut container = Container::new().with_layout_type(match list.direction {
+                ListDirection::Vertical => LayoutType::Vertical,
+                ListDirection::Horizontal => LayoutType::Horizontal,
+            });
+
             // Add gap between items if specified
             if let Some(gap) = list.item_gap {
-                container = container.with_style(StyleProperties::new().with_attr("gap", Attribute::Number(gap)));
+                container = container
+                    .with_style(StyleProperties::new().with_attr("gap", Attribute::Number(gap)));
             }
-            
+
             // Apply dimensions if specified
             if let Some(height) = list.height {
                 container = container.with_height(height);
@@ -1533,17 +1631,17 @@ impl From<ListView> for Element {
             if let Some(padding) = list.padding {
                 container = container.with_padding(padding);
             }
-            
+
             // Apply additional styles
             if let Some(style) = list.style {
                 container = container.with_style(style);
             }
-            
+
             // Add the items directly to the container
             for item in list.items {
                 container.add_child(item);
             }
-            
+
             container.into()
         }
     }
@@ -1753,7 +1851,7 @@ impl ScrollableContainer {
             Some(mut events) => {
                 events.push(event);
                 events
-            },
+            }
             None => vec![event],
         });
         self
@@ -1763,7 +1861,7 @@ impl ScrollableContainer {
 impl From<ScrollableContainer> for Element {
     fn from(container: ScrollableContainer) -> Self {
         let mut attributes = Vec::new();
-        
+
         if let Some(width) = container.width {
             attributes.push(("width".to_string(), Attribute::from(width)));
         }
@@ -1779,38 +1877,59 @@ impl From<ScrollableContainer> for Element {
         if let Some(border) = container.border {
             attributes.push(("border".to_string(), Attribute::from(border)));
         }
-        
+
         // Overflow settings
-        attributes.push(("overflow".to_string(), Attribute::String(String::from(container.overflow))));
-        
+        attributes.push((
+            "overflow".to_string(),
+            Attribute::String(String::from(container.overflow)),
+        ));
+
         if let Some(content_width) = container.content_width {
             attributes.push(("content-width".to_string(), Attribute::from(content_width)));
         }
         if let Some(content_height) = container.content_height {
-            attributes.push(("content-height".to_string(), Attribute::from(content_height)));
+            attributes.push((
+                "content-height".to_string(),
+                Attribute::from(content_height),
+            ));
         }
-        
+
         // Scroll position
         if container.scroll_x != 0.0 || container.scroll_y != 0.0 {
-            attributes.push(("scroll-x".to_string(), Attribute::Number(container.scroll_x)));
-            attributes.push(("scroll-y".to_string(), Attribute::Number(container.scroll_y)));
+            attributes.push((
+                "scroll-x".to_string(),
+                Attribute::Number(container.scroll_x),
+            ));
+            attributes.push((
+                "scroll-y".to_string(),
+                Attribute::Number(container.scroll_y),
+            ));
         }
-        
+
         // Scrollbar settings
-        attributes.push(("show-scrollbar".to_string(), Attribute::Boolean(container.show_scrollbar)));
-        attributes.push(("scrollbar-width".to_string(), Attribute::Number(container.scrollbar_width)));
-        
+        attributes.push((
+            "show-scrollbar".to_string(),
+            Attribute::Boolean(container.show_scrollbar),
+        ));
+        attributes.push((
+            "scrollbar-width".to_string(),
+            Attribute::Number(container.scrollbar_width),
+        ));
+
         if let Some(scrollbar_color) = container.scrollbar_color {
-            attributes.push(("scrollbar-color".to_string(), Attribute::from(scrollbar_color)));
+            attributes.push((
+                "scrollbar-color".to_string(),
+                Attribute::from(scrollbar_color),
+            ));
         }
-        
+
         // Apply additional style properties
         if let Some(style) = container.style {
             for (key, value) in style.0 {
                 attributes.push((key, value));
             }
         }
-        
+
         Element::Container {
             tag: "scroll-container".to_string(),
             attributes,
@@ -1911,22 +2030,26 @@ impl Modal {
     }
 
     /// Set the on close event handler
-    pub fn with_on_close(mut self, event_id: impl Into<String>, params: Option<Vec<(String, String)>>) -> Self {
+    pub fn with_on_close(
+        mut self,
+        event_id: impl Into<String>,
+        params: Option<Vec<(String, String)>>,
+    ) -> Self {
         let event_id = event_id.into();
         let mut event_params = HashMap::new();
-        
+
         if let Some(params) = params {
             for (key, value) in params {
                 event_params.insert(key, value);
             }
         }
-        
+
         self.on_close = Some(Event {
             name: "close".to_string(),
             event_id,
             params: event_params,
         });
-        
+
         self
     }
 
@@ -1942,9 +2065,7 @@ impl From<Modal> for Element {
         // Only render if modal is open
         if !modal.is_open {
             return Element::Container {
-                attributes: vec![
-                    Attribute::Boolean("hidden".to_string(), true),
-                ],
+                attributes: vec![Attribute::Boolean("hidden".to_string(), true)],
                 children: vec![],
                 events: vec![],
             };
@@ -1952,12 +2073,12 @@ impl From<Modal> for Element {
 
         // Create attributes array
         let mut attributes = vec![];
-        
+
         // Add dimensions if provided
         if let Some(width) = modal.width {
             attributes.push(Attribute::String("width".to_string(), width.to_string()));
         }
-        
+
         if let Some(height) = modal.height {
             attributes.push(Attribute::String("height".to_string(), height.to_string()));
         }
@@ -1966,9 +2087,12 @@ impl From<Modal> for Element {
         if let Some(bg_color) = modal.bg_color {
             attributes.push(Attribute::from(bg_color));
         }
-        
+
         // Add close-on-outside-click attribute
-        attributes.push(Attribute::Boolean("close-on-outside-click".to_string(), modal.close_on_outside_click));
+        attributes.push(Attribute::Boolean(
+            "close-on-outside-click".to_string(),
+            modal.close_on_outside_click,
+        ));
 
         // Add style properties if provided
         if let Some(style) = modal.style {

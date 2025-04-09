@@ -2,44 +2,43 @@
 //!
 //! This module provides a declarative way to define UIs that compiles to a scene graph.
 
-mod parser;
-mod dsl;
 mod components;
+mod dsl;
 mod layout;
-mod styling;
 mod listview_example;
+mod parser;
+mod styling;
 
 #[cfg(not(feature = "core"))]
 mod mock;
 
 #[cfg(test)]
+mod components_test;
+#[cfg(test)]
 mod dsl_test;
 #[cfg(test)]
-mod parser_test;
-#[cfg(test)]
 mod layout_test;
-#[cfg(test)]
-mod styling_test;
-#[cfg(test)]
-mod components_test;
 #[cfg(test)]
 mod listview_test;
 #[cfg(test)]
 mod listview_test_extended;
+#[cfg(test)]
+mod parser_test;
+#[cfg(test)]
+mod styling_test;
 
-pub use parser::Parser;
-pub use dsl::{Element, Attribute, Event};
 pub use components::{
-    Accordion, AccordionItem, Avatar, Border, BorderRadius, Border as BorderProperties,
-    Button, Card, Checkbox, Color, Container, Dropdown, Element, FlexItem, 
-    Grid, GridArea, GridItem, GridTrack, Icon, Image, Input, Label, LayoutType, Link,
-    Panel, Radio, Select, SelectOption, Shadow, Slider, Spacing, StyleProperties, Switch, Text, TextStyle,
-    Attribute, Dimension, 
-    OverflowType, ScrollableContainer, ListView, ListDirection, GridContainer, GridSize
+    Accordion, AccordionItem, Attribute, Avatar, Border, Border as BorderProperties, BorderRadius,
+    Button, Card, Checkbox, Color, Container, Dimension, Dropdown, Element, FlexItem, Grid,
+    GridArea, GridContainer, GridItem, GridSize, GridTrack, Icon, Image, Input, Label, LayoutType,
+    Link, ListDirection, ListView, OverflowType, Panel, Radio, ScrollableContainer, Select,
+    SelectOption, Shadow, Slider, Spacing, StyleProperties, Switch, Text, TextStyle,
 };
-pub use layout::{Layout, FlexDirection, JustifyContent, AlignItems};
-pub use styling::{Style, StyleSheet};
+pub use dsl::{Attribute, Element, Event};
+pub use layout::{AlignItems, FlexDirection, JustifyContent, Layout};
 pub use listview_example::{
-    create_basic_list_view, create_horizontal_list_view, create_styled_list_view,
-    create_nested_list_view, list_view_demo_app
+    create_basic_list_view, create_horizontal_list_view, create_nested_list_view,
+    create_styled_list_view, list_view_demo_app,
 };
+pub use parser::Parser;
+pub use styling::{Style, StyleSheet};

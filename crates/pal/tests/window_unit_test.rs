@@ -1,38 +1,44 @@
 #![cfg(test)]
 
 // このテストはプラットフォーム固有の実装に依存せず、window モジュールの基本的な型のみをテスト
-use gftd_pal::window::{WindowEvent, WindowBuilder};
+use gftd_pal::window::{WindowBuilder, WindowEvent};
 
 /// 重要度: 5 - WindowEventの基本機能
 #[test]
 fn test_window_event_basics() {
     // 各種WindowEventの生成と比較
     let close_event = WindowEvent::CloseRequested;
-    let resize_event = WindowEvent::Resized { width: 800, height: 600 };
+    let resize_event = WindowEvent::Resized {
+        width: 800,
+        height: 600,
+    };
     let move_event = WindowEvent::Moved { x: 100, y: 200 };
-    
+
     // 同じイベントの比較
     assert_eq!(close_event, WindowEvent::CloseRequested);
     assert_eq!(
         resize_event,
-        WindowEvent::Resized { width: 800, height: 600 }
+        WindowEvent::Resized {
+            width: 800,
+            height: 600
+        }
     );
-    
+
     // 異なるイベントの比較
     assert_ne!(close_event, resize_event);
     assert_ne!(resize_event, move_event);
-    
+
     // WindowEventの文字列表現
     assert_eq!(close_event.to_string(), "WindowEvent::CloseRequested");
     assert_eq!(
-        resize_event.to_string(), 
+        resize_event.to_string(),
         "WindowEvent::Resized { width: 800, height: 600 }"
     );
     assert_eq!(
-        move_event.to_string(), 
+        move_event.to_string(),
         "WindowEvent::Moved { x: 100, y: 200 }"
     );
-    
+
     // WindowEventのクローン
     let resize_clone = resize_event.clone();
     assert_eq!(resize_event, resize_clone);
@@ -43,7 +49,7 @@ fn test_window_event_basics() {
 fn test_window_builder_basics() {
     // デフォルト設定のWindowBuilder
     let builder = WindowBuilder::new("Test Window");
-    
+
     // デフォルト値の確認
     assert_eq!(builder.get_title(), "Test Window");
     assert_eq!(builder.get_width(), 800);
@@ -69,7 +75,7 @@ fn test_window_builder_methods() {
         .with_decorated(false)
         .with_transparent(true)
         .with_position(50, 100);
-    
+
     // 設定が正しく適用されていることを確認
     assert_eq!(builder.get_title(), "Test Window");
     assert_eq!(builder.get_width(), 1024);
@@ -81,4 +87,4 @@ fn test_window_builder_methods() {
     assert_eq!(builder.is_transparent(), true);
     assert_eq!(builder.get_position_x(), Some(50));
     assert_eq!(builder.get_position_y(), Some(100));
-} 
+}

@@ -2,20 +2,20 @@
 //!
 //! This module provides a web platform implementation for the platform abstraction layer.
 
-use anyhow::{Result, anyhow};
+use anyhow::{anyhow, Result};
 use wasm_bindgen::prelude::*;
 use web_sys::{window, HtmlCanvasElement};
 
 use crate::event::{Event, EventLoop, EventLoopBuilder, InputEvent};
+use crate::input::{KeyCode, KeyboardInput, Modifiers, MouseButton, TouchInput, TouchPhase};
 use crate::window::{Window, WindowBuilder, WindowEvent};
-use crate::input::{KeyboardInput, KeyCode, Modifiers, MouseButton, TouchInput, TouchPhase};
 
 /// Initialize the web platform
 pub fn init() -> Result<()> {
     // Web-specific initialization
     console_log::init_with_level(log::Level::Debug)
         .map_err(|e| anyhow!("Failed to initialize logger: {}", e))?;
-    
+
     Ok(())
 }
 
@@ -23,14 +23,13 @@ pub fn init() -> Result<()> {
 pub fn create_window(title: &str, width: u32, height: u32) -> Result<(Window, EventLoop)> {
     // Create event loop
     let event_loop = build_event_loop(EventLoopBuilder::new())?;
-    
+
     // Create window builder
-    let window_builder = WindowBuilder::new(title)
-        .with_dimensions(width, height);
-    
+    let window_builder = WindowBuilder::new(title).with_dimensions(width, height);
+
     // Build window
     let window = build_window(window_builder)?;
-    
+
     Ok((window, event_loop))
 }
 
@@ -48,7 +47,7 @@ pub fn build_window(builder: WindowBuilder) -> Result<Window> {
 pub fn build_event_loop(_builder: EventLoopBuilder) -> Result<EventLoop> {
     // Get window object
     let window = window().ok_or_else(|| anyhow!("No window object found"))?;
-    
+
     // Create a minimal EventLoop for testing
     Ok(EventLoop {
         inner: crate::event::EventLoopInner {
@@ -95,7 +94,7 @@ fn map_key_to_key_code(key: &str) -> KeyCode {
         "x" | "X" => KeyCode::X,
         "y" | "Y" => KeyCode::Y,
         "z" | "Z" => KeyCode::Z,
-        
+
         "0" => KeyCode::Key0,
         "1" => KeyCode::Key1,
         "2" => KeyCode::Key2,
@@ -106,7 +105,7 @@ fn map_key_to_key_code(key: &str) -> KeyCode {
         "7" => KeyCode::Key7,
         "8" => KeyCode::Key8,
         "9" => KeyCode::Key9,
-        
+
         "F1" => KeyCode::F1,
         "F2" => KeyCode::F2,
         "F3" => KeyCode::F3,
@@ -119,7 +118,7 @@ fn map_key_to_key_code(key: &str) -> KeyCode {
         "F10" => KeyCode::F10,
         "F11" => KeyCode::F11,
         "F12" => KeyCode::F12,
-        
+
         "Escape" => KeyCode::Escape,
         "Tab" => KeyCode::Tab,
         "CapsLock" => KeyCode::CapsLock,
@@ -140,12 +139,12 @@ fn map_key_to_key_code(key: &str) -> KeyCode {
         "ArrowRight" => KeyCode::Right,
         "ArrowUp" => KeyCode::Up,
         "ArrowDown" => KeyCode::Down,
-        
+
         "+" | "Equal" => KeyCode::Plus,
         "-" | "Minus" => KeyCode::Minus,
         "." | "Period" => KeyCode::Period,
         "," | "Comma" => KeyCode::Comma,
-        
+
         _ => KeyCode::Unknown(0),
     }
 }

@@ -68,118 +68,130 @@ impl Layout {
             overflow: false,
         }
     }
-    
+
     /// Set the flex direction
     pub fn direction(mut self, direction: FlexDirection) -> Self {
         self.direction = Some(direction);
         self
     }
-    
+
     /// Set the justification
     pub fn justify_content(mut self, justify: JustifyContent) -> Self {
         self.justify_content = Some(justify);
         self
     }
-    
+
     /// Set the alignment
     pub fn align_items(mut self, align: AlignItems) -> Self {
         self.align_items = Some(align);
         self
     }
-    
+
     /// Set padding for all sides with dimension
     pub fn padding_dim(mut self, padding: Dimension) -> Self {
         self.padding = [Some(padding), Some(padding), Some(padding), Some(padding)];
         self
     }
-    
+
     /// Set padding for all sides in pixels
     pub fn padding(mut self, padding: f32) -> Self {
         let dim = Dimension::Pixels(padding);
         self.padding = [Some(dim), Some(dim), Some(dim), Some(dim)];
         self
     }
-    
+
     /// Set padding for specific sides (top, right, bottom, left) with dimensions
-    pub fn padding_trbl_dim(mut self, top: Dimension, right: Dimension, bottom: Dimension, left: Dimension) -> Self {
+    pub fn padding_trbl_dim(
+        mut self,
+        top: Dimension,
+        right: Dimension,
+        bottom: Dimension,
+        left: Dimension,
+    ) -> Self {
         self.padding = [Some(top), Some(right), Some(bottom), Some(left)];
         self
     }
-    
+
     /// Set padding for specific sides (top, right, bottom, left) in pixels
     pub fn padding_trbl(mut self, top: f32, right: f32, bottom: f32, left: f32) -> Self {
         self.padding = [
-            Some(Dimension::Pixels(top)), 
+            Some(Dimension::Pixels(top)),
             Some(Dimension::Pixels(right)),
             Some(Dimension::Pixels(bottom)),
-            Some(Dimension::Pixels(left))
+            Some(Dimension::Pixels(left)),
         ];
         self
     }
-    
+
     /// Set margin for all sides with dimension
     pub fn margin_dim(mut self, margin: Dimension) -> Self {
         self.margin = [Some(margin), Some(margin), Some(margin), Some(margin)];
         self
     }
-    
+
     /// Set margin for all sides in pixels
     pub fn margin(mut self, margin: f32) -> Self {
         let dim = Dimension::Pixels(margin);
         self.margin = [Some(dim), Some(dim), Some(dim), Some(dim)];
         self
     }
-    
+
     /// Set margin for specific sides (top, right, bottom, left) with dimensions
-    pub fn margin_trbl_dim(mut self, top: Dimension, right: Dimension, bottom: Dimension, left: Dimension) -> Self {
+    pub fn margin_trbl_dim(
+        mut self,
+        top: Dimension,
+        right: Dimension,
+        bottom: Dimension,
+        left: Dimension,
+    ) -> Self {
         self.margin = [Some(top), Some(right), Some(bottom), Some(left)];
         self
     }
-    
+
     /// Set margin for specific sides (top, right, bottom, left) in pixels
     pub fn margin_trbl(mut self, top: f32, right: f32, bottom: f32, left: f32) -> Self {
         self.margin = [
-            Some(Dimension::Pixels(top)), 
+            Some(Dimension::Pixels(top)),
             Some(Dimension::Pixels(right)),
             Some(Dimension::Pixels(bottom)),
-            Some(Dimension::Pixels(left))
+            Some(Dimension::Pixels(left)),
         ];
         self
     }
-    
+
     /// Set the gap between items with dimension
     pub fn gap_dim(mut self, gap: Dimension) -> Self {
         self.gap = Some(gap);
         self
     }
-    
+
     /// Set the gap between items in pixels
     pub fn gap(mut self, gap: f32) -> Self {
         self.gap = Some(Dimension::Pixels(gap));
         self
     }
-    
+
     /// Set the gap between items as percentage
     pub fn gap_percent(mut self, percent: f32) -> Self {
         self.gap = Some(Dimension::Percent(percent));
         self
     }
-    
+
     /// Set the grow factor
     pub fn grow(mut self, grow: f32) -> Self {
         self.grow = Some(grow);
         self
     }
-    
+
     /// Set the shrink factor
     pub fn shrink(mut self, shrink: f32) -> Self {
         self.shrink = Some(shrink);
         self
     }
-    
+
     /// Set overflow
     pub fn overflow(mut self, overflow: bool) -> Self {
         self.overflow = overflow;
         self
     }
-} 
+}

@@ -4,14 +4,14 @@
 
 use std::time::{Duration, Instant};
 
-use gftd_pal::{Event, EventLoop, InputState, WindowEvent, Window};
-use gftd_pal::event::{InputEvent, ApplicationEvent};
 use anyhow::Result;
+use gftd_pal::event::{ApplicationEvent, InputEvent};
+use gftd_pal::{Event, EventLoop, InputState, Window, WindowEvent};
 
 use crate::elm::{ElmApp, Update, View};
-use crate::model::Model;
 use crate::message::Message;
-use crate::renderer::{Renderer, RenderContext};
+use crate::model::Model;
+use crate::renderer::{RenderContext, Renderer};
 
 /// Application builder
 pub struct AppBuilder<M, U, V, R>
@@ -73,12 +73,12 @@ where
     /// Create a new application
     pub fn new(window: Window, event_loop: EventLoop) -> anyhow::Result<Self> {
         let timer = Timer::new();
-        
+
         // Create a new input state
         let input = InputState::default();
-        
+
         let render_context = RenderContext::new(window.width(), window.height());
-        
+
         Ok(Self {
             window,
             event_loop,
@@ -90,26 +90,26 @@ where
             elm: None,
         })
     }
-    
+
     /// Initialize the application
     pub fn init(&mut self) -> Result<()> {
         // Initialize the renderer
         self.renderer.init()?;
-        
+
         // Mark as running
         self.running = true;
-        
+
         Ok(())
     }
-    
+
     /// Run the application main loop
     pub fn run(&mut self) -> anyhow::Result<()> {
         // Initialize the application
         self.init()?;
-        
+
         // Main loop
         let mut last_frame = std::time::Instant::now();
-        
+
         self.event_loop.run(move |event| {
             // Handle the event
             match event {
@@ -132,7 +132,7 @@ where
                         InputEvent::KeyboardInput(input) => {
                             // Update input state
                             self.input.update_key(input.key_code, input.pressed);
-                            
+
                             // Example message creation (to be implemented properly)
                             // self.elm.dispatch(Msg::KeyPressed(input.key_code));
                             false
@@ -151,69 +151,65 @@ where
                     let elapsed = now.duration_since(last_frame);
                     let delta_seconds = elapsed.as_secs_f32();
                     last_frame = now;
-                    
+
                     // Update game state
-                    self.update(
-                        delta_seconds, 
-                        elapsed.as_secs_f32(), 
-                        &self.input
-                    );
-                    
+                    self.update(delta_seconds, elapsed.as_secs_f32(), &self.input);
+
                     // Render
-                    self.render(
-                        delta_seconds,
-                        elapsed.as_secs_f32(),
-                        &self.input
-                    );
-                    
+                    self.render(delta_seconds, elapsed.as_secs_f32(), &self.input);
+
                     false
                 }
                 _ => false,
             }
         })?;
-        
+
         Ok(())
     }
-    
+
     /// Update the application state
-    fn update(&mut self, delta_seconds: f32, elapsed_seconds: f32, input: &InputState) -> Result<()> {
+    fn update(
+        &mut self,
+        delta_seconds: f32,
+        elapsed_seconds: f32,
+        input: &InputState,
+    ) -> Result<()> {
         // Update the timer
         self.timer.update();
-        
+
         // Update the render context
-        self.render_context.update(
-            elapsed_seconds,
-            delta_seconds,
-        );
-        
+        self.render_context.update(elapsed_seconds, delta_seconds);
+
         // Update the renderer if it exists
         if let Some(renderer) = &mut self.renderer {
-            renderer.update(
-                elapsed_seconds,
-                delta_seconds,
-            )?;
+            renderer.update(elapsed_seconds, delta_seconds)?;
         }
-        
+
         // Update the ELM application if it exists
         if let Some(elm) = &mut self.elm {
             elm.update(input)?;
         }
-        
+
         Ok(())
     }
-    
+
     /// Render a frame
-    fn render(&mut self, _delta_seconds: f32, _elapsed_seconds: f32, _input: &InputState) -> Result<()> {
+    fn render(
+        &mut self,
+        _delta_seconds: f32,
+        _elapsed_seconds: f32,
+        _input: &InputState,
+    ) -> Result<()> {
         // Render the current scene via the ELM app if it exists
         if let Some(elm) = &mut self.elm {
             if let Some(renderer) = &mut self.renderer {
                 elm.render(renderer)?;
             }
         }
-        
+
         Ok(())
     }
-    
+
     /// Clean up application resources
     fn cleanup(&mut self) -> Result<()> {
         // Clean up renderer resources
@@ -240,58 +236,58 @@ where
             renderer: None,
         }
     }
-    
+
     /// Set the window dimensions
     pub fn with_dimensions(mut self, width: u32, height: u32) -> Self {
         self.width = width;
         self.height = height;
         self
     }
-    
+
     /// Set the initial model
     pub fn with_model(mut self, model: M) -> Self {
         self.model = Some(model);
         self
     }
-    
+
     /// Set the update function
     pub fn with_updater(mut self, updater: U) -> Self {
         self.updater = Some(updater);
         self
     }
-    
+
     /// Set the view function
     pub fn with_viewer(mut self, viewer: V) -> Self {
         self.viewer = Some(viewer);
         self
     }
-    
+
     /// Set the renderer
     pub fn with_renderer(mut self, renderer: R) -> Self {
         self.renderer = Some(renderer);
         self
     }
-    
+
     /// Build the application
     pub fn build(self) -> anyhow::Result<App<M, U, V, R>> {
         // Create window and event loop
         let (window, event_loop) = gftd_pal::create_window(&self.title, self.width, self.height)?;
-        
+
         // Create the app
         let mut app = App::new(window, event_loop)?;
-        
+
         // Create the ELM application
         let elm = ElmApp::new(
-            self.model, 
-            self.updater, 
+            self.model,
+            self.updater,
             self.viewer,
-            app.window.width(), 
-            app.window.height()
+            app.window.width(),
+            app.window.height(),
         )?;
-        
+
         app.elm = Some(elm);
         app.renderer = self.renderer;
-        
+
         Ok(app)
     }
 }
@@ -313,19 +309,19 @@ impl Timer {
             delta: std::time::Duration::from_secs(0),
         }
     }
-    
+
     /// Update the timer
     pub fn update(&mut self) {
         let now = std::time::Instant::now();
         self.delta = now.duration_since(self.last_update);
         self.last_update = now;
     }
-    
+
     /// Get elapsed time in seconds since timer creation
     pub fn elapsed_seconds(&self) -> f32 {
         self.start_time.elapsed().as_secs_f32()
     }
-    
+
     /// Get delta time in seconds since last update
     pub fn delta_seconds(&self) -> f32 {
         self.delta.as_secs_f32()

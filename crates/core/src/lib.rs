@@ -10,7 +10,7 @@ pub mod model;
 pub mod renderer;
 pub mod scene;
 
-// Module with element definitions 
+// Module with element definitions
 // These will be used by the gftd-ui crate
 pub mod element;
 

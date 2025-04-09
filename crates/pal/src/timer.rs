@@ -21,7 +21,7 @@ impl Timer {
             duration: None,
         }
     }
-    
+
     /// Create a new timer with a specific duration
     pub fn with_duration(duration: Duration) -> Self {
         Self {
@@ -29,17 +29,17 @@ impl Timer {
             duration: Some(duration),
         }
     }
-    
+
     /// Reset the timer
     pub fn reset(&mut self) {
         self.start_time = Instant::now();
     }
-    
+
     /// Get the elapsed time
     pub fn elapsed(&self) -> Duration {
         self.start_time.elapsed()
     }
-    
+
     /// Check if the timer has elapsed (completed its duration)
     pub fn is_elapsed(&self) -> bool {
         if let Some(duration) = self.duration {
@@ -48,7 +48,7 @@ impl Timer {
             false
         }
     }
-    
+
     /// Get the progress of the timer (0.0 to 1.0)
     pub fn progress(&self) -> f32 {
         if let Some(duration) = self.duration {
@@ -62,12 +62,12 @@ impl Timer {
             0.0
         }
     }
-    
+
     /// Set a new duration for the timer
     pub fn set_duration(&mut self, duration: Duration) {
         self.duration = Some(duration);
     }
-    
+
     /// Get the remaining time
     pub fn remaining(&self) -> Option<Duration> {
         if let Some(duration) = self.duration {

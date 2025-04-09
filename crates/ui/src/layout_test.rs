@@ -11,7 +11,7 @@ mod tests {
         /// 重要度: 5 - レイアウトの基本機能
         fn test_layout_creation_with_defaults() {
             let layout = Layout::new();
-            
+
             // Verify default properties
             assert_eq!(layout.direction, FlexDirection::Row);
             assert_eq!(layout.justify_content, JustifyContent::FlexStart);
@@ -28,10 +28,10 @@ mod tests {
         fn test_direction_setting() {
             let layout = Layout::new().direction(FlexDirection::Column);
             assert_eq!(layout.direction, FlexDirection::Column);
-            
+
             let layout = Layout::new().direction(FlexDirection::RowReverse);
             assert_eq!(layout.direction, FlexDirection::RowReverse);
-            
+
             let layout = Layout::new().direction(FlexDirection::ColumnReverse);
             assert_eq!(layout.direction, FlexDirection::ColumnReverse);
         }
@@ -42,14 +42,14 @@ mod tests {
             let layout = Layout::new()
                 .justify_content(JustifyContent::Center)
                 .align_items(AlignItems::Center);
-            
+
             assert_eq!(layout.justify_content, JustifyContent::Center);
             assert_eq!(layout.align_items, AlignItems::Center);
-            
+
             let layout = Layout::new()
                 .justify_content(JustifyContent::SpaceBetween)
                 .align_items(AlignItems::Stretch);
-            
+
             assert_eq!(layout.justify_content, JustifyContent::SpaceBetween);
             assert_eq!(layout.align_items, AlignItems::Stretch);
         }
@@ -58,18 +58,16 @@ mod tests {
         /// 重要度: 4 - マージンとパディング
         fn test_margins_and_padding() {
             // Test uniform values
-            let layout = Layout::new()
-                .margin(10.0)
-                .padding(5.0);
-            
+            let layout = Layout::new().margin(10.0).padding(5.0);
+
             assert_eq!(layout.margin, [10.0, 10.0, 10.0, 10.0]);
             assert_eq!(layout.padding, [5.0, 5.0, 5.0, 5.0]);
-            
+
             // Test individual sides
             let layout = Layout::new()
                 .margin_trbl(10.0, 20.0, 30.0, 40.0)
                 .padding_trbl(5.0, 15.0, 25.0, 35.0);
-            
+
             assert_eq!(layout.margin, [10.0, 20.0, 30.0, 40.0]);
             assert_eq!(layout.padding, [5.0, 15.0, 25.0, 35.0]);
         }
@@ -77,10 +75,8 @@ mod tests {
         #[test]
         /// 重要度: 3 - フレックス成長と縮小
         fn test_grow_and_shrink() {
-            let layout = Layout::new()
-                .grow(1.0)
-                .shrink(0.5);
-            
+            let layout = Layout::new().grow(1.0).shrink(0.5);
+
             assert_eq!(layout.grow, 1.0);
             assert_eq!(layout.shrink, 0.5);
         }
@@ -103,7 +99,7 @@ mod tests {
                 .padding(5.0)
                 .gap(8.0)
                 .grow(1.0);
-            
+
             assert_eq!(layout.direction, FlexDirection::Column);
             assert_eq!(layout.justify_content, JustifyContent::Center);
             assert_eq!(layout.align_items, AlignItems::Center);
@@ -113,4 +109,4 @@ mod tests {
             assert_eq!(layout.grow, 1.0);
         }
     }
-} 
+}

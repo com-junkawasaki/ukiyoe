@@ -6,17 +6,17 @@ use anyhow::Result;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::window::{Window, WindowBuilder, WindowEvent, WindowInner};
 use crate::event::{Event, EventLoop, EventLoopBuilder};
+use crate::window::{Window, WindowBuilder, WindowEvent, WindowInner};
 
 // Foreign function interface to Android native code (via JNI)
 #[cfg(target_os = "android")]
 mod ffi {
-    use std::os::raw::{c_void, c_int, c_float};
-    use jni::JNIEnv;
     use jni::objects::{JClass, JObject};
-    use jni::sys::{jint, jfloat};
-    
+    use jni::sys::{jfloat, jint};
+    use jni::JNIEnv;
+    use std::os::raw::{c_float, c_int, c_void};
+
     // JNI method declarations that would be implemented in Java/Kotlin
     #[no_mangle]
     pub extern "C" fn Java_com_gftd_render_NativeRenderer_init(
@@ -26,7 +26,7 @@ mod ffi {
         // Initialize the Android platform
         1 // Success
     }
-    
+
     #[no_mangle]
     pub extern "C" fn Java_com_gftd_render_NativeRenderer_createSurface(
         env: JNIEnv,
@@ -38,7 +38,7 @@ mod ffi {
         // Store the surface for rendering
         1 // Success
     }
-    
+
     #[no_mangle]
     pub extern "C" fn Java_com_gftd_render_NativeRenderer_handleTouchEvent(
         env: JNIEnv,
@@ -52,22 +52,22 @@ mod ffi {
         // Convert to our event system
         match action {
             0 => { // ACTION_DOWN
-                // Call our touch event handler with "started" phase
-            },
+                 // Call our touch event handler with "started" phase
+            }
             1 => { // ACTION_UP
-                // Call with "ended" phase
-            },
+                 // Call with "ended" phase
+            }
             2 => { // ACTION_MOVE
-                // Call with "moved" phase
-            },
+                 // Call with "moved" phase
+            }
             _ => {
                 // Other touch events
             }
         }
-        
+
         1 // Success
     }
-    
+
     #[no_mangle]
     pub extern "C" fn Java_com_gftd_render_NativeRenderer_handleOrientationChange(
         env: JNIEnv,
@@ -77,7 +77,7 @@ mod ffi {
         // Handle orientation change
         1 // Success
     }
-    
+
     #[no_mangle]
     pub extern "C" fn Java_com_gftd_render_NativeRenderer_handleLifecycleEvent(
         env: JNIEnv,
@@ -95,14 +95,14 @@ mod ffi {
 pub fn init() -> Result<()> {
     // Android initialization happens through JNI callbacks
     // Some initial setup might be needed here
-    
+
     Ok(())
 }
 
 /// Build a window from the WindowBuilder
 pub fn build_window(builder: WindowBuilder) -> Result<Window> {
     let (width, height) = builder.dimensions.unwrap_or((480, 800)); // Default Android dimensions
-    
+
     // Create window inner
     // On Android, we don't create an actual window - we use the surface provided by the system
     let inner = Rc::new(RefCell::new(WindowInner {
@@ -111,16 +111,16 @@ pub fn build_window(builder: WindowBuilder) -> Result<Window> {
         width,
         height,
         visible: true,
-        resizable: false, // Android apps adapt to the screen size
-        fullscreen: true, // Android apps are typically fullscreen
+        resizable: false,  // Android apps adapt to the screen size
+        fullscreen: true,  // Android apps are typically fullscreen
         scale_factor: 1.0, // Will be updated with actual device scale factor
     }));
-    
+
     // Create window
     let window = Window {
         inner: inner.clone(),
     };
-    
+
     Ok(window)
 }
 
@@ -131,7 +131,7 @@ pub fn build_event_loop(builder: EventLoopBuilder) -> Result<EventLoop> {
         events: Vec::new(),
         running: true,
     };
-    
+
     Ok(event_loop)
 }
 
@@ -140,26 +140,21 @@ pub fn run_event_loop(mut event_loop: EventLoop) -> Result<()> {
     // Android apps use a different event loop model
     // The main loop is managed by the Android system, and we respond to callbacks
     // This function typically won't be called directly in the same way as desktop platforms
-    
+
     // Instead, we might set up event handlers here that will be triggered by JNI callbacks
-    
+
     Ok(())
 }
 
 /// Process a touch event from the Android system
-pub fn process_android_touch_event(
-    action: i32,
-    x: f32,
-    y: f32,
-    pointer_id: i32,
-) -> Event {
+pub fn process_android_touch_event(action: i32, x: f32, y: f32, pointer_id: i32) -> Event {
     let phase = match action {
-        0 => crate::input::TouchPhase::Started, // ACTION_DOWN
-        1 => crate::input::TouchPhase::Ended,   // ACTION_UP
-        2 => crate::input::TouchPhase::Moved,   // ACTION_MOVE
+        0 => crate::input::TouchPhase::Started,   // ACTION_DOWN
+        1 => crate::input::TouchPhase::Ended,     // ACTION_UP
+        2 => crate::input::TouchPhase::Moved,     // ACTION_MOVE
         _ => crate::input::TouchPhase::Cancelled, // Other actions
     };
-    
+
     // Create and return touch event
     crate::mobile::process_touch_event(phase, x, y, pointer_id as u64)
 }
@@ -181,6 +176,6 @@ pub fn handle_android_lifecycle_event(event_type: i32) -> Event {
         6 => "destroy", // ON_DESTROY
         _ => "unknown",
     };
-    
+
     crate::mobile::handle_lifecycle_event(state)
-} 
+}

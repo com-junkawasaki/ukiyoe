@@ -12,11 +12,11 @@ mod tests {
         fn test_button_creation_with_defaults() {
             let button = Button::new("Test Button");
             let element = button.build();
-            
+
             match element {
                 Element::Container { children, .. } => {
                     assert_eq!(children.len(), 2); // rect and text
-                    
+
                     // Verify text content
                     if let Element::Text { attributes, text } = &children[1] {
                         assert_eq!(text, "Test Button");
@@ -37,9 +37,9 @@ mod tests {
                 .with_bg_color([1.0, 0.0, 0.0, 1.0])
                 .with_text_color([0.0, 0.0, 0.0, 1.0])
                 .with_corner_radius(8.0);
-            
+
             let element = button.build();
-            
+
             match element {
                 Element::Container { attributes, .. } => {
                     // Verify dimensions
@@ -51,7 +51,7 @@ mod tests {
                         attr,
                         Attribute::Number(key, value) if key == "height" && *value == 60.0
                     )));
-                    
+
                     // Verify colors
                     assert!(attributes.iter().any(|attr| matches!(
                         attr,
@@ -65,13 +65,13 @@ mod tests {
         #[test]
         /// 重要度: 5 - イベントハンドリングは重要な機能
         fn test_button_with_click_event() {
-            let button = Button::new("Test")
-                .with_on_click("test_click", Some(vec![
-                    ("param1".to_string(), "value1".to_string())
-                ]));
-            
+            let button = Button::new("Test").with_on_click(
+                "test_click",
+                Some(vec![("param1".to_string(), "value1".to_string())]),
+            );
+
             let element = button.build();
-            
+
             match element {
                 Element::Container { events, .. } => {
                     assert_eq!(events.len(), 1);
@@ -93,7 +93,7 @@ mod tests {
         fn test_text_creation_with_defaults() {
             let text = Text::new("Test Text");
             let element = text.build();
-            
+
             match element {
                 Element::Text { text, attributes } => {
                     assert_eq!(text, "Test Text");
@@ -114,9 +114,9 @@ mod tests {
                 .with_font_size(24.0)
                 .with_color([1.0, 0.0, 0.0, 1.0])
                 .with_center(true);
-            
+
             let element = text.build();
-            
+
             match element {
                 Element::Text { attributes, .. } => {
                     assert!(attributes.iter().any(|attr| matches!(
@@ -145,9 +145,12 @@ mod tests {
         fn test_container_creation_with_defaults() {
             let container = Container::new();
             let element: Element = container.into();
-            
+
             match element {
-                Element::Container { attributes, children } => {
+                Element::Container {
+                    attributes,
+                    children,
+                } => {
                     assert!(children.is_empty());
                 }
                 _ => panic!("Container should create a container element"),
@@ -160,9 +163,9 @@ mod tests {
             let container = Container::new()
                 .with_child(Text::new("Child 1"))
                 .with_child(Text::new("Child 2"));
-            
+
             let element: Element = container.into();
-            
+
             match element {
                 Element::Container { children, .. } => {
                     assert_eq!(children.len(), 2);
@@ -186,12 +189,11 @@ mod tests {
                 gap: Some(10.0),
                 ..Default::default()
             };
-            
-            let container = Container::new()
-                .with_layout(layout.clone());
-            
+
+            let container = Container::new().with_layout(layout.clone());
+
             let element: Element = container.into();
-            
+
             match element {
                 Element::Container { attributes, .. } => {
                     assert!(attributes.iter().any(|attr| matches!(
@@ -203,7 +205,7 @@ mod tests {
             }
         }
     }
-    
+
     mod grid_container_tests {
         use super::*;
 
@@ -214,16 +216,13 @@ mod tests {
                 .with_rows(vec![
                     GridSize::Fixed(50.0),
                     GridSize::Flex(1.0),
-                    GridSize::Auto
+                    GridSize::Auto,
                 ])
-                .with_columns(vec![
-                    GridSize::Fixed(100.0),
-                    GridSize::Flex(2.0)
-                ])
+                .with_columns(vec![GridSize::Fixed(100.0), GridSize::Flex(2.0)])
                 .with_gap(10.0);
-            
+
             let element: Element = grid.into();
-            
+
             // Verify it's converted to a proper element
             match element {
                 Element::Custom { tag, attributes, .. } => {
@@ -254,13 +253,13 @@ mod tests {
                 _ => panic!("GridContainer should be converted to a Custom element with 'gridContainer' tag"),
             }
         }
-        
+
         #[test]
         /// 重要度: 5 - グリッドへの子要素の配置
         fn test_grid_container_with_children() {
             let button = Button::new("Grid Button");
             let text = Text::new("Grid Text");
-            
+
             let grid = GridContainer::new()
                 .add_column(100.0)
                 .add_column(200.0)
@@ -268,9 +267,9 @@ mod tests {
                 .add_row(100.0)
                 .with_child_at(button, 0, 0, 1, 1)
                 .with_child_at(text, 1, 1, 1, 1);
-            
+
             let element: Element = grid.into();
-            
+
             match element {
                 Element::Custom { tag, children, .. } => {
                     assert_eq!(tag, "gridContainer");
@@ -309,12 +308,12 @@ mod tests {
                 _ => panic!("GridContainer should be converted to a Custom element with 'gridContainer' tag"),
             }
         }
-        
+
         #[test]
         /// 重要度: 4 - 子要素のスパン設定
         fn test_grid_child_spanning() {
             let container = Container::new();
-            
+
             let grid = GridContainer::new()
                 .add_column(100.0)
                 .add_column(100.0)
@@ -322,9 +321,9 @@ mod tests {
                 .add_row(50.0)
                 .add_row(50.0)
                 .with_child_at(container, 0, 0, 2, 3); // Span 2 rows, 3 columns
-            
+
             let element: Element = grid.into();
-            
+
             match element {
                 Element::Custom { children, .. } => {
                     assert_eq!(children.len(), 1);
@@ -347,30 +346,33 @@ mod tests {
                 _ => panic!("GridContainer should be converted to a Custom element with 'gridContainer' tag"),
             }
         }
-        
+
         #[test]
         /// 重要度: 3 - グリッドコンテナのスタイル設定
         fn test_grid_container_with_style() {
             let mut style = Style::default();
             style.set_background_color([0.9, 0.9, 0.9, 1.0]);
             style.set_border_width(1.0);
-            
+
             let grid = GridContainer::new()
                 .add_column(100.0)
                 .add_row(50.0)
                 .with_style(style);
-            
+
             let element: Element = grid.into();
-            
+
             match element {
                 Element::Custom { attributes, .. } => {
                     // Find the style attribute
-                    let style_attr = attributes.iter().find(|attr| {
-                        matches!(attr, Attribute::Style(_))
-                    });
-                    
-                    assert!(style_attr.is_some(), "Grid container should have a style attribute");
-                    
+                    let style_attr = attributes
+                        .iter()
+                        .find(|attr| matches!(attr, Attribute::Style(_)));
+
+                    assert!(
+                        style_attr.is_some(),
+                        "Grid container should have a style attribute"
+                    );
+
                     if let Some(Attribute::Style(style)) = style_attr {
                         assert_eq!(style.background_color(), [0.9, 0.9, 0.9, 1.0]);
                         assert_eq!(style.border_width(), 1.0);
@@ -385,7 +387,7 @@ mod tests {
 #[cfg(test)]
 mod test_listview {
     use super::*;
-    use crate::components::{ListView, ListDirection};
+    use crate::components::{ListDirection, ListView};
     use crate::dsl::Element;
 
     #[test]
@@ -416,19 +418,24 @@ mod test_listview {
 
         // Verify element type
         match element {
-            Element::ListView { attributes, children, direction, scrollable } => {
+            Element::ListView {
+                attributes,
+                children,
+                direction,
+                scrollable,
+            } => {
                 // Verify attributes count
                 assert!(!attributes.is_empty());
-                
+
                 // Verify children count
                 assert_eq!(children.len(), 3);
-                
+
                 // Verify direction
                 assert_eq!(direction, "vertical");
-                
+
                 // Verify scrollable
                 assert_eq!(scrollable, true);
-            },
+            }
             _ => panic!("Expected ListView element"),
         }
     }
@@ -457,7 +464,7 @@ mod test_listview {
             Element::ListView { direction, .. } => {
                 // Verify direction
                 assert_eq!(direction, "horizontal");
-            },
+            }
             _ => panic!("Expected ListView element"),
         }
     }
@@ -466,8 +473,8 @@ mod test_listview {
 #[cfg(test)]
 mod test_modal {
     use super::*;
-    use crate::components::{Modal, Button, Text};
-    use crate::dsl::{Element, Attribute};
+    use crate::components::{Button, Modal, Text};
+    use crate::dsl::{Attribute, Element};
     use std::collections::HashMap;
 
     #[test]
@@ -484,7 +491,11 @@ mod test_modal {
 
         // Verify
         match element {
-            Element::Container { attributes, children, events } => {
+            Element::Container {
+                attributes,
+                children,
+                events,
+            } => {
                 // Check the modal is open
                 assert!(attributes.iter().any(|attr| {
                     matches!(attr, Attribute::String(key, value) if key == "class" && value == "modal-overlay")
@@ -494,7 +505,12 @@ mod test_modal {
                 assert_eq!(children.len(), 1);
 
                 // Check the dialog container
-                if let Element::Container { attributes: dialog_attrs, children: dialog_children, .. } = &children[0] {
+                if let Element::Container {
+                    attributes: dialog_attrs,
+                    children: dialog_children,
+                    ..
+                } = &children[0]
+                {
                     // Check dialog class
                     assert!(dialog_attrs.iter().any(|attr| {
                         matches!(attr, Attribute::String(key, value) if key == "class" && value == "modal-dialog")
@@ -504,7 +520,7 @@ mod test_modal {
                     assert!(dialog_attrs.iter().any(|attr| {
                         matches!(attr, Attribute::String(key, value) if key == "width" && value == "400")
                     }));
-                    
+
                     assert!(dialog_attrs.iter().any(|attr| {
                         matches!(attr, Attribute::String(key, value) if key == "height" && value == "300")
                     }));
@@ -522,15 +538,18 @@ mod test_modal {
     #[test]
     /// 重要度: 4 - モーダルが閉じている場合の動作確認
     fn test_modal_closed() {
-        let modal = Modal::new("Test Modal")
-            .with_is_open(false);
+        let modal = Modal::new("Test Modal").with_is_open(false);
 
         // Convert to Element
         let element: Element = modal.into();
 
         // Verify hidden container is returned
         match element {
-            Element::Container { attributes, children, .. } => {
+            Element::Container {
+                attributes,
+                children,
+                ..
+            } => {
                 // Check the hidden attribute
                 assert!(attributes.iter().any(|attr| {
                     matches!(attr, Attribute::Boolean(key, value) if key == "hidden" && *value)
@@ -546,11 +565,10 @@ mod test_modal {
     #[test]
     /// 重要度: 5 - モーダルのイベントハンドリング確認
     fn test_modal_with_close_event() {
-        let modal = Modal::new("Test Modal")
-            .with_is_open(true)
-            .with_on_close("modal_close", Some(vec![
-                ("param1".to_string(), "value1".to_string())
-            ]));
+        let modal = Modal::new("Test Modal").with_is_open(true).with_on_close(
+            "modal_close",
+            Some(vec![("param1".to_string(), "value1".to_string())]),
+        );
 
         // Convert to Element
         let element: Element = modal.into();
@@ -572,7 +590,7 @@ mod test_modal {
     fn test_modal_with_custom_content() {
         let button = Button::new("Action Button").build();
         let text = Text::new("Description text").build();
-        
+
         let modal = Modal::new("Custom Modal")
             .with_is_open(true)
             .with_contents(vec![text, button]);
@@ -583,12 +601,20 @@ mod test_modal {
         // Verify custom content
         match element {
             Element::Container { children, .. } => {
-                if let Element::Container { children: dialog_children, .. } = &children[0] {
+                if let Element::Container {
+                    children: dialog_children,
+                    ..
+                } = &children[0]
+                {
                     // Get the body container (second child of dialog)
-                    if let Element::Container { children: body_children, .. } = &dialog_children[1] {
+                    if let Element::Container {
+                        children: body_children,
+                        ..
+                    } = &dialog_children[1]
+                    {
                         // Verify body has our custom content
                         assert_eq!(body_children.len(), 2);
-                        
+
                         // First item should be the text
                         match &body_children[0] {
                             Element::Text { text, .. } => {
@@ -596,7 +622,7 @@ mod test_modal {
                             }
                             _ => panic!("Expected Text as first content item"),
                         }
-                        
+
                         // Second item should be the button
                         match &body_children[1] {
                             Element::Container { .. } => {
@@ -614,14 +640,13 @@ mod test_modal {
             _ => panic!("Expected Container as root element"),
         }
     }
-    
+
     #[test]
     /// 重要度: 3 - モーダルの外側クリック設定確認
     fn test_modal_close_on_outside_click() {
         // Test with default (true)
-        let modal_default = Modal::new("Default Modal")
-            .with_is_open(true);
-            
+        let modal_default = Modal::new("Default Modal").with_is_open(true);
+
         let element_default: Element = modal_default.into();
         match element_default {
             Element::Container { attributes, .. } => {
@@ -631,12 +656,12 @@ mod test_modal {
             }
             _ => panic!("Expected Container"),
         }
-        
+
         // Test with explicitly disabled
         let modal_disabled = Modal::new("Disabled Modal")
             .with_is_open(true)
             .with_close_on_outside_click(false);
-            
+
         let element_disabled: Element = modal_disabled.into();
         match element_disabled {
             Element::Container { attributes, .. } => {
@@ -647,4 +672,4 @@ mod test_modal {
             _ => panic!("Expected Container"),
         }
     }
-} 
+}

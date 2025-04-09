@@ -3,12 +3,12 @@
 //! This module provides a desktop platform implementation for the platform abstraction layer.
 
 use anyhow::Result;
-use winit::keyboard::{Key, NamedKey};
 use winit::keyboard::ModifiersState;
+use winit::keyboard::{Key, NamedKey};
 
 use crate::event::{EventLoop, EventLoopBuilder};
+use crate::input::{KeyCode, Modifiers, MouseButton};
 use crate::window::{Window, WindowBuilder};
-use crate::input::{MouseButton, KeyCode, Modifiers};
 
 /// Initialize the desktop platform
 pub fn init() -> Result<()> {
@@ -21,11 +21,10 @@ pub fn init() -> Result<()> {
 pub fn create_window(title: &str, width: u32, height: u32) -> Result<(Window, EventLoop)> {
     // Create event loop
     let event_loop = build_event_loop(EventLoopBuilder::new())?;
-    
+
     // Create winit window
-    let _window_builder = WindowBuilder::new(title)
-        .with_dimensions(width, height);
-    
+    let _window_builder = WindowBuilder::new(title).with_dimensions(width, height);
+
     // For the test, we return dummy objects rather than creating real windows
     Ok((
         Window {
@@ -33,7 +32,7 @@ pub fn create_window(title: &str, width: u32, height: u32) -> Result<(Window, Ev
             width,
             height,
         },
-        event_loop
+        event_loop,
     ))
 }
 
@@ -105,7 +104,7 @@ fn convert_key_code(key: &Key) -> KeyCode {
         Key::Character(c) if c.as_str() == "x" => KeyCode::X,
         Key::Character(c) if c.as_str() == "y" => KeyCode::Y,
         Key::Character(c) if c.as_str() == "z" => KeyCode::Z,
-        
+
         Key::Character(c) if c.as_str() == "0" => KeyCode::Key0,
         Key::Character(c) if c.as_str() == "1" => KeyCode::Key1,
         Key::Character(c) if c.as_str() == "2" => KeyCode::Key2,
@@ -116,7 +115,7 @@ fn convert_key_code(key: &Key) -> KeyCode {
         Key::Character(c) if c.as_str() == "7" => KeyCode::Key7,
         Key::Character(c) if c.as_str() == "8" => KeyCode::Key8,
         Key::Character(c) if c.as_str() == "9" => KeyCode::Key9,
-        
+
         Key::Named(named) if *named == NamedKey::F1 => KeyCode::F1,
         Key::Named(named) if *named == NamedKey::F2 => KeyCode::F2,
         Key::Named(named) if *named == NamedKey::F3 => KeyCode::F3,
@@ -129,7 +128,7 @@ fn convert_key_code(key: &Key) -> KeyCode {
         Key::Named(named) if *named == NamedKey::F10 => KeyCode::F10,
         Key::Named(named) if *named == NamedKey::F11 => KeyCode::F11,
         Key::Named(named) if *named == NamedKey::F12 => KeyCode::F12,
-        
+
         Key::Named(named) if *named == NamedKey::Escape => KeyCode::Escape,
         Key::Named(named) if *named == NamedKey::Tab => KeyCode::Tab,
         Key::Named(named) if *named == NamedKey::CapsLock => KeyCode::CapsLock,
@@ -150,12 +149,12 @@ fn convert_key_code(key: &Key) -> KeyCode {
         Key::Named(named) if *named == NamedKey::ArrowRight => KeyCode::Right,
         Key::Named(named) if *named == NamedKey::ArrowUp => KeyCode::Up,
         Key::Named(named) if *named == NamedKey::ArrowDown => KeyCode::Down,
-        
+
         Key::Character(c) if c.as_str() == "+" => KeyCode::Plus,
         Key::Character(c) if c.as_str() == "-" => KeyCode::Minus,
         Key::Character(c) if c.as_str() == "." => KeyCode::Period,
         Key::Character(c) if c.as_str() == "," => KeyCode::Comma,
-        
+
         _ => KeyCode::Unknown(0), // Default to unknown
     }
 }

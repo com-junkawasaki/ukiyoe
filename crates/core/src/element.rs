@@ -3,11 +3,11 @@
 //! This module defines the core element types used for UI representation
 //! or re-exports them from the UI crate when that feature is enabled.
 
-use std::collections::HashMap;
 use anyhow::Result;
+use std::collections::HashMap;
 
 // Re-export scene types
-pub use crate::scene::{Scene, Node, NodeId, VisualData};
+pub use crate::scene::{Node, NodeId, Scene, VisualData};
 
 /// Attribute for UI elements
 #[derive(Debug, Clone)]
@@ -24,7 +24,7 @@ pub enum Attribute {
     NumberArray(String, Vec<f64>),
     /// Object (nested attributes)
     Object(String, HashMap<String, Attribute>),
-    /// Layout attribute 
+    /// Layout attribute
     Layout(String), // Simplified for core - just store layout as string
     /// Style attribute
     Style(String), // Simplified for core - just store style as string
@@ -76,7 +76,7 @@ impl Element {
             Element::Custom(_, attributes, _, _) => attributes,
         }
     }
-    
+
     /// Get the children of an element if it can have children
     pub fn children(&self) -> &[Element] {
         match self {
@@ -85,4 +85,4 @@ impl Element {
             _ => &[],
         }
     }
-} 
+}

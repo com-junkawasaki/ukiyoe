@@ -20,4 +20,4 @@ pub fn create_backend() -> anyhow::Result<Box<dyn RenderBackend>> {
             Err(anyhow::anyhow!("No suitable rendering backend available"))
         }
     }
-} 
+}

@@ -1,7 +1,10 @@
-#![cfg(all(not(target_arch = "wasm32"), not(any(target_os = "ios", target_os = "android"))))]
+#![cfg(all(
+    not(target_arch = "wasm32"),
+    not(any(target_os = "ios", target_os = "android"))
+))]
 
-use gftd_pal::*;
 use gftd_pal::event::InputEvent;
+use gftd_pal::*;
 
 /// 重要度: 5 - デスクトッププラットフォームでの入力処理の統合テスト
 #[test]
@@ -10,23 +13,29 @@ fn test_desktop_input_integration() {
     match gftd_pal::init() {
         Ok(_) => (),
         Err(e) => {
-            println!("初期化エラー: この統合テストはヘッドレス環境では実行できません: {}", e);
+            println!(
+                "初期化エラー: この統合テストはヘッドレス環境では実行できません: {}",
+                e
+            );
             return;
         }
     }
-    
+
     // ウィンドウとイベントループの作成
     let (_window, mut event_loop) = match gftd_pal::create_window("Input Test", 640, 480) {
         Ok((w, e)) => (w, e),
         Err(e) => {
-            println!("ウィンドウ作成エラー: この統合テストはヘッドレス環境では実行できません: {}", e);
+            println!(
+                "ウィンドウ作成エラー: この統合テストはヘッドレス環境では実行できません: {}",
+                e
+            );
             return;
         }
     };
-    
+
     // 入力状態の初期化
     let mut input_state = InputState::default();
-    
+
     // テスト用にダミーイベントの処理
     event_loop.run_once(|event| {
         if let Event::Input(input) = event {
@@ -38,7 +47,9 @@ fn test_desktop_input_integration() {
                 InputEvent::CursorMoved { x, y } => {
                     input_state.update_cursor_position(*x, *y);
                 }
-                InputEvent::MouseInput { button, pressed, .. } => {
+                InputEvent::MouseInput {
+                    button, pressed, ..
+                } => {
                     input_state.update_mouse_button(*button, *pressed);
                 }
                 InputEvent::TouchInput(touch) => {
@@ -48,7 +59,7 @@ fn test_desktop_input_integration() {
             }
         }
     });
-    
+
     // このテストはヘッドレスCI環境では主に初期化テストとして機能
     // 実際の入力テストは手動テストやより高度なテストフレームワークで行うべき
     println!("デスクトップ入力統合テストが正常に完了しました");
@@ -59,7 +70,7 @@ fn test_desktop_input_integration() {
 fn test_desktop_input_simulation() {
     // 入力状態を初期化
     let mut input_state = InputState::default();
-    
+
     // 仮想的なキー入力イベントをシミュレート
     let key_input = KeyboardInput {
         key_code: KeyCode::Space,
@@ -71,21 +82,21 @@ fn test_desktop_input_simulation() {
             meta: false,
         },
     };
-    
+
     // 入力ハンドラをシミュレート
     input_state.update_key(key_input.key_code, key_input.pressed);
     input_state.update_modifiers(key_input.modifiers);
-    
+
     // 入力状態が正しく更新されたことを検証
     assert!(input_state.is_key_pressed(KeyCode::Space));
     assert!(input_state.modifiers().shift);
     assert!(!input_state.modifiers().ctrl);
-    
+
     // 仮想的なマウス移動イベントをシミュレート
     input_state.update_cursor_position(123.0, 456.0);
     assert_eq!(input_state.cursor_position(), (123.0, 456.0));
-    
+
     // 仮想的なマウスボタンイベントをシミュレート
     input_state.update_mouse_button(MouseButton::Left, true);
     assert!(input_state.is_mouse_button_pressed(MouseButton::Left));
-} 
+}

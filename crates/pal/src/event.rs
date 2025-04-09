@@ -2,22 +2,22 @@
 //!
 //! This module provides a unified API for event handling across different platforms.
 
-use std::fmt;
-use crate::window::WindowEvent;
 use crate::input::{KeyboardInput, MouseButton, TouchInput};
+use crate::window::WindowEvent;
+use std::fmt;
 
 /// Represents a platform-agnostic event
 #[derive(Debug)]
 pub enum Event {
     /// Window events
     Window(WindowEvent),
-    
+
     /// Input events
     Input(InputEvent),
-    
+
     /// Application lifecycle events
     Application(ApplicationEvent),
-    
+
     /// Custom user-defined events
     Custom(u64, Box<dyn std::any::Any + Send + Sync>),
 }
@@ -50,16 +50,21 @@ impl fmt::Display for Event {
 pub enum InputEvent {
     /// Keyboard key press/release
     KeyboardInput(KeyboardInput),
-    
+
     /// Mouse button press/release
-    MouseInput { button: MouseButton, pressed: bool, x: f32, y: f32 },
-    
+    MouseInput {
+        button: MouseButton,
+        pressed: bool,
+        x: f32,
+        y: f32,
+    },
+
     /// Mouse cursor movement
     CursorMoved { x: f32, y: f32 },
-    
+
     /// Mouse wheel scroll
     MouseWheel { delta: f32 },
-    
+
     /// Touch input
     TouchInput(TouchInput),
 }
@@ -68,9 +73,17 @@ impl fmt::Display for InputEvent {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             InputEvent::KeyboardInput(input) => write!(f, "InputEvent::KeyboardInput({:?})", input),
-            InputEvent::MouseInput { button, pressed, x, y } => {
-                write!(f, "InputEvent::MouseInput {{ button: {:?}, pressed: {}, x: {}, y: {} }}", 
-                       button, pressed, x, y)
+            InputEvent::MouseInput {
+                button,
+                pressed,
+                x,
+                y,
+            } => {
+                write!(
+                    f,
+                    "InputEvent::MouseInput {{ button: {:?}, pressed: {}, x: {}, y: {} }}",
+                    button, pressed, x, y
+                )
             }
             InputEvent::CursorMoved { x, y } => {
                 write!(f, "InputEvent::CursorMoved {{ x: {}, y: {} }}", x, y)
@@ -88,13 +101,13 @@ impl fmt::Display for InputEvent {
 pub enum ApplicationEvent {
     /// The application is about to exit
     Exit,
-    
+
     /// The application has been suspended (e.g., mobile app in background)
     Suspended,
-    
+
     /// The application has been resumed
     Resumed,
-    
+
     /// The application memory warning (mainly for mobile platforms)
     MemoryWarning,
 }
@@ -139,7 +152,7 @@ impl EventLoop {
     {
         self.handlers.push(Box::new(handler));
     }
-    
+
     /// Run the event loop
     pub fn run(self) -> anyhow::Result<()> {
         cfg_if::cfg_if! {
@@ -152,7 +165,7 @@ impl EventLoop {
             }
         }
     }
-    
+
     /// Run the event loop once, processing a single batch of events
     pub fn run_once<F>(&mut self, _callback: F)
     where
@@ -161,7 +174,7 @@ impl EventLoop {
         // Implementation will be provided by platform-specific code
         // This is just a stub to make the tests compile
     }
-    
+
     /// Exit the event loop
     pub fn exit(&mut self) {
         // Implementation will be provided by platform-specific code
@@ -178,17 +191,15 @@ pub struct EventLoopBuilder {
 impl EventLoopBuilder {
     /// Create a new event loop builder with default settings
     pub fn new() -> Self {
-        Self {
-            vsync: true,
-        }
+        Self { vsync: true }
     }
-    
+
     /// Set whether to use vsync
     pub fn with_vsync(mut self, vsync: bool) -> Self {
         self.vsync = vsync;
         self
     }
-    
+
     /// Build the event loop for the current platform
     pub fn build(self) -> anyhow::Result<EventLoop> {
         cfg_if::cfg_if! {
