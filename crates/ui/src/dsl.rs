@@ -114,6 +114,14 @@ pub enum Element {
         direction: String, // "vertical" or "horizontal"
         scrollable: bool,
     },
+    /// Modal dialog element
+    Modal {
+        attributes: Vec<Attribute>,
+        title: String,
+        content: Vec<Element>,
+        is_open: bool,
+        events: Vec<Event>,
+    },
     /// Custom element
     Custom {
         tag: String,
@@ -263,6 +271,23 @@ impl ElementLegacy {
                             ("type".to_string(), "listview".to_string()),
                             ("direction".to_string(), direction),
                             ("scrollable".to_string(), scrollable.to_string()),
+                        ]),
+                    };
+                }
+                "modal" => {
+                    // Extract modal attributes
+                    let width = self.get_number_attribute("width").unwrap_or(400.0) as f32;
+                    let height = self.get_number_attribute("height").unwrap_or(300.0) as f32;
+                    let title = self.get_string_attribute("title").unwrap_or_else(|| "".to_string());
+                    let is_open = self.get_boolean_attribute("is_open").unwrap_or(false);
+                    
+                    node.visual = VisualData::Container {
+                        width,
+                        height,
+                        metadata: Some(vec![
+                            ("type".to_string(), "modal".to_string()),
+                            ("title".to_string(), title),
+                            ("is_open".to_string(), is_open.to_string()),
                         ]),
                     };
                 }

@@ -5,6 +5,7 @@
 use crate::dsl::{Element, Attribute, Event};
 use crate::layout::Layout;
 use crate::styling::Style;
+use std::collections::HashMap;
 
 /// Button component
 pub struct Button {
@@ -1796,6 +1797,180 @@ impl From<ListView> for Element {
             }
 
             flex_container.into()
+        }
+    }
+}
+
+/// Modal dialog component
+#[derive(Debug, Clone)]
+pub struct Modal {
+    /// Title of the modal
+    pub title: String,
+    /// Content of the modal (child elements)
+    pub content: Vec<Element>,
+    /// Whether the modal is open
+    pub is_open: bool,
+    /// Width of the modal
+    pub width: Option<Dimension>,
+    /// Height of the modal
+    pub height: Option<Dimension>,
+    /// Background color
+    pub bg_color: Option<Color>,
+    /// Close on outside click
+    pub close_on_outside_click: bool,
+    /// On close event handler
+    pub on_close: Option<Event>,
+    /// Additional style properties
+    pub style: Option<StyleProperties>,
+}
+
+impl Default for Modal {
+    fn default() -> Self {
+        Self {
+            title: String::new(),
+            content: Vec::new(),
+            is_open: false,
+            width: None,
+            height: None,
+            bg_color: None,
+            close_on_outside_click: true,
+            on_close: None,
+            style: None,
+        }
+    }
+}
+
+impl Modal {
+    /// Create a new modal
+    pub fn new(title: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            ..Default::default()
+        }
+    }
+
+    /// Set whether the modal is open
+    pub fn with_is_open(mut self, is_open: bool) -> Self {
+        self.is_open = is_open;
+        self
+    }
+
+    /// Add content to the modal
+    pub fn with_content(mut self, content: impl Into<Element>) -> Self {
+        self.content.push(content.into());
+        self
+    }
+
+    /// Add multiple content elements to the modal
+    pub fn with_contents(mut self, content: Vec<Element>) -> Self {
+        self.content.extend(content);
+        self
+    }
+
+    /// Set the width of the modal
+    pub fn with_width(mut self, width: impl Into<Dimension>) -> Self {
+        self.width = Some(width.into());
+        self
+    }
+
+    /// Set the height of the modal
+    pub fn with_height(mut self, height: impl Into<Dimension>) -> Self {
+        self.height = Some(height.into());
+        self
+    }
+
+    /// Set the background color of the modal
+    pub fn with_bg_color(mut self, color: impl Into<Color>) -> Self {
+        self.bg_color = Some(color.into());
+        self
+    }
+
+    /// Set whether to close on outside click
+    pub fn with_close_on_outside_click(mut self, close: bool) -> Self {
+        self.close_on_outside_click = close;
+        self
+    }
+
+    /// Set the on close event handler
+    pub fn with_on_close(mut self, event_id: impl Into<String>, params: Option<Vec<(String, String)>>) -> Self {
+        let event_id = event_id.into();
+        let mut event_params = HashMap::new();
+        
+        if let Some(params) = params {
+            for (key, value) in params {
+                event_params.insert(key, value);
+            }
+        }
+        
+        self.on_close = Some(Event {
+            name: "close".to_string(),
+            event_id,
+            params: event_params,
+        });
+        
+        self
+    }
+
+    /// Set additional style properties
+    pub fn with_style(mut self, style: impl Into<StyleProperties>) -> Self {
+        self.style = Some(style.into());
+        self
+    }
+}
+
+impl From<Modal> for Element {
+    fn from(modal: Modal) -> Self {
+        // Only render if modal is open
+        if !modal.is_open {
+            return Element::Container {
+                attributes: vec![
+                    Attribute::Boolean("hidden".to_string(), true),
+                ],
+                children: vec![],
+                events: vec![],
+            };
+        }
+
+        // Create attributes array
+        let mut attributes = vec![];
+        
+        // Add dimensions if provided
+        if let Some(width) = modal.width {
+            attributes.push(Attribute::String("width".to_string(), width.to_string()));
+        }
+        
+        if let Some(height) = modal.height {
+            attributes.push(Attribute::String("height".to_string(), height.to_string()));
+        }
+
+        // Add background color if provided
+        if let Some(bg_color) = modal.bg_color {
+            attributes.push(Attribute::from(bg_color));
+        }
+        
+        // Add close-on-outside-click attribute
+        attributes.push(Attribute::Boolean("close-on-outside-click".to_string(), modal.close_on_outside_click));
+
+        // Add style properties if provided
+        if let Some(style) = modal.style {
+            for (_, value) in style.0 {
+                attributes.push(value);
+            }
+        }
+
+        // Create events array
+        let mut events = vec![];
+        if let Some(on_close) = modal.on_close {
+            events.push(on_close);
+        }
+
+        // Use the Modal variant
+        Element::Modal {
+            attributes,
+            title: modal.title,
+            content: modal.content,
+            is_open: modal.is_open,
+            events,
         }
     }
 }

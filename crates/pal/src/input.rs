@@ -114,6 +114,42 @@ impl Default for Modifiers {
     }
 }
 
+/// Keyboard state tracking
+#[derive(Debug, Clone)]
+pub struct KeyboardState {
+    /// Key states (pressed or not)
+    pub key_states: HashMap<KeyCode, bool>,
+    /// Modifier keys state
+    pub modifiers: Modifiers,
+}
+
+impl Default for KeyboardState {
+    fn default() -> Self {
+        Self {
+            key_states: HashMap::new(),
+            modifiers: Modifiers::default(),
+        }
+    }
+}
+
+/// Mouse state tracking
+#[derive(Debug, Clone)]
+pub struct MouseState {
+    /// Mouse button states (pressed or not)
+    pub mouse_button_states: HashMap<MouseButton, bool>,
+    /// Cursor position (x, y)
+    pub cursor_position: (f32, f32),
+}
+
+impl Default for MouseState {
+    fn default() -> Self {
+        Self {
+            mouse_button_states: HashMap::new(),
+            cursor_position: (0.0, 0.0),
+        }
+    }
+}
+
 /// The current input state
 #[derive(Debug, Clone)]
 pub struct InputState {

@@ -461,4 +461,190 @@ mod test_listview {
             _ => panic!("Expected ListView element"),
         }
     }
+}
+
+#[cfg(test)]
+mod test_modal {
+    use super::*;
+    use crate::components::{Modal, Button, Text};
+    use crate::dsl::{Element, Attribute};
+    use std::collections::HashMap;
+
+    #[test]
+    /// 重要度: 5 - モーダルの基本動作確認
+    fn test_modal_creation() {
+        let modal = Modal::new("Test Modal")
+            .with_is_open(true)
+            .with_content(Text::new("Modal content").build())
+            .with_width(400.0)
+            .with_height(300.0);
+
+        // Convert to Element
+        let element: Element = modal.into();
+
+        // Verify
+        match element {
+            Element::Container { attributes, children, events } => {
+                // Check the modal is open
+                assert!(attributes.iter().any(|attr| {
+                    matches!(attr, Attribute::String(key, value) if key == "class" && value == "modal-overlay")
+                }));
+
+                // Verify it has one child (the dialog)
+                assert_eq!(children.len(), 1);
+
+                // Check the dialog container
+                if let Element::Container { attributes: dialog_attrs, children: dialog_children, .. } = &children[0] {
+                    // Check dialog class
+                    assert!(dialog_attrs.iter().any(|attr| {
+                        matches!(attr, Attribute::String(key, value) if key == "class" && value == "modal-dialog")
+                    }));
+
+                    // Check dimensions
+                    assert!(dialog_attrs.iter().any(|attr| {
+                        matches!(attr, Attribute::String(key, value) if key == "width" && value == "400")
+                    }));
+                    
+                    assert!(dialog_attrs.iter().any(|attr| {
+                        matches!(attr, Attribute::String(key, value) if key == "height" && value == "300")
+                    }));
+
+                    // Verify dialog has header and body
+                    assert_eq!(dialog_children.len(), 2);
+                } else {
+                    panic!("Expected Container as dialog child");
+                }
+            }
+            _ => panic!("Expected Container as root element"),
+        }
+    }
+
+    #[test]
+    /// 重要度: 4 - モーダルが閉じている場合の動作確認
+    fn test_modal_closed() {
+        let modal = Modal::new("Test Modal")
+            .with_is_open(false);
+
+        // Convert to Element
+        let element: Element = modal.into();
+
+        // Verify hidden container is returned
+        match element {
+            Element::Container { attributes, children, .. } => {
+                // Check the hidden attribute
+                assert!(attributes.iter().any(|attr| {
+                    matches!(attr, Attribute::Boolean(key, value) if key == "hidden" && *value)
+                }));
+
+                // Verify no children when closed
+                assert_eq!(children.len(), 0);
+            }
+            _ => panic!("Expected Container as root element"),
+        }
+    }
+
+    #[test]
+    /// 重要度: 5 - モーダルのイベントハンドリング確認
+    fn test_modal_with_close_event() {
+        let modal = Modal::new("Test Modal")
+            .with_is_open(true)
+            .with_on_close("modal_close", Some(vec![
+                ("param1".to_string(), "value1".to_string())
+            ]));
+
+        // Convert to Element
+        let element: Element = modal.into();
+
+        // Verify event handler is set
+        match element {
+            Element::Container { events, .. } => {
+                assert_eq!(events.len(), 1);
+                assert_eq!(events[0].name, "close");
+                assert_eq!(events[0].event_id, "modal_close");
+                assert_eq!(events[0].params.get("param1").unwrap(), "value1");
+            }
+            _ => panic!("Expected Container as root element"),
+        }
+    }
+
+    #[test]
+    /// 重要度: 4 - モーダルのカスタムコンテンツ確認
+    fn test_modal_with_custom_content() {
+        let button = Button::new("Action Button").build();
+        let text = Text::new("Description text").build();
+        
+        let modal = Modal::new("Custom Modal")
+            .with_is_open(true)
+            .with_contents(vec![text, button]);
+
+        // Convert to Element
+        let element: Element = modal.into();
+
+        // Verify custom content
+        match element {
+            Element::Container { children, .. } => {
+                if let Element::Container { children: dialog_children, .. } = &children[0] {
+                    // Get the body container (second child of dialog)
+                    if let Element::Container { children: body_children, .. } = &dialog_children[1] {
+                        // Verify body has our custom content
+                        assert_eq!(body_children.len(), 2);
+                        
+                        // First item should be the text
+                        match &body_children[0] {
+                            Element::Text { text, .. } => {
+                                assert_eq!(text, "Description text");
+                            }
+                            _ => panic!("Expected Text as first content item"),
+                        }
+                        
+                        // Second item should be the button
+                        match &body_children[1] {
+                            Element::Container { .. } => {
+                                // Button creates a container with nested elements
+                            }
+                            _ => panic!("Expected Container for button"),
+                        }
+                    } else {
+                        panic!("Expected Container as body");
+                    }
+                } else {
+                    panic!("Expected Container as dialog");
+                }
+            }
+            _ => panic!("Expected Container as root element"),
+        }
+    }
+    
+    #[test]
+    /// 重要度: 3 - モーダルの外側クリック設定確認
+    fn test_modal_close_on_outside_click() {
+        // Test with default (true)
+        let modal_default = Modal::new("Default Modal")
+            .with_is_open(true);
+            
+        let element_default: Element = modal_default.into();
+        match element_default {
+            Element::Container { attributes, .. } => {
+                assert!(attributes.iter().any(|attr| {
+                    matches!(attr, Attribute::Boolean(key, value) if key == "close-on-outside-click" && *value)
+                }));
+            }
+            _ => panic!("Expected Container"),
+        }
+        
+        // Test with explicitly disabled
+        let modal_disabled = Modal::new("Disabled Modal")
+            .with_is_open(true)
+            .with_close_on_outside_click(false);
+            
+        let element_disabled: Element = modal_disabled.into();
+        match element_disabled {
+            Element::Container { attributes, .. } => {
+                assert!(attributes.iter().any(|attr| {
+                    matches!(attr, Attribute::Boolean(key, value) if key == "close-on-outside-click" && !*value)
+                }));
+            }
+            _ => panic!("Expected Container"),
+        }
+    }
 } 
