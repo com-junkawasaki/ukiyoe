@@ -1,5 +1,5 @@
 use gftd_pal::*;
-use gftd_pal::input::{InputState, KeyCode, MouseButton, Modifiers, TouchInput, TouchPhase};
+use gftd_pal::input::{InputState, KeyCode, MouseButton, Modifiers, TouchInput, TouchPhase, KeyboardState, MouseState};
 use std::collections::HashMap;
 
 /// 重要度: 5 - 基本的な入力状態の操作と取得の検証

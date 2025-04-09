@@ -21,6 +21,8 @@ mod layout_test;
 mod styling_test;
 #[cfg(test)]
 mod components_test;
+#[cfg(test)]
+mod listview_test;
 
 pub use parser::Parser;
 pub use dsl::{Element, Attribute, Event};
