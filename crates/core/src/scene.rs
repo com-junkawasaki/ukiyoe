@@ -5,15 +5,16 @@
 use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 use std::any::Any;
+use std::fmt::Debug;
 
 use glam::{Vec2, Vec3, Mat4};
 use anyhow::{Result, anyhow};
 
 // Import Element and Attribute types from the element module
-use crate::element::{Element, Attribute};
+use crate::element::{Element, Attribute, Event};
 
 /// Unique identifier for nodes in the scene graph
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct NodeId(pub u64);
 
 impl NodeId {
@@ -587,27 +588,22 @@ fn process_grid_container(
     events: &[Event],
     parent_id: NodeId,
     scene: &mut Scene
-) -> Result<()> {
+) -> Result<NodeId> {
     // Create a node for the grid container
     let node_id = scene.create_node(parent_id);
     
     // Set node type
     let node = scene.get_node_mut(node_id).unwrap();
-    node.node_type = "gridContainer".to_string();
+    node.set_type("gridContainer");
     
     // Process attributes
     for attr in attributes {
         process_attribute(attr, node_id, scene)?;
     }
     
-    // Process children - collect the IDs first
-    let child_elements: Vec<(&Element, NodeId)> = children.iter()
-        .map(|child| (child, node_id))
-        .collect();
-    
-    // Now process each child using the collected IDs
-    for (child, parent_node_id) in child_elements {
-        process_element(child, parent_node_id, scene)?;
+    // Process children
+    for child in children {
+        process_element(child, node_id, scene)?;
     }
     
     // Process events
@@ -616,7 +612,7 @@ fn process_grid_container(
         node.set_property(&format!("event_{}", event.name), event.event_id.clone());
     }
     
-    Ok(())
+    Ok(node_id)
 }
 
 /// Add grid positioning fields to Node struct
@@ -684,7 +680,7 @@ fn process_element(element: &Element, parent_id: NodeId, scene: &mut Scene) -> R
             
             Ok(node_id)
         }
-        Element::Text { text, attributes, events: _ } => {
+        Element::Text { text, attributes } => {
             // Create a node for text
             let node_id = scene.create_node(parent_id);
             
