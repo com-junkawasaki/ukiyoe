@@ -1,120 +1,35 @@
+#[cfg(feature = "ui")]
 use anyhow::Result;
+#[cfg(feature = "ui")]
 use gftd_backends::{common::RenderBackend as RenderBackendTrait, RenderBackend};
+#[cfg(feature = "ui")]
 use gftd_core::renderer::RenderContext;
+#[cfg(feature = "ui")]
 use gftd_core::scene::{NodeId, Scene, VisualData};
+#[cfg(feature = "ui")]
 use gftd_core::{App, ElmApp, Message, Model, Update, View};
+#[cfg(feature = "ui")]
 use gftd_pal::{Event, EventLoop, WindowEvent};
+#[cfg(feature = "ui")]
 use gftd_ui::{
     AlignItems, Button, Color, Container, Element, FlexDirection, JustifyContent, Layout,
     ListDirection, ListView, Style, Text,
 };
+
+// Import the model and updater from our lib.rs
+#[cfg(feature = "ui")]
+use gftd_basic_example::{CounterMessage, CounterModel, CounterUpdater};
+
+#[cfg(feature = "ui")]
 use std::sync::{Arc, Mutex};
+#[cfg(feature = "ui")]
 use std::time::Instant;
 
-// Define our app's model
-#[derive(Debug, Clone, PartialEq)]
-struct CounterModel {
-    count: i32,
-    show_stats: bool,
-    last_action: Option<String>,
-    // History for undo functionality
-    history: Vec<i32>,
-    history_position: usize,
-}
-
-impl Model for CounterModel {
-    type Message = CounterMessage;
-}
-
-// Define our app's messages
-#[derive(Debug, Clone)]
-enum CounterMessage {
-    Increment,
-    Decrement,
-    Reset,
-    Undo,
-    Redo,
-    ToggleStats,
-}
-
-impl Message for CounterMessage {}
-
-// Our updater implementation
-struct CounterUpdater;
-
-impl Update<CounterModel, CounterMessage> for CounterUpdater {
-    fn update(&self, model: &CounterModel, message: &CounterMessage) -> Result<CounterModel> {
-        let mut new_model = model.clone();
-
-        match message {
-            CounterMessage::Increment => {
-                // Save current state to history
-                if new_model.history_position < new_model.history.len() {
-                    // Truncate history if we're not at the end
-                    new_model.history.truncate(new_model.history_position);
-                }
-                new_model.history.push(new_model.count);
-                new_model.history_position = new_model.history.len();
-
-                // Update count
-                new_model.count += 1;
-                new_model.last_action = Some("Incremented".to_string());
-            }
-            CounterMessage::Decrement => {
-                // Save current state to history
-                if new_model.history_position < new_model.history.len() {
-                    // Truncate history if we're not at the end
-                    new_model.history.truncate(new_model.history_position);
-                }
-                new_model.history.push(new_model.count);
-                new_model.history_position = new_model.history.len();
-
-                // Update count
-                new_model.count -= 1;
-                new_model.last_action = Some("Decremented".to_string());
-            }
-            CounterMessage::Reset => {
-                // Save current state to history
-                if new_model.count != 0 {
-                    if new_model.history_position < new_model.history.len() {
-                        // Truncate history if we're not at the end
-                        new_model.history.truncate(new_model.history_position);
-                    }
-                    new_model.history.push(new_model.count);
-                    new_model.history_position = new_model.history.len();
-
-                    // Reset count
-                    new_model.count = 0;
-                    new_model.last_action = Some("Reset".to_string());
-                }
-            }
-            CounterMessage::Undo => {
-                if new_model.history_position > 0 {
-                    new_model.history_position -= 1;
-                    new_model.count = new_model.history[new_model.history_position];
-                    new_model.last_action = Some("Undo".to_string());
-                }
-            }
-            CounterMessage::Redo => {
-                if new_model.history_position < new_model.history.len() {
-                    new_model.history_position += 1;
-                    new_model.count = new_model.history[new_model.history_position - 1];
-                    new_model.last_action = Some("Redo".to_string());
-                }
-            }
-            CounterMessage::ToggleStats => {
-                new_model.show_stats = !new_model.show_stats;
-                new_model.last_action = Some("Toggled Stats".to_string());
-            }
-        }
-
-        Ok(new_model)
-    }
-}
-
 // Our viewer implementation
+#[cfg(feature = "ui")]
 struct CounterViewer;
 
+#[cfg(feature = "ui")]
 impl View<CounterModel> for CounterViewer {
     fn view(&self, model: &CounterModel) -> Result<Scene> {
         let mut scene = Scene::new();
@@ -187,6 +102,7 @@ impl View<CounterModel> for CounterViewer {
 }
 
 // Helper function to create the main container
+#[cfg(feature = "ui")]
 fn create_main_container(model: &CounterModel) -> Element {
     let mut container = Container::new()
         .with_layout(Layout::new().direction(FlexDirection::Column).spacing(10.0))
@@ -302,6 +218,7 @@ fn create_main_container(model: &CounterModel) -> Element {
 }
 
 // Helper function to convert Element to Scene
+#[cfg(feature = "ui")]
 fn element_to_scene(element: &Element, parent_id: NodeId, scene: &mut Scene) -> Result<NodeId> {
     // This would be a more complete implementation in the real engine
     // For now, we'll create a simplified version for demonstration
@@ -344,6 +261,7 @@ fn element_to_scene(element: &Element, parent_id: NodeId, scene: &mut Scene) -> 
 }
 
 // UI updater for stats display
+#[cfg(feature = "ui")]
 fn update_stats_ui(
     app: &ElmApp<CounterModel, CounterMessage, CounterUpdater, CounterViewer>,
     scene: &mut Scene,
@@ -372,6 +290,7 @@ fn update_stats_ui(
     }
 }
 
+#[cfg(feature = "ui")]
 fn main() -> Result<()> {
     // Initialize logging
     #[cfg(not(target_arch = "wasm32"))]
@@ -405,20 +324,69 @@ fn main() -> Result<()> {
         history_position: 0,
     };
 
-    // Create updater and viewer
-    let updater = CounterUpdater;
+    // Create viewer and updater
     let viewer = CounterViewer;
+    let updater = CounterUpdater;
 
-    // Create ELM app
-    let mut app = ElmApp::new(model, updater, viewer, 800, 600)?;
+    // Create app
+    let app = Arc::new(Mutex::new(ElmApp::new(model, updater, viewer)));
 
-    // Performance tracking
-    let mut frame_times = Vec::with_capacity(100);
-    let mut last_frame_time = Instant::now();
-    let mut frame_count = 0;
-    let mut last_fps_update = Instant::now();
+    // Initial render
+    let app_clone = app.clone();
+    let mut scene = app_clone.lock().unwrap().render()?;
+
+    // Add stats UI elements if needed
+    if app_clone.lock().unwrap().model().show_stats {
+        // Add stats as text nodes
+        let parent_id = scene.root;
+        let stats_node = scene.create_node();
+        scene.add_child(parent_id, stats_node)?;
+
+        if let Some(node) = scene.get_node_mut(stats_node) {
+            node.visual = VisualData::Text {
+                content: "Render time: 0.00 ms".to_string(),
+                font_size: 12.0,
+                color: [0.7, 0.7, 0.7, 1.0],
+            };
+            node.x = 10.0;
+            node.y = 10.0;
+        }
+
+        let nodes_node = scene.create_node();
+        scene.add_child(parent_id, nodes_node)?;
+
+        if let Some(node) = scene.get_node_mut(nodes_node) {
+            node.visual = VisualData::Text {
+                content: "Nodes: 0".to_string(),
+                font_size: 12.0,
+                color: [0.7, 0.7, 0.7, 1.0],
+            };
+            node.x = 10.0;
+            node.y = 30.0;
+        }
+
+        let draw_calls_node = scene.create_node();
+        scene.add_child(parent_id, draw_calls_node)?;
+
+        if let Some(node) = scene.get_node_mut(draw_calls_node) {
+            node.visual = VisualData::Text {
+                content: "Draw calls: 0".to_string(),
+                font_size: 12.0,
+                color: [0.7, 0.7, 0.7, 1.0],
+            };
+            node.x = 10.0;
+            node.y = 50.0;
+        }
+    }
+
+    // Create render context
+    let mut render_ctx = RenderContext::new();
+    backend.prepare_frame(&target)?;
+    backend.render_scene(&scene, &mut render_ctx)?;
+    backend.present_frame(&target)?;
 
     // Main event loop
+    let app_clone = app.clone();
     event_loop.run(move |event, _, control_flow| {
         control_flow.set_poll();
 
@@ -430,128 +398,78 @@ fn main() -> Result<()> {
                 control_flow.set_exit();
             }
             Event::WindowEvent {
-                event: WindowEvent::Resized(size),
-                ..
-            } => {
-                if let Err(e) = backend.resize(&*target, size.width, size.height) {
-                    log::error!("Failed to resize: {:?}", e);
-                }
-
-                if let Err(e) = app.resize(size.width, size.height) {
-                    log::error!("Failed to resize app: {:?}", e);
-                }
-            }
-            Event::WindowEvent {
                 event: WindowEvent::KeyboardInput { input, .. },
                 ..
             } => {
-                if let Some(key) = input.virtual_keycode {
-                    use gftd_pal::VirtualKeyCode;
-
-                    match key {
-                        VirtualKeyCode::Up | VirtualKeyCode::Plus => {
-                            app.dispatch(CounterMessage::Increment);
+                if let Some(key_code) = input.virtual_keycode {
+                    match key_code {
+                        gftd_pal::VirtualKeyCode::Up => {
+                            let mut app = app_clone.lock().unwrap();
+                            let _ = app.dispatch(&CounterMessage::Increment);
                         }
-                        VirtualKeyCode::Down | VirtualKeyCode::Minus => {
-                            app.dispatch(CounterMessage::Decrement);
+                        gftd_pal::VirtualKeyCode::Down => {
+                            let mut app = app_clone.lock().unwrap();
+                            let _ = app.dispatch(&CounterMessage::Decrement);
                         }
-                        VirtualKeyCode::R => {
-                            app.dispatch(CounterMessage::Reset);
+                        gftd_pal::VirtualKeyCode::R => {
+                            let mut app = app_clone.lock().unwrap();
+                            let _ = app.dispatch(&CounterMessage::Reset);
                         }
-                        VirtualKeyCode::Z => {
-                            app.dispatch(CounterMessage::Undo);
+                        gftd_pal::VirtualKeyCode::Z => {
+                            let mut app = app_clone.lock().unwrap();
+                            let _ = app.dispatch(&CounterMessage::Undo);
                         }
-                        VirtualKeyCode::Y => {
-                            app.dispatch(CounterMessage::Redo);
+                        gftd_pal::VirtualKeyCode::Y => {
+                            let mut app = app_clone.lock().unwrap();
+                            let _ = app.dispatch(&CounterMessage::Redo);
                         }
-                        VirtualKeyCode::S => {
-                            app.dispatch(CounterMessage::ToggleStats);
+                        gftd_pal::VirtualKeyCode::S => {
+                            let mut app = app_clone.lock().unwrap();
+                            let _ = app.dispatch(&CounterMessage::ToggleStats);
                         }
                         _ => {}
                     }
                 }
             }
-            Event::RedrawRequested(_) => {
-                // Process any pending messages
-                if let Err(e) = app.process_messages() {
-                    log::error!("Failed to process messages: {:?}", e);
+            Event::WindowEvent {
+                event: WindowEvent::MouseInput { state, button, .. },
+                ..
+            } => {
+                if state == gftd_pal::ElementState::Released
+                    && button == gftd_pal::MouseButton::Left
+                {
+                    // Handle mouse clicks (would check against scene nodes in a real app)
                 }
-
-                // Calculate FPS and frame time
-                let now = Instant::now();
-                let frame_time = now.duration_since(last_frame_time).as_secs_f32() * 1000.0;
-                last_frame_time = now;
-                frame_times.push(frame_time);
-                if frame_times.len() > 100 {
-                    frame_times.remove(0);
-                }
-
-                frame_count += 1;
-                if now.duration_since(last_fps_update).as_secs_f32() >= 1.0 {
-                    let avg_frame_time = frame_times.iter().sum::<f32>() / frame_times.len() as f32;
-                    let fps =
-                        frame_count as f32 / now.duration_since(last_fps_update).as_secs_f32();
-
-                    log::info!("FPS: {:.1}, Avg frame time: {:.2}ms", fps, avg_frame_time);
-
-                    frame_count = 0;
-                    last_fps_update = now;
-                }
-
-                // Update stats in UI if needed
-                if app.model().show_stats {
-                    let mut scene = app.scene().clone();
-                    update_stats_ui(&app, &mut scene);
-
-                    // Begin render pass
-                    if let Err(e) = backend.begin_pass(&*target) {
-                        log::error!("Failed to begin render pass: {:?}", e);
-                        return;
-                    }
-
-                    // Render the scene
-                    if let Err(e) = app.render(&mut *backend) {
-                        log::error!("Failed to render: {:?}", e);
-                    }
-
-                    // End render pass
-                    if let Err(e) = backend.end_pass() {
-                        log::error!("Failed to end render pass: {:?}", e);
-                    }
-
-                    // Flush commands to GPU
-                    if let Err(e) = backend.flush() {
-                        log::error!("Failed to flush: {:?}", e);
-                    }
-                } else {
-                    // Begin render pass
-                    if let Err(e) = backend.begin_pass(&*target) {
-                        log::error!("Failed to begin render pass: {:?}", e);
-                        return;
-                    }
-
-                    // Render the scene
-                    if let Err(e) = app.render(&mut *backend) {
-                        log::error!("Failed to render: {:?}", e);
-                    }
-
-                    // End render pass
-                    if let Err(e) = backend.end_pass() {
-                        log::error!("Failed to end render pass: {:?}", e);
-                    }
-
-                    // Flush commands to GPU
-                    if let Err(e) = backend.flush() {
-                        log::error!("Failed to flush: {:?}", e);
-                    }
-                }
-
-                window.request_redraw();
             }
             Event::MainEventsCleared => {
-                window.request_redraw();
+                // Check if we need to update our rendering
+                let needs_render = {
+                    let mut app = app_clone.lock().unwrap();
+                    app.needs_render()
+                };
+
+                if needs_render {
+                    let mut app = app_clone.lock().unwrap();
+                    match app.render_incremental(&scene) {
+                        Ok((new_scene, _modified)) => {
+                            scene = new_scene;
+                            update_stats_ui(&app, &mut scene);
+                            backend.prepare_frame(&target).unwrap();
+                            backend.render_scene(&scene, &mut render_ctx).unwrap();
+                            backend.present_frame(&target).unwrap();
+                        }
+                        Err(e) => {
+                            eprintln!("Render error: {}", e);
+                        }
+                    }
+                }
             }
-            _ => (),
+            _ => {}
         }
-    });
+    })
+}
+
+#[cfg(not(feature = "ui"))]
+fn main() {
+    println!("Run with the 'ui' feature to see the application.");
 }
