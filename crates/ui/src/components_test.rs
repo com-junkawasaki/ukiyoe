@@ -445,7 +445,7 @@ mod test_listview {
             ])
             .with_height(Dimension::Pixels(200.0))
             .with_width(Dimension::Pixels(300.0))
-            .with_item_gap(Dimension::Pixels(10.0))
+            .with_item_gap(10.0)
             .scrollable(true);
 
         // Convert to Element enum
@@ -506,31 +506,25 @@ mod test_listview {
 
     #[test]
     fn test_list_view_styling() {
-        let mut style = Style::new();
-        style = style.background_color(Color::rgba(0.9, 0.9, 0.9, 1.0));
-        style = style.border_width(1.0);
+        let style = Style::new()
+            .background_color(Color::rgba(0.9, 0.9, 0.9, 1.0))
+            .border_width(1.0);
 
         let list_view = ListView::new()
-            .direction("vertical".to_string())
-            .with_style(StyleProperties(
-                [(String::from("style"), Attribute::Style(style))]
-                    .iter()
-                    .cloned()
-                    .collect(),
-            ));
+            .with_style(StyleProperties::new()
+                .with_attr("style", Attribute::Style(style, "".to_string())));
 
         let element: Element = list_view.into();
         match element {
             Element::ListView { attributes, .. } => {
                 let found_style_attr = attributes.iter().find_map(|a| match a {
-                    Attribute::Style(s) => Some(s),
+                    Attribute::Style(s, _) => Some(s),
                     _ => None,
                 });
                 assert!(found_style_attr.is_some(), "Style attribute not found");
-                if let Some(s) = found_style_attr {
-                    assert_eq!(s.background_color, Some(Color::rgba(0.9, 0.9, 0.9, 1.0)));
-                    assert_eq!(s.border_width, Some(1.0));
-                }
+                let s = found_style_attr.unwrap();
+                assert_eq!(s.background_color, Some(Color::rgba(0.9, 0.9, 0.9, 1.0)));
+                assert_eq!(s.border_width, Some(1.0));
             }
             _ => panic!("Expected ListView element"),
         }

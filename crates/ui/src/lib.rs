@@ -74,3 +74,17 @@ pub mod prelude {
 
 // #[cfg(test)]
 // mod tests {
+
+// Re-export components for easy use
+pub use components::BasicContainer;
+pub use components::Button;
+pub use components::Text;
+// Add more exports as they're implemented properly
+
+// Re-exports for types
+pub use layout::Layout;
+pub use layout::FlexDirection;
+pub use styling::Color;
+pub use styling::Dimension;
+pub use styling::Spacing;
+pub use styling::StyleProperties;

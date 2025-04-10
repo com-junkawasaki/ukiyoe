@@ -41,15 +41,15 @@ pub trait Component {
     fn build(self) -> Element;
 }
 
-/// Container Component
+/// Basic Container Component
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct Container {
+pub struct BasicContainer {
     pub attributes: Vec<Attribute>,
     pub children: Vec<Element>,
     pub events: Vec<Event>,
 }
 
-impl Container {
+impl BasicContainer {
     pub fn new() -> Self {
         Self::default()
     }
@@ -59,11 +59,9 @@ impl Container {
         self
     }
 
-    pub fn with_style(mut self, style: StyleProperties) -> Self {
+    pub fn with_style(self, _style: StyleProperties) -> Self {
         // Need to decide how StyleProperties maps to Attribute::Style
-        // Maybe StyleProperties should just *be* the value in Attribute::Style?
-        // For now, let's assume StyleProperties holds a Style struct
-        // self.attributes.push(Attribute::Style(style)); // Need Style, not StyleProperties
+        // For now, just return self unchanged
         self
     }
 
@@ -88,9 +86,19 @@ impl Container {
     }
 }
 
-impl Component for Container {
+impl Component for BasicContainer {
     fn build(self) -> Element {
         self.into()
+    }
+}
+
+impl From<BasicContainer> for Element {
+    fn from(container: BasicContainer) -> Self {
+        Element::Container {
+            attributes: container.attributes,
+            children: container.children,
+            events: container.events,
+        }
     }
 }
 
@@ -230,6 +238,20 @@ impl Button {
 impl Component for Button {
     fn build(self) -> Element {
         self.into()
+    }
+}
+
+impl From<Button> for Element {
+    fn from(button: Button) -> Self {
+        Element::Button {
+            attributes: vec![],
+            events: if let Some(event) = button.on_click {
+                vec![event]
+            } else {
+                vec![]
+            },
+            text: button.text,
+        }
     }
 }
 
@@ -523,19 +545,7 @@ impl Container {
 
     /// Set additional style properties
     pub fn with_style(mut self, style: impl Into<StyleProperties>) -> Self {
-        let new_style = style.into();
-
-        // Merge with existing style if any
-        if let Some(existing) = self.style {
-            let mut merged = existing;
-            for (key, value) in new_style.0 {
-                merged.0.insert(key, value);
-            }
-            self.style = Some(merged);
-        } else {
-            self.style = Some(new_style);
-        }
-
+        self.style = Some(style.into());
         self
     }
 
@@ -1622,8 +1632,10 @@ impl Modal {
     pub fn with_width(mut self, width: impl Into<Dimension>) -> Self {
         let dim = width.into();
         self.width = Some(dim);
-        self.attributes
-            .push(Attribute::Style(Style::new().width_dim(dim))); // Example
+        self.attributes.push(Attribute::Style(
+            Style::new().width_dim(dim),
+            "width".to_string(),
+        )); // Example
         self
     }
 
@@ -1631,8 +1643,10 @@ impl Modal {
     pub fn with_height(mut self, height: impl Into<Dimension>) -> Self {
         let dim = height.into();
         self.height = Some(dim);
-        self.attributes
-            .push(Attribute::Style(Style::new().height_dim(dim))); // Example
+        self.attributes.push(Attribute::Style(
+            Style::new().height_dim(dim),
+            "height".to_string(),
+        )); // Example
         self
     }
 
@@ -1641,6 +1655,7 @@ impl Modal {
         self.attributes.push(Attribute::String(
             "background-color".to_string(),
             color.into().to_string(),
+            "backgroundColor".to_string(),
         ));
         self
     }
