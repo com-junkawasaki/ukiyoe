@@ -1,6 +1,6 @@
+use log::info;
 use sycamore::prelude::*;
 use wasm_bindgen::prelude::*;
-use log::info;
 
 mod components;
 
@@ -22,4 +22,4 @@ pub fn render() {
             }
         }
     });
-} 
+}

@@ -14,4 +14,4 @@ pub fn Navbar<G: GenericNode>() -> Template<G> {
             }
         }
     }
-} 
+}

@@ -404,7 +404,7 @@ impl Element {
     /// Create a new element
     pub fn new(tag: impl Into<String>) -> Self {
         let tag_str = tag.into();
-        
+
         // Create appropriate element based on tag
         match tag_str.as_str() {
             "container" => Element::Container {
@@ -628,8 +628,9 @@ impl From<components::ListView> for Element {
         let direction_str = match comp.direction {
             components::ListDirection::Vertical => "vertical",
             components::ListDirection::Horizontal => "horizontal",
-        }.to_string();
-        
+        }
+        .to_string();
+
         // Create a new ListView element
         Element::ListView {
             attributes: comp.attributes,

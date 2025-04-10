@@ -13,8 +13,11 @@ mod tests {
 
         // Create 3 items for testing
         for i in 1..=3 {
-            let text_element = Element::new("text")
-                .with_attribute(Attribute::String("content".to_string(), format!("Item {}", i), "".to_string()));
+            let text_element = Element::new("text").with_attribute(Attribute::String(
+                "content".to_string(),
+                format!("Item {}", i),
+                "".to_string(),
+            ));
             list.add_item(text_element);
         }
 
@@ -48,8 +51,20 @@ mod tests {
                 // Should have overflow attribute set to scroll-y (for vertical list)
                 let overflow_attr = attributes
                     .iter()
-                    .find(|attr| if let Attribute::String(key, _, _) = attr { key == "overflow" } else { false })
-                    .map(|attr| if let Attribute::String(_, value, _) = attr { value } else { "" });
+                    .find(|attr| {
+                        if let Attribute::String(key, _, _) = attr {
+                            key == "overflow"
+                        } else {
+                            false
+                        }
+                    })
+                    .map(|attr| {
+                        if let Attribute::String(_, value, _) = attr {
+                            value
+                        } else {
+                            ""
+                        }
+                    });
 
                 assert!(overflow_attr.is_some(), "Should have overflow attribute");
                 assert_eq!(overflow_attr.unwrap(), "scroll-y");
@@ -57,8 +72,20 @@ mod tests {
                 // Check that height is set to 300px
                 let height_attr = attributes
                     .iter()
-                    .find(|attr| if let Attribute::Number(key, _, _) = attr { key == "height" } else { false })
-                    .map(|attr| if let Attribute::Number(_, value, _) = attr { value } else { &0.0 });
+                    .find(|attr| {
+                        if let Attribute::Number(key, _, _) = attr {
+                            key == "height"
+                        } else {
+                            false
+                        }
+                    })
+                    .map(|attr| {
+                        if let Attribute::Number(_, value, _) = attr {
+                            value
+                        } else {
+                            &0.0
+                        }
+                    });
 
                 assert!(height_attr.is_some(), "Should have height attribute");
                 assert_eq!(*height_attr.unwrap(), 300.0);
@@ -66,8 +93,20 @@ mod tests {
                 // Check that width is set to 200px
                 let width_attr = attributes
                     .iter()
-                    .find(|attr| if let Attribute::Number(key, _, _) = attr { key == "width" } else { false })
-                    .map(|attr| if let Attribute::Number(_, value, _) = attr { value } else { &0.0 });
+                    .find(|attr| {
+                        if let Attribute::Number(key, _, _) = attr {
+                            key == "width"
+                        } else {
+                            false
+                        }
+                    })
+                    .map(|attr| {
+                        if let Attribute::Number(_, value, _) = attr {
+                            value
+                        } else {
+                            &0.0
+                        }
+                    });
 
                 assert!(width_attr.is_some(), "Should have width attribute");
                 assert_eq!(*width_attr.unwrap(), 200.0);
@@ -78,15 +117,27 @@ mod tests {
                 // Check inner container
                 match &children[0] {
                     Element::Container {
-                        attributes: inner_attrs, 
-                        children: inner_children, 
+                        attributes: inner_attrs,
+                        children: inner_children,
                         events: _,
                     } => {
                         // Check layout - should be vertical
                         let layout_attr = inner_attrs
                             .iter()
-                            .find(|attr| if let Attribute::String(key, _, _) = attr { key == "layout" } else { false })
-                            .map(|attr| if let Attribute::String(_, value, _) = attr { value } else { "" });
+                            .find(|attr| {
+                                if let Attribute::String(key, _, _) = attr {
+                                    key == "layout"
+                                } else {
+                                    false
+                                }
+                            })
+                            .map(|attr| {
+                                if let Attribute::String(_, value, _) = attr {
+                                    value
+                                } else {
+                                    ""
+                                }
+                            });
 
                         assert!(layout_attr.is_some(), "Should have layout attribute");
                         assert_eq!(layout_attr.unwrap(), "vertical");
@@ -94,8 +145,20 @@ mod tests {
                         // Check gap
                         let gap_attr = inner_attrs
                             .iter()
-                            .find(|attr| if let Attribute::Number(key, _, _) = attr { key == "gap" } else { false })
-                            .map(|attr| if let Attribute::Number(_, value, _) = attr { value } else { &0.0 });
+                            .find(|attr| {
+                                if let Attribute::Number(key, _, _) = attr {
+                                    key == "gap"
+                                } else {
+                                    false
+                                }
+                            })
+                            .map(|attr| {
+                                if let Attribute::Number(_, value, _) = attr {
+                                    value
+                                } else {
+                                    &0.0
+                                }
+                            });
 
                         assert!(gap_attr.is_some(), "Should have gap attribute");
                         assert_eq!(*gap_attr.unwrap(), 10.0);
@@ -137,8 +200,20 @@ mod tests {
                 // Should have overflow attribute set to scroll-x for horizontal scrolling
                 let overflow_attr = attributes
                     .iter()
-                    .find(|attr| if let Attribute::String(key, _, _) = attr { key == "overflow" } else { false })
-                    .map(|attr| if let Attribute::String(_, value, _) = attr { value } else { "" });
+                    .find(|attr| {
+                        if let Attribute::String(key, _, _) = attr {
+                            key == "overflow"
+                        } else {
+                            false
+                        }
+                    })
+                    .map(|attr| {
+                        if let Attribute::String(_, value, _) = attr {
+                            value
+                        } else {
+                            ""
+                        }
+                    });
 
                 assert!(overflow_attr.is_some(), "Should have overflow attribute");
                 assert_eq!(overflow_attr.unwrap(), "scroll-x");
@@ -149,15 +224,27 @@ mod tests {
                 // Check inner container
                 match &children[0] {
                     Element::Container {
-                        attributes: inner_attrs, 
-                        children: inner_children, 
+                        attributes: inner_attrs,
+                        children: inner_children,
                         events: _,
                     } => {
                         // Check layout - should be horizontal
                         let layout_attr = inner_attrs
                             .iter()
-                            .find(|attr| if let Attribute::String(key, _, _) = attr { key == "layout" } else { false })
-                            .map(|attr| if let Attribute::String(_, value, _) = attr { value } else { "" });
+                            .find(|attr| {
+                                if let Attribute::String(key, _, _) = attr {
+                                    key == "layout"
+                                } else {
+                                    false
+                                }
+                            })
+                            .map(|attr| {
+                                if let Attribute::String(_, value, _) = attr {
+                                    value
+                                } else {
+                                    ""
+                                }
+                            });
 
                         assert!(layout_attr.is_some(), "Should have layout attribute");
                         assert_eq!(layout_attr.unwrap(), "horizontal");
@@ -191,8 +278,20 @@ mod tests {
                 // Should have layout set to vertical
                 let layout_attr = attributes
                     .iter()
-                    .find(|attr| if let Attribute::String(key, _, _) = attr { key == "layout" } else { false })
-                    .map(|attr| if let Attribute::String(_, value, _) = attr { value } else { "" });
+                    .find(|attr| {
+                        if let Attribute::String(key, _, _) = attr {
+                            key == "layout"
+                        } else {
+                            false
+                        }
+                    })
+                    .map(|attr| {
+                        if let Attribute::String(_, value, _) = attr {
+                            value
+                        } else {
+                            ""
+                        }
+                    });
 
                 assert!(layout_attr.is_some(), "Should have layout attribute");
                 assert_eq!(layout_attr.unwrap(), "vertical");
@@ -214,24 +313,35 @@ mod tests {
             bottom: Dimension::Pixels(10.0),
             left: Dimension::Pixels(10.0),
         };
-        
-        let list = create_sample_list_view(ListDirection::Vertical)
-            .with_padding(padding);
+
+        let list = create_sample_list_view(ListDirection::Vertical).with_padding(padding);
 
         // Convert to Element
         let element: Element = list.into();
 
         // ListView with padding should have padding attribute
         match element {
-            Element::Container { 
-                attributes, 
+            Element::Container {
+                attributes,
                 events: _,
-                children: _, 
+                children: _,
             } => {
                 let padding_attr = attributes
                     .iter()
-                    .find(|attr| if let Attribute::Number(key, _, _) = attr { key == "padding" } else { false })
-                    .map(|attr| if let Attribute::Number(_, value, _) = attr { value } else { &0.0 });
+                    .find(|attr| {
+                        if let Attribute::Number(key, _, _) = attr {
+                            key == "padding"
+                        } else {
+                            false
+                        }
+                    })
+                    .map(|attr| {
+                        if let Attribute::Number(_, value, _) = attr {
+                            value
+                        } else {
+                            &0.0
+                        }
+                    });
 
                 assert!(padding_attr.is_some(), "Should have padding attribute");
                 assert_eq!(*padding_attr.unwrap(), 10.0);
@@ -245,8 +355,22 @@ mod tests {
     fn test_list_view_with_custom_style() {
         // Create a list view with custom style
         let mut style = StyleProperties::new();
-        style.0.insert("background-color".to_string(), Attribute::String("background-color".to_string(), "#f0f0f0".to_string(), "".to_string()));
-        style.0.insert("border-radius".to_string(), Attribute::String("border-radius".to_string(), "4px".to_string(), "".to_string()));
+        style.0.insert(
+            "background-color".to_string(),
+            Attribute::String(
+                "background-color".to_string(),
+                "#f0f0f0".to_string(),
+                "".to_string(),
+            ),
+        );
+        style.0.insert(
+            "border-radius".to_string(),
+            Attribute::String(
+                "border-radius".to_string(),
+                "4px".to_string(),
+                "".to_string(),
+            ),
+        );
 
         let list = create_sample_list_view(ListDirection::Vertical).with_style(style);
 
@@ -255,25 +379,55 @@ mod tests {
 
         // ListView with custom style should have style attributes
         match element {
-            Element::Container { 
-                attributes, 
-                events: _, 
-                children: _, 
+            Element::Container {
+                attributes,
+                events: _,
+                children: _,
             } => {
                 let bg_color_attr = attributes
                     .iter()
-                    .find(|attr| if let Attribute::String(key, _, _) = attr { key == "background-color" } else { false })
-                    .map(|attr| if let Attribute::String(_, value, _) = attr { value } else { "" });
+                    .find(|attr| {
+                        if let Attribute::String(key, _, _) = attr {
+                            key == "background-color"
+                        } else {
+                            false
+                        }
+                    })
+                    .map(|attr| {
+                        if let Attribute::String(_, value, _) = attr {
+                            value
+                        } else {
+                            ""
+                        }
+                    });
 
-                assert!(bg_color_attr.is_some(), "Should have background-color attribute");
+                assert!(
+                    bg_color_attr.is_some(),
+                    "Should have background-color attribute"
+                );
                 assert_eq!(bg_color_attr.unwrap(), "#f0f0f0");
 
                 let border_radius_attr = attributes
                     .iter()
-                    .find(|attr| if let Attribute::String(key, _, _) = attr { key == "border-radius" } else { false })
-                    .map(|attr| if let Attribute::String(_, value, _) = attr { value } else { "" });
+                    .find(|attr| {
+                        if let Attribute::String(key, _, _) = attr {
+                            key == "border-radius"
+                        } else {
+                            false
+                        }
+                    })
+                    .map(|attr| {
+                        if let Attribute::String(_, value, _) = attr {
+                            value
+                        } else {
+                            ""
+                        }
+                    });
 
-                assert!(border_radius_attr.is_some(), "Should have border-radius attribute");
+                assert!(
+                    border_radius_attr.is_some(),
+                    "Should have border-radius attribute"
+                );
                 assert_eq!(border_radius_attr.unwrap(), "4px");
             }
             _ => panic!("Element should be a Container"),
@@ -290,9 +444,11 @@ mod tests {
             .scrollable(true);
 
         // Add some regular items
-        parent_list.add_item(
-            Element::new("text").with_attribute(Attribute::String("content".to_string(), "Parent Item 1".to_string(), "".to_string())),
-        );
+        parent_list.add_item(Element::new("text").with_attribute(Attribute::String(
+            "content".to_string(),
+            "Parent Item 1".to_string(),
+            "".to_string(),
+        )));
 
         // Create a nested ListView as an item
         let mut nested_list = ListView::new()
@@ -303,29 +459,32 @@ mod tests {
 
         // Add items to the nested list
         for i in 1..=3 {
-            nested_list.add_item(
-                Element::new("text")
-                    .with_attribute(Attribute::String("content".to_string(), format!("Nested Item {}", i), "".to_string())),
-            );
+            nested_list.add_item(Element::new("text").with_attribute(Attribute::String(
+                "content".to_string(),
+                format!("Nested Item {}", i),
+                "".to_string(),
+            )));
         }
 
         // Add the nested list as an item to the parent list
         parent_list.add_item(nested_list);
 
         // Add another regular item
-        parent_list.add_item(
-            Element::new("text").with_attribute(Attribute::String("content".to_string(), "Parent Item 2".to_string(), "".to_string())),
-        );
+        parent_list.add_item(Element::new("text").with_attribute(Attribute::String(
+            "content".to_string(),
+            "Parent Item 2".to_string(),
+            "".to_string(),
+        )));
 
         // Convert to Element
         let element: Element = parent_list.into();
 
         // Verify the nested structure
         match element {
-            Element::Container { 
-                children, 
+            Element::Container {
+                children,
                 events: _,
-                attributes: _, 
+                attributes: _,
             } => {
                 // Should have one child (the flex container)
                 assert_eq!(
@@ -337,7 +496,7 @@ mod tests {
                 // Verify the flex container child
                 match &children[0] {
                     Element::Container {
-                        children: inner_children, 
+                        children: inner_children,
                         events: _,
                         attributes: _,
                     } => {

@@ -36,10 +36,18 @@ mod tests {
                 .with_attribute(Attribute::String(
                     "class".to_string(),
                     "container".to_string(),
-                    "".to_string()
+                    "".to_string(),
                 ))
-                .with_attribute(Attribute::Number("width".to_string(), 100.0, "".to_string()))
-                .with_attribute(Attribute::Boolean("visible".to_string(), true, "".to_string()));
+                .with_attribute(Attribute::Number(
+                    "width".to_string(),
+                    100.0,
+                    "".to_string(),
+                ))
+                .with_attribute(Attribute::Boolean(
+                    "visible".to_string(),
+                    true,
+                    "".to_string(),
+                ));
 
             match element {
                 Element::Custom { attributes, .. } => {
@@ -220,16 +228,20 @@ mod tests {
         #[test]
         /// 重要度: 3 - 属性の作成
         fn test_attribute_creation() {
-            let string_attr = Attribute::String("class".to_string(), "container".to_string(), "".to_string());
+            let string_attr =
+                Attribute::String("class".to_string(), "container".to_string(), "".to_string());
             let number_attr = Attribute::Number("width".to_string(), 100.0, "".to_string());
             let bool_attr = Attribute::Boolean("visible".to_string(), true, "".to_string());
             let str_array_attr = Attribute::StringArray(
                 "classes".to_string(),
                 vec!["one".to_string(), "two".to_string()],
-                "".to_string()
+                "".to_string(),
             );
-            let num_array_attr =
-                Attribute::NumberArray("padding".to_string(), vec![10.0, 20.0, 10.0, 20.0], "".to_string());
+            let num_array_attr = Attribute::NumberArray(
+                "padding".to_string(),
+                vec![10.0, 20.0, 10.0, 20.0],
+                "".to_string(),
+            );
 
             match string_attr {
                 Attribute::String(key, value, _) => {

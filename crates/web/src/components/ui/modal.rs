@@ -68,4 +68,4 @@ pub fn Modal<'a, G: GenericNode>(props: ModalProps<'a, G>) -> Template<G> {
             template! { }
         })
     }
-} 
+}

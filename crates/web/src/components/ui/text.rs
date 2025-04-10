@@ -41,4 +41,4 @@ pub fn Text<'a, G: GenericNode>(props: TextProps<'a>) -> Template<G> {
             (props.content)
         }
     }
-} 
+}

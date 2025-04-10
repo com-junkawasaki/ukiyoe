@@ -1,6 +1,6 @@
-use sycamore::prelude::*;
-use crate::components::ui::list_view::{ListView, ListViewProps};
 use crate::components::ui::container::{Container, ContainerProps};
+use crate::components::ui::list_view::{ListView, ListViewProps};
+use sycamore::prelude::*;
 
 // Demo types
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,7 +15,7 @@ pub enum DemoType {
 pub fn DemoSelector<G: GenericNode>() -> Template<G> {
     // Current selected demo
     let selected_demo = create_signal(DemoType::ListView);
-    
+
     // Create list items for the list view demo
     let list_items = create_signal(vec![
         "List Item 1".to_string(),
@@ -90,4 +90,4 @@ pub fn DemoSelector<G: GenericNode>() -> Template<G> {
             }
         }
     }
-} 
+}

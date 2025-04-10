@@ -39,4 +39,4 @@ pub fn Container<'a, G: GenericNode>(props: ContainerProps<'a, G>) -> Template<G
             (props.children.call())
         }
     }
-} 
+}

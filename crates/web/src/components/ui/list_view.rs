@@ -54,4 +54,4 @@ pub fn ListView<'a, G: GenericNode>(props: ListViewProps<'a, G>) -> Template<G> 
             }
         }
     }
-} 
+}

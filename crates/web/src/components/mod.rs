@@ -1,3 +1,3 @@
-pub mod navbar;
 pub mod demos;
-pub mod ui; 
+pub mod navbar;
+pub mod ui;
