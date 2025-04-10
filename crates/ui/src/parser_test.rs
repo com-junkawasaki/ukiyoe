@@ -31,11 +31,11 @@ mod tests {
                     // Verify button attributes
                     assert!(attributes.iter().any(|attr| matches!(
                         attr,
-                        Attribute::Number(key, value) if key == "width" && *value == 100.0
+                        Attribute::Number(key, value, _) if key == "width" && *value == 100.0
                     )));
                     assert!(attributes.iter().any(|attr| matches!(
                         attr,
-                        Attribute::Number(key, value) if key == "height" && *value == 40.0
+                        Attribute::Number(key, value, _) if key == "height" && *value == 40.0
                     )));
 
                     // Verify text child
@@ -82,7 +82,7 @@ mod tests {
                     // Verify layout
                     assert!(attributes.iter().any(|attr| matches!(
                         attr,
-                        Attribute::Layout(l) if l.direction == Some(FlexDirection::Column) && l.gap == Some(Dimension::Pixels(10.0))
+                        Attribute::Layout(l, _) if l.direction == Some(FlexDirection::Column) && l.gap == Some(Dimension::Pixels(10.0))
                     )));
 
                     // Verify children
@@ -92,7 +92,7 @@ mod tests {
                             assert_eq!(text, "Header");
                             assert!(attributes.iter().any(|attr| matches!(
                                 attr,
-                                Attribute::Number(key, value) if key == "fontSize" && *value == 24.0
+                                Attribute::Number(key, value, _) if key == "fontSize" && *value == 24.0
                             )));
                         }
                         _ => panic!("First child should be text element"),
@@ -138,19 +138,19 @@ mod tests {
                     // Verify styling attributes
                     assert!(attributes.iter().any(|attr| matches!(
                         attr,
-                        Attribute::NumberArray(key, value) if key == "color" && value == &vec![1.0, 0.0, 0.0, 1.0]
+                        Attribute::NumberArray(key, value, _) if key == "color" && value == &vec![1.0, 0.0, 0.0, 1.0]
                     )));
                     assert!(attributes.iter().any(|attr| matches!(
                         attr,
-                        Attribute::Number(key, value) if key == "fontSize" && *value == 18.0
+                        Attribute::Number(key, value, _) if key == "fontSize" && *value == 18.0
                     )));
                     assert!(attributes.iter().any(|attr| matches!(
                         attr,
-                        Attribute::String(key, value) if key == "fontWeight" && value == "bold"
+                        Attribute::String(key, value, _) if key == "fontWeight" && value == "bold"
                     )));
                     assert!(attributes.iter().any(|attr| matches!(
                         attr,
-                        Attribute::Boolean(key, value) if key == "centerText" && *value == true
+                        Attribute::Boolean(key, value, _) if key == "centerText" && *value == true
                     )));
                 }
                 _ => panic!("Should parse to a text element"),
@@ -188,6 +188,143 @@ mod tests {
                     "Should fail to parse invalid input: {}",
                     input
                 );
+            }
+        }
+
+        #[test]
+        /// 重要度: 4 - レイアウト解析テスト
+        fn test_parse_layout() {
+            let input = r#"{
+                "element_type": "container",
+                "attributes": [
+                    {
+                        "Layout": {
+                            "direction": "column",
+                            "gap": 10.0
+                        },
+                        "_": ""
+                    }
+                ]
+            }"#;
+
+            let result = Element::parse_from_json(input);
+            assert!(result.is_ok());
+            
+            let element = result.unwrap();
+            match element {
+                Element::Custom { attributes, .. } => {
+                    // Find the layout attribute
+                    assert!(attributes.iter().any(|attr| {
+                        matches!(attr, Attribute::Layout(l, _) if l.direction == Some(FlexDirection::Column) && l.gap == Some(Dimension::Pixels(10.0)))
+                    }));
+                }
+                _ => panic!("Expected Custom element"),
+            }
+        }
+
+        #[test]
+        /// 重要度: 4 - スタイル解析テスト
+        fn test_parse_style() {
+            let input = r#"{
+                "element_type": "text",
+                "attributes": [
+                    {
+                        "Number": ["fontSize", 24.0, ""]
+                    },
+                    {
+                        "Style": {
+                            "backgroundColor": [0.0, 0.0, 0.0, 0.8],
+                            "color": [1.0, 1.0, 1.0, 1.0],
+                            "fontWeight": "bold"
+                        },
+                        "_": ""
+                    }
+                ]
+            }"#;
+
+            let result = Element::parse_from_json(input);
+            assert!(result.is_ok());
+            
+            let element = result.unwrap();
+            match element {
+                Element::Custom { attributes, .. } => {
+                    // Check fontSize
+                    assert!(attributes.iter().any(|attr| {
+                        matches!(attr, Attribute::Number(key, value, _) if key == "fontSize" && *value == 24.0)
+                    }));
+                    
+                    // Find the style attribute
+                    let style_attr = attributes.iter().find_map(|attr| {
+                        if let Attribute::Style(style, _) = attr {
+                            Some(style)
+                        } else {
+                            None
+                        }
+                    });
+                    
+                    assert!(style_attr.is_some());
+                    let style = style_attr.unwrap();
+                    
+                    // Verify style properties
+                    assert_eq!(style.background_color, Some(Color::rgba(0.0, 0.0, 0.0, 0.8)));
+                    assert_eq!(style.color, Some(Color::rgba(1.0, 1.0, 1.0, 1.0)));
+                    assert_eq!(style.font_weight, Some("bold".to_string()));
+                }
+                _ => panic!("Expected Custom element"),
+            }
+        }
+
+        #[test]
+        /// 重要度: 3 - カスタム属性解析テスト
+        fn test_parse_custom_attributes() {
+            let input = r#"{
+                "element_type": "custom",
+                "attributes": [
+                    {
+                        "String": ["id", "custom-element", ""]
+                    },
+                    {
+                        "NumberArray": ["color", [1.0, 0.0, 0.0, 1.0], ""]
+                    },
+                    {
+                        "Number": ["fontSize", 18.0, ""]
+                    },
+                    {
+                        "String": ["fontWeight", "bold", ""]
+                    },
+                    {
+                        "Boolean": ["centerText", true, ""]
+                    }
+                ]
+            }"#;
+
+            let result = Element::parse_from_json(input);
+            assert!(result.is_ok());
+            
+            let element = result.unwrap();
+            match element {
+                Element::Custom { attributes, .. } => {
+                    // Check NumberArray
+                    assert!(attributes.iter().any(|attr| {
+                        matches!(attr, Attribute::NumberArray(key, value, _) if key == "color" && value == &vec![1.0, 0.0, 0.0, 1.0])
+                    }));
+                    
+                    // Check Number
+                    assert!(attributes.iter().any(|attr| {
+                        matches!(attr, Attribute::Number(key, value, _) if key == "fontSize" && *value == 18.0)
+                    }));
+                    
+                    // Check String
+                    assert!(attributes.iter().any(|attr| {
+                        matches!(attr, Attribute::String(key, value, _) if key == "fontWeight" && value == "bold")
+                    }));
+                    
+                    // Check Boolean
+                    assert!(attributes.iter().any(|attr| {
+                        matches!(attr, Attribute::Boolean(key, value, _) if key == "centerText" && *value == true)
+                    }));
+                }
+                _ => panic!("Expected Custom element"),
             }
         }
     }

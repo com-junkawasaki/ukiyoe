@@ -13,83 +13,147 @@ mod tests {
 
         #[test]
         /// 重要度: 5 - レイアウトの基本機能
-        fn test_layout_creation_with_defaults() {
+        fn test_layout_creation() {
+            // Test default layout
             let layout = Layout::new();
-
-            // Verify default properties
-            assert_eq!(layout.direction, FlexDirection::Row);
-            assert_eq!(layout.justify_content, JustifyContent::FlexStart);
-            assert_eq!(layout.align_items, AlignItems::FlexStart);
-            assert_eq!(layout.padding, [0.0, 0.0, 0.0, 0.0]);
-            assert_eq!(layout.margin, [0.0, 0.0, 0.0, 0.0]);
-            assert_eq!(layout.gap, 0.0);
-            assert_eq!(layout.grow, 0.0);
-            assert_eq!(layout.shrink, 1.0);
+            
+            // Direction is Row by default
+            assert_eq!(layout.direction, Some(FlexDirection::Row));
+            assert_eq!(layout.justify_content, Some(JustifyContent::FlexStart));
+            assert_eq!(layout.align_items, Some(AlignItems::FlexStart));
+            
+            // Padding and margin are 0 by default
+            assert_eq!(
+                layout.padding,
+                [
+                    Some(Dimension::Pixels(0.0)),
+                    Some(Dimension::Pixels(0.0)),
+                    Some(Dimension::Pixels(0.0)),
+                    Some(Dimension::Pixels(0.0))
+                ]
+            );
+            assert_eq!(
+                layout.margin,
+                [
+                    Some(Dimension::Pixels(0.0)),
+                    Some(Dimension::Pixels(0.0)),
+                    Some(Dimension::Pixels(0.0)),
+                    Some(Dimension::Pixels(0.0))
+                ]
+            );
+            
+            // Gap, grow, and shrink defaults
+            assert_eq!(layout.gap, Some(Dimension::Pixels(0.0)));
+            assert_eq!(layout.grow, Some(0.0));
+            assert_eq!(layout.shrink, Some(1.0));
         }
 
         #[test]
         /// 重要度: 5 - 方向設定
-        fn test_direction_setting() {
+        fn test_layout_direction() {
+            // Test column direction
             let layout = Layout::new().direction(FlexDirection::Column);
-            assert_eq!(layout.direction, FlexDirection::Column);
-
+            assert_eq!(layout.direction, Some(FlexDirection::Column));
+            
+            // Test row reverse
             let layout = Layout::new().direction(FlexDirection::RowReverse);
-            assert_eq!(layout.direction, FlexDirection::RowReverse);
-
+            assert_eq!(layout.direction, Some(FlexDirection::RowReverse));
+            
+            // Test column reverse
             let layout = Layout::new().direction(FlexDirection::ColumnReverse);
-            assert_eq!(layout.direction, FlexDirection::ColumnReverse);
+            assert_eq!(layout.direction, Some(FlexDirection::ColumnReverse));
         }
 
         #[test]
         /// 重要度: 4 - 配置と整列
-        fn test_justify_and_align() {
+        fn test_layout_alignment() {
+            // Test center alignment
             let layout = Layout::new()
                 .justify_content(JustifyContent::Center)
                 .align_items(AlignItems::Center);
-
-            assert_eq!(layout.justify_content, JustifyContent::Center);
-            assert_eq!(layout.align_items, AlignItems::Center);
-
+            
+            assert_eq!(layout.justify_content, Some(JustifyContent::Center));
+            assert_eq!(layout.align_items, Some(AlignItems::Center));
+            
+            // Test space between/stretch
             let layout = Layout::new()
                 .justify_content(JustifyContent::SpaceBetween)
                 .align_items(AlignItems::Stretch);
-
-            assert_eq!(layout.justify_content, JustifyContent::SpaceBetween);
-            assert_eq!(layout.align_items, AlignItems::Stretch);
+            
+            assert_eq!(layout.justify_content, Some(JustifyContent::SpaceBetween));
+            assert_eq!(layout.align_items, Some(AlignItems::Stretch));
         }
 
         #[test]
         /// 重要度: 4 - マージンとパディング
-        fn test_margins_and_padding() {
-            // Test uniform values
-            let layout = Layout::new().margin(10.0).padding(5.0);
-
-            assert_eq!(layout.margin, [10.0, 10.0, 10.0, 10.0]);
-            assert_eq!(layout.padding, [5.0, 5.0, 5.0, 5.0]);
-
-            // Test individual sides
+        fn test_layout_margin_padding() {
+            // Test uniform margin/padding
+            let layout = Layout::new()
+                .margin(10.0)
+                .padding(5.0);
+            
+            assert_eq!(
+                layout.margin,
+                [
+                    Some(Dimension::Pixels(10.0)),
+                    Some(Dimension::Pixels(10.0)),
+                    Some(Dimension::Pixels(10.0)),
+                    Some(Dimension::Pixels(10.0))
+                ]
+            );
+            assert_eq!(
+                layout.padding,
+                [
+                    Some(Dimension::Pixels(5.0)),
+                    Some(Dimension::Pixels(5.0)),
+                    Some(Dimension::Pixels(5.0)),
+                    Some(Dimension::Pixels(5.0))
+                ]
+            );
+            
+            // Test non-uniform margin/padding
             let layout = Layout::new()
                 .margin_trbl(10.0, 20.0, 30.0, 40.0)
                 .padding_trbl(5.0, 15.0, 25.0, 35.0);
-
-            assert_eq!(layout.margin, [10.0, 20.0, 30.0, 40.0]);
-            assert_eq!(layout.padding, [5.0, 15.0, 25.0, 35.0]);
+            
+            assert_eq!(
+                layout.margin,
+                [
+                    Some(Dimension::Pixels(10.0)),
+                    Some(Dimension::Pixels(20.0)),
+                    Some(Dimension::Pixels(30.0)),
+                    Some(Dimension::Pixels(40.0))
+                ]
+            );
+            assert_eq!(
+                layout.padding,
+                [
+                    Some(Dimension::Pixels(5.0)),
+                    Some(Dimension::Pixels(15.0)),
+                    Some(Dimension::Pixels(25.0)),
+                    Some(Dimension::Pixels(35.0))
+                ]
+            );
         }
 
         #[test]
         /// 重要度: 3 - フレックス成長と縮小
-        fn test_grow_and_shrink() {
-            let layout = Layout::new().grow(1.0).shrink(0.5);
-
-            assert_eq!(layout.grow, 1.0);
-            assert_eq!(layout.shrink, 0.5);
+        fn test_layout_grow_shrink() {
+            // Test grow/shrink
+            let layout = Layout::new()
+                .grow(1.0)
+                .shrink(0.5);
+            
+            assert_eq!(layout.grow, Some(1.0));
+            assert_eq!(layout.shrink, Some(0.5));
         }
 
         #[test]
         /// 重要度: 4 - ギャップ設定
-        fn test_gap_setting() {
+        fn test_layout_gap() {
+            // Test gap
             let layout = Layout::new().gap(15.0);
-            assert_eq!(layout.gap, 15.0);
+            assert_eq!(layout.gap, Some(Dimension::Pixels(15.0)));
         }
 
         #[test]

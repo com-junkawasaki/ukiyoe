@@ -386,8 +386,8 @@ mod tests {
         /// 重要度: 3 - グリッドコンテナのスタイル設定
         fn test_grid_container_with_style() {
             let mut style = Style::default();
-            style.set_background_color([0.9, 0.9, 0.9, 1.0]);
-            style.set_border_width(1.0);
+            style.background_color(Color::rgba(0.9, 0.9, 0.9, 1.0));
+            style.border_width(1.0);
 
             let grid = GridContainer::new()
                 .add_column(100.0)
@@ -409,7 +409,7 @@ mod tests {
                     );
 
                     if let Some(Attribute::Style(style)) = style_attr {
-                        assert_eq!(style.background_color(), [0.9, 0.9, 0.9, 1.0]);
+                        assert_eq!(style.background_color(), Color::rgba(0.9, 0.9, 0.9, 1.0));
                         assert_eq!(style.border_width(), 1.0);
                     }
                 }
@@ -424,6 +424,7 @@ mod test_listview {
     use super::*;
     use crate::components::{ListDirection, ListView};
     use crate::dsl::Element;
+    use crate::styling::{Color, Dimension, Style, StyleProperties};
 
     #[test]
     fn test_listview_creation() {
@@ -658,7 +659,7 @@ mod test_modal {
     #[test]
     /// 重要度: 4 - モーダルの表示/非表示制御
     fn test_modal_hidden() {
-        let modal = Modal::new("Test Modal", vec[]).with_is_open(false);
+        let modal = Modal::new("Test Modal", vec![]).with_is_open(false);
 
         // Convert to Element
         let element: Element = modal.into();
@@ -679,7 +680,7 @@ mod test_modal {
     #[test]
     /// 重要度: 4 - イベントハンドラー確認
     fn test_modal_events() {
-        let modal = Modal::new("Test Modal", vec[]).with_is_open(true).with_on_close(
+        let modal = Modal::new("Test Modal", vec![]).with_is_open(true).with_on_close(
             Event {
                 name: "click".to_string(),
                 event_id: "modal_close".to_string(),
@@ -734,7 +735,7 @@ mod test_modal {
     #[test]
     /// 重要度: 3 - モーダルのデフォルト設定確認
     fn test_modal_default_behaviors() {
-        let modal_default = Modal::new("Default Modal", vec[]).with_is_open(true);
+        let modal_default = Modal::new("Default Modal", vec![]).with_is_open(true);
 
         // Convert to Element
         let element: Element = modal_default.into();
@@ -750,7 +751,7 @@ mod test_modal {
             _ => panic!("Expected Modal element"),
         }
 
-        let modal_disabled = Modal::new("Disabled Modal", vec[])
+        let modal_disabled = Modal::new("Disabled Modal", vec![])
             .with_is_open(true)
             .with_close_on_outside_click(false);
 

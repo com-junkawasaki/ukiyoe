@@ -23,9 +23,12 @@ mod listview_test;
 #[cfg(test)]
 mod listview_test_extended;
 #[cfg(test)]
+mod listview_test_minimal;
+#[cfg(test)]
 mod parser_test;
 #[cfg(test)]
 mod styling_test;
+#[cfg(test)]
 
 pub use components::{
     Accordion, AccordionItem, Attribute, Avatar, Border, Border as BorderProperties, BorderRadius,
