@@ -1,5 +1,5 @@
 use crate::{
-    components::{ListView, Text},
+    components::{ListView, Text, ListDirection},
     dsl::{Attribute, Element, FlexDirection, Layout},
 };
 
@@ -36,6 +36,35 @@ mod listview_minimal_test {
                 assert_eq!(children.len(), 2, "Expected 2 child elements");
             }
             _ => panic!("ListView should convert to a Custom element with tag 'container'"),
+        }
+    }
+
+    #[test]
+    fn test_minimal_listview() {
+        // Create a simple horizontal ListView
+        let mut listview = ListView::new();
+        listview.direction = ListDirection::Horizontal;
+        
+        // Convert to Element
+        let element = Element::from(listview);
+        
+        // Check if it's a container with the correct layout
+        match element {
+            Element::Custom { tag, attributes, .. } => {
+                assert_eq!(tag, "container");
+                
+                // Find the layout attribute
+                let layout_attr = attributes.iter().find(|attr| {
+                    matches!(attr, Attribute::String(name, _, _) if name == "layout")
+                });
+                
+                // Verify layout is "row"
+                assert!(layout_attr.is_some(), "Layout attribute not found");
+                if let Some(Attribute::String(_, value, _)) = layout_attr {
+                    assert_eq!(value, "row");
+                }
+            },
+            _ => panic!("Expected Element::Custom, got something else"),
         }
     }
 } 
