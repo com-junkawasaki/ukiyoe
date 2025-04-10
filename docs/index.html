@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GFTD Renderer Demo</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>GFTD Renderer Demo</h1>
+        <p>A showcase of UI components rendered using the GFTD UI framework</p>
+    </header>
+
+    <main>
+        <section id="demo-container">
+            <h2>Interactive UI Demo</h2>
+            <div id="ui-canvas">
+                <!-- The UI components will be rendered here -->
+                <div class="loading">Loading UI components...</div>
+            </div>
+            <div class="controls">
+                <button id="btn-listview">ListView Demo</button>
+                <button id="btn-container">Container Demo</button>
+                <button id="btn-text">Text Demo</button>
+                <button id="btn-modal">Modal Demo</button>
+            </div>
+        </section>
+
+        <section id="code-preview">
+            <h2>DSL Preview</h2>
+            <pre id="dsl-code"><code>// The DSL code will appear here when a demo is selected</code></pre>
+        </section>
+    </main>
+
+    <footer>
+        <p>GFTD UI Framework | <a href="https://github.com/yourusername/render.gftd.co.jp">GitHub Repository</a></p>
+    </footer>
+
+    <script src="wasm/gftd_ui.js"></script>
+    <script src="script.js"></script>
+</body>
+</html> 
