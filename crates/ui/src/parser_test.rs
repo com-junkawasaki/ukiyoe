@@ -26,6 +26,7 @@ mod tests {
                 Element::Container {
                     attributes,
                     children,
+                    ..
                 } => {
                     // Verify button attributes
                     assert!(attributes.iter().any(|attr| matches!(
@@ -76,6 +77,7 @@ mod tests {
                 Element::Container {
                     attributes,
                     children,
+                    ..
                 } => {
                     // Verify layout
                     assert!(attributes.iter().any(|attr| matches!(

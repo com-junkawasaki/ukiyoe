@@ -13,12 +13,16 @@ pub enum FlexDirection {
 
 impl fmt::Display for FlexDirection {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", match self {
-            FlexDirection::Row => "row",
-            FlexDirection::Column => "column",
-            FlexDirection::RowReverse => "row-reverse",
-            FlexDirection::ColumnReverse => "column-reverse",
-        })
+        write!(
+            f,
+            "{}",
+            match self {
+                FlexDirection::Row => "row",
+                FlexDirection::Column => "column",
+                FlexDirection::RowReverse => "row-reverse",
+                FlexDirection::ColumnReverse => "column-reverse",
+            }
+        )
     }
 }
 
@@ -35,14 +39,18 @@ pub enum JustifyContent {
 
 impl fmt::Display for JustifyContent {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", match self {
-            JustifyContent::FlexStart => "flex-start",
-            JustifyContent::FlexEnd => "flex-end",
-            JustifyContent::Center => "center",
-            JustifyContent::SpaceBetween => "space-between",
-            JustifyContent::SpaceAround => "space-around",
-            JustifyContent::SpaceEvenly => "space-evenly",
-        })
+        write!(
+            f,
+            "{}",
+            match self {
+                JustifyContent::FlexStart => "flex-start",
+                JustifyContent::FlexEnd => "flex-end",
+                JustifyContent::Center => "center",
+                JustifyContent::SpaceBetween => "space-between",
+                JustifyContent::SpaceAround => "space-around",
+                JustifyContent::SpaceEvenly => "space-evenly",
+            }
+        )
     }
 }
 
@@ -58,13 +66,17 @@ pub enum AlignItems {
 
 impl fmt::Display for AlignItems {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", match self {
-            AlignItems::FlexStart => "flex-start",
-            AlignItems::FlexEnd => "flex-end",
-            AlignItems::Center => "center",
-            AlignItems::Stretch => "stretch",
-            AlignItems::Baseline => "baseline",
-        })
+        write!(
+            f,
+            "{}",
+            match self {
+                AlignItems::FlexStart => "flex-start",
+                AlignItems::FlexEnd => "flex-end",
+                AlignItems::Center => "center",
+                AlignItems::Stretch => "stretch",
+                AlignItems::Baseline => "baseline",
+            }
+        )
     }
 }
 
@@ -86,8 +98,7 @@ pub enum AlignSelf {
 }
 
 /// Layout struct for UI components
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[derive(Default)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct Layout {
     /// Direction of the layout
     pub direction: Option<FlexDirection>,

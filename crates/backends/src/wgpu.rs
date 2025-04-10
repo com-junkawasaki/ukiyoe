@@ -77,16 +77,8 @@ pub struct WgpuTarget {
 }
 
 impl WgpuTarget {
-    fn new(
-        id: u64,
-        width: u32,
-        height: u32,
-    ) -> Self {
-        Self {
-            id,
-            width,
-            height,
-        }
+    fn new(id: u64, width: u32, height: u32) -> Self {
+        Self { id, width, height }
     }
 }
 
@@ -162,60 +154,92 @@ impl WgpuBackend {
         })
     }
 
-    // Helper method to ensure adapter is initialized
-    async fn ensure_adapter(&mut self) -> Result<&wgpu::Adapter> {
+    /// Ensures the adapter is initialized.
+    /// This function takes `&mut self` because it might initialize the adapter,
+    /// but it doesn't hold the borrow after returning.
+    /// Callers should borrow `self.adapter` immutably after calling this.
+    async fn ensure_adapter_initialized(&mut self) -> Result<()> {
         if self.adapter.is_none() {
+            // Create adapter options based on backend features or user preferences
+            let adapter_options = wgpu::RequestAdapterOptions {
+                power_preference: wgpu::PowerPreference::default(), // Or HighPerformance
+                force_fallback_adapter: false,
+                compatible_surface: None, // No surface needed just for adapter/device
+            };
+
             let adapter = self
                 .instance
-                .request_adapter(&wgpu::RequestAdapterOptions {
-                    power_preference: wgpu::PowerPreference::default(),
-                    compatible_surface: None,
-                    force_fallback_adapter: false,
-                })
+                .request_adapter(&adapter_options)
                 .await
-                .ok_or_else(|| anyhow!("Failed to find an appropriate adapter"))?;
-
+                .ok_or_else(|| anyhow!("Failed to request adapter"))?;
             self.adapter = Some(adapter);
         }
-
-        Ok(self.adapter.as_ref().unwrap())
+        Ok(())
     }
 
-    // Helper method to ensure device and queue are initialized
-    async fn ensure_device_queue(&mut self) -> Result<(&wgpu::Device, &wgpu::Queue)> {
+    /// Ensures the device and queue are initialized.
+    /// This function takes `&mut self` because it might initialize them,
+    /// but it doesn't hold the borrow after returning.
+    /// Callers should borrow `self.device` and `self.queue` immutably after calling this.
+    async fn ensure_device_queue_initialized(&mut self) -> Result<()> {
+        // Ensure adapter is initialized first, without holding a mutable borrow
+        // Check if adapter exists, if not, initialize it.
+        if self.adapter.is_none() {
+            // Check before async call
+            self.ensure_adapter_initialized().await?;
+        }
+
+        // Now check device/queue
         if self.device.is_none() || self.queue.is_none() {
-            let adapter = self.ensure_adapter().await?;
+            // Now we know self.adapter is Some, borrow it immutably
+            let adapter = self
+                .adapter
+                .as_ref()
+                .ok_or_else(|| anyhow!("Adapter should be initialized but wasn't"))?;
 
             let (device, queue) = adapter
                 .request_device(
                     &wgpu::DeviceDescriptor {
-                        required_features: wgpu::Features::empty(),
-                        required_limits: wgpu::Limits::default(),
-                        label: Some("GFTD Render Device"),
+                        required_features: wgpu::Features::TEXTURE_BINDING_ARRAY | wgpu::Features::SAMPLED_TEXTURE_AND_STORAGE_BUFFER_ARRAY_NON_UNIFORM_INDEXING | wgpu::Features::UNIFORM_BUFFER_AND_STORAGE_TEXTURE_ARRAY_NON_UNIFORM_INDEXING, // Example features
+                        required_limits: if cfg!(target_arch = "wasm32") {
+                             wgpu::Limits::downlevel_webgl2_defaults()
+                        } else {
+                            wgpu::Limits::default()
+                        },
+                        label: Some("GFTD Device"),
                     },
-                    None,
+                    None, // Trace path
                 )
-                .await
-                .map_err(|e| anyhow!("Failed to create device: {:?}", e))?;
-
+                .await?;
             self.device = Some(device);
             self.queue = Some(queue);
         }
-
-        Ok((self.device.as_ref().unwrap(), self.queue.as_ref().unwrap()))
+        Ok(())
     }
 }
 
 impl RenderBackend for WgpuBackend {
     fn init(&mut self) -> Result<()> {
-        // WGPU initialization will be done lazily
+        // Pre-initialize adapter and device/queue to avoid blocking later
+        futures::executor::block_on(self.ensure_adapter_initialized())?;
+        futures::executor::block_on(self.ensure_device_queue_initialized())?;
         Ok(())
     }
 
     fn create_window_target(&mut self, window: &dyn Any) -> Result<Box<dyn RenderTarget>> {
-        // Ensure adapter and device/queue *before* borrowing self.instance or self.surfaces
-        let adapter = futures::executor::block_on(self.ensure_adapter())?;
-        let (device, _) = futures::executor::block_on(self.ensure_device_queue())?;
+        // Ensure adapter and device/queue are initialized
+        futures::executor::block_on(self.ensure_adapter_initialized())?;
+        futures::executor::block_on(self.ensure_device_queue_initialized())?;
+
+        // Now borrow the initialized components immutably
+        let adapter = self
+            .adapter
+            .as_ref()
+            .ok_or_else(|| anyhow!("Adapter not initialized"))?;
+        let device = self
+            .device
+            .as_ref()
+            .ok_or_else(|| anyhow!("Device not initialized"))?;
 
         // Extract raw window handle from Any
         let window_handle = match window.downcast_ref::<winit::window::Window>() {
@@ -224,8 +248,13 @@ impl RenderBackend for WgpuBackend {
         };
 
         // Create the surface using the handle (requires immutable borrow of self.instance)
-        let surface = unsafe {
-             self.instance.create_surface_unsafe(wgpu::SurfaceTargetUnsafe::from_window(&window_handle)?)?
+        let surface = {
+            let instance = &self.instance; // Separate borrow
+            unsafe {
+                instance.create_surface_unsafe(wgpu::SurfaceTargetUnsafe::from_window(
+                    &window_handle,
+                )?)?
+            }
         };
 
         // Now that async calls are done, we can proceed
@@ -247,6 +276,7 @@ impl RenderBackend for WgpuBackend {
             view_formats: vec![],
             desired_maximum_frame_latency: 2,
         };
+        // Use the previously borrowed immutable device reference
         surface.configure(device, &config);
 
         // Generate ID and store surface/config (requires mutable borrow of self.surfaces)
@@ -268,24 +298,35 @@ impl RenderBackend for WgpuBackend {
         }
 
         // Ensure device/queue first
-        let (device, _) = futures::executor::block_on(self.ensure_device_queue())?;
+        futures::executor::block_on(self.ensure_device_queue_initialized())?;
+        let device = self
+            .device
+            .as_ref()
+            .ok_or_else(|| anyhow!("Device not initialized"))?;
 
         // Get target ID
         let target_id = target.id();
 
         // Now borrow surfaces immutably
-        let (surface, _) = self.surfaces.get(&target_id)
+        let (surface, _) = self
+            .surfaces
+            .get(&target_id)
             .ok_or_else(|| anyhow!("Surface not found for target id: {}", target_id))?;
 
         // Get the current texture from the retrieved surface
-        let frame = surface.get_current_texture()
-            .map_err(|e| anyhow!("Failed to get current texture for target {}: {:?}", target_id, e))?;
+        let frame = surface.get_current_texture().map_err(|e| {
+            anyhow!(
+                "Failed to get current texture for target {}: {:?}",
+                target_id,
+                e
+            )
+        })?;
 
         let view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
 
-        // Now borrow encoder mutably
+        // Create encoder using the immutable device borrow
         let encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("Render Encoder"),
         });
@@ -420,7 +461,12 @@ impl RenderBackend for WgpuBackend {
 
     fn flush(&mut self) -> Result<()> {
         if let Some(encoder) = self.current_encoder.take() {
-            let (_, queue) = futures::executor::block_on(self.ensure_device_queue())?;
+            // Ensure queue is initialized
+            futures::executor::block_on(self.ensure_device_queue_initialized())?;
+            let queue = self
+                .queue
+                .as_ref()
+                .ok_or_else(|| anyhow!("Queue not initialized"))?;
 
             queue.submit(std::iter::once(encoder.finish()));
         }
@@ -430,18 +476,25 @@ impl RenderBackend for WgpuBackend {
 
     fn resize(&mut self, target: &dyn RenderTarget, width: u32, height: u32) -> Result<()> {
         // Ensure device/queue first
-        let (device, _) = futures::executor::block_on(self.ensure_device_queue())?;
+        futures::executor::block_on(self.ensure_device_queue_initialized())?;
+        let device = self
+            .device
+            .as_ref()
+            .ok_or_else(|| anyhow!("Device not initialized"))?;
 
         // Get target ID
         let target_id = target.id();
 
         // Now borrow surfaces mutably
-        let (surface, config) = self.surfaces.get_mut(&target_id)
-             .ok_or_else(|| anyhow!("Surface not found for target id: {}", target_id))?;
+        let (surface, config) = self
+            .surfaces
+            .get_mut(&target_id)
+            .ok_or_else(|| anyhow!("Surface not found for target id: {}", target_id))?;
 
         // Update config and reconfigure surface
         config.width = width;
         config.height = height;
+        // Use the previously borrowed immutable device reference
         surface.configure(device, &config);
 
         // We also need to update the width/height in the WgpuTarget descriptor itself,
@@ -456,7 +509,12 @@ impl RenderBackend for WgpuBackend {
     }
 
     fn create_shader(&mut self, source: &str, shader_type: ShaderType) -> Result<u64> {
-        let (device, _) = futures::executor::block_on(self.ensure_device_queue())?;
+        // Ensure device/queue initialized
+        futures::executor::block_on(self.ensure_device_queue_initialized())?;
+        let device = self
+            .device
+            .as_ref()
+            .ok_or_else(|| anyhow!("Device not initialized"))?;
 
         let shader_source = match shader_type {
             ShaderType::Vertex => format!("#define VERTEX_SHADER\\n{}", source),
@@ -487,7 +545,16 @@ impl RenderBackend for WgpuBackend {
         descriptor: &TextureDescriptor,
         data: Option<ImageData<'_>>,
     ) -> Result<u64> {
-        let (device, queue) = futures::executor::block_on(self.ensure_device_queue())?;
+        // Ensure device/queue initialized
+        futures::executor::block_on(self.ensure_device_queue_initialized())?;
+        let device = self
+            .device
+            .as_ref()
+            .ok_or_else(|| anyhow!("Device not initialized"))?;
+        let queue = self
+            .queue
+            .as_ref()
+            .ok_or_else(|| anyhow!("Queue not initialized"))?;
 
         let format = to_wgpu_texture_format(descriptor.format);
         let usage = to_wgpu_texture_usage(descriptor.usage);
@@ -537,7 +604,7 @@ impl RenderBackend for WgpuBackend {
                 ));
             }
 
-            // Write the texture data
+            // Write the texture data using the immutable queue reference
             queue.write_texture(
                 wgpu::ImageCopyTexture {
                     texture: &texture,
@@ -589,8 +656,16 @@ impl RenderBackend for WgpuBackend {
         depth: u32,
         data: ImageData<'_>,
     ) -> Result<()> {
-        // Find the texture first (immutable borrow)
-        // This borrow must end before the mutable borrow for the queue begins.
+        // Ensure device/queue initialized FIRST (mutable borrow of self ends here)
+        futures::executor::block_on(self.ensure_device_queue_initialized())?;
+
+        // Now borrow queue immutably
+        let queue = self
+            .queue
+            .as_ref()
+            .ok_or_else(|| anyhow!("Queue not initialized after ensuring initialization"))?;
+
+        // Borrow textures immutably
         let resource = self
             .textures
             .get(&texture_id)
@@ -602,56 +677,54 @@ impl RenderBackend for WgpuBackend {
             wgpu::TextureFormat::Rg8Unorm => 2,
             _ => 4, // Default to 4 bytes per pixel for other formats
         };
-
         let bytes_per_row = width as usize * bytes_per_pixel;
-        let data_bytes = data.as_bytes();
 
         // Make sure the data size matches what we expect
         let expected_size = bytes_per_row * height as usize * depth as usize;
-        if data_bytes.len() < expected_size {
+        if data.as_bytes().len() < expected_size {
             return Err(anyhow!(
                 "Texture data size mismatch: got {} bytes, expected at least {} bytes",
-                data_bytes.len(),
+                data.as_bytes().len(),
                 expected_size
             ));
         }
 
-        // Clone necessary info from resource before the mutable borrow for the queue
-        let texture_copy_target = resource.texture.as_image_copy();
-        let texture_copy_origin = wgpu::Origin3d {
-            x: x_offset,
-            y: y_offset,
-            z: z_offset,
+        // Prepare copy parameters
+        let copy_target = wgpu::ImageCopyTexture {
+            texture: &resource.texture, // Borrow resource.texture here
+            mip_level: 0,
+            origin: wgpu::Origin3d {
+                x: x_offset,
+                y: y_offset,
+                z: z_offset,
+            },
+            aspect: wgpu::TextureAspect::All,
         };
-        let texture_copy_size = wgpu::Extent3d {
-            width,
-            height,
-            depth_or_array_layers: depth,
-        };
-        let texture_copy_layout = wgpu::ImageDataLayout {
+        let copy_layout = wgpu::ImageDataLayout {
             offset: 0,
             bytes_per_row: Some(bytes_per_row as u32),
             rows_per_image: Some(height),
         };
-        let data_bytes_copy = data.as_bytes().to_vec(); // Clone data bytes
+        let copy_size = wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: depth,
+        };
 
-        // Get the queue (mutable borrow) *after* the immutable borrow for resource ends
-        let (_, queue) = futures::executor::block_on(self.ensure_device_queue())?;
-
-        // Update the texture data using the cloned info
-        queue.write_texture(
-            texture_copy_target,
-            &data_bytes_copy, // Use cloned data
-            texture_copy_layout,
-            texture_copy_size,
-        );
+        // Update the texture data using the immutable queue reference
+        // Both queue and resource.texture are borrowed immutably here, which is fine.
+        queue.write_texture(copy_target, data.as_bytes(), copy_layout, copy_size);
 
         Ok(())
     }
 
     fn create_sampler(&mut self, descriptor: &SamplerDescriptor) -> Result<u64> {
         // Ensure device/queue first
-        let (device, _) = futures::executor::block_on(self.ensure_device_queue())?;
+        futures::executor::block_on(self.ensure_device_queue_initialized())?;
+        let device = self
+            .device
+            .as_ref()
+            .ok_or_else(|| anyhow!("Device not initialized"))?;
 
         // Now create sampler
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {

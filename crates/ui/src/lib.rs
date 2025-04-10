@@ -44,25 +44,33 @@ pub use parser::Parser;
 pub use styling::{Style, StyleSheet};
 
 pub mod prelude {
-    pub use crate::components::{button, checkbox, container, image, list_view, radio_button, scrollable_container, select, text, text_field, Container, Text, Button, Image, TextField, Checkbox, RadioButton, Select, GridContainer, ListView, ScrollableContainer, Modal};
+    pub use crate::components::{
+        button, checkbox, container, image, list_view, radio_button, scrollable_container, select,
+        text, text_field, Button, Checkbox, Container, GridContainer, Image, ListView, Modal,
+        RadioButton, ScrollableContainer, Select, Text, TextField,
+    };
     pub use crate::dsl::{Attribute, Element, Event};
-    pub use crate::layout::{Layout, FlexDirection, JustifyContent, AlignItems};
-    pub use crate::styling::{Color, Dimension, Border, BorderStyle, Spacing, Style, StyleProperties, TextAlign};
+    pub use crate::layout::{AlignItems, FlexDirection, JustifyContent, Layout};
+    pub use crate::styling::{
+        Border, BorderStyle, Color, Dimension, Spacing, Style, StyleProperties, TextAlign,
+    };
 }
 
-#[cfg(feature="test_helpers")]
+#[cfg(feature = "test_helpers")]
 pub mod components;
 pub mod dsl;
 pub mod layout;
-pub mod styling;
-pub mod parser;
 pub mod listview_example;
+pub mod parser;
+pub mod styling;
 
 // Re-export key types at the top level for easier use
 pub use components::*;
 pub use dsl::{Attribute, Element, Event};
-pub use layout::{Layout, FlexDirection, JustifyContent, AlignItems};
-pub use styling::{Color, Dimension, Border, BorderStyle, Spacing, Style, StyleProperties, TextAlign};
+pub use layout::{AlignItems, FlexDirection, JustifyContent, Layout};
+pub use styling::{
+    Border, BorderStyle, Color, Dimension, Spacing, Style, StyleProperties, TextAlign,
+};
 
 // #[cfg(test)]
 // mod tests {

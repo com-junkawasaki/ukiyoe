@@ -46,7 +46,7 @@ pub fn build_window(builder: WindowBuilder) -> Result<Window> {
     // For tests, we just create a dummy window
     Ok(crate::window::Window {
         title: "Dummy Window".to_string(), // Cannot easily get title back from builder
-        width: 800, // Use defaults or extract from attributes
+        width: 800,                        // Use defaults or extract from attributes
         height: 600,
     })
 }

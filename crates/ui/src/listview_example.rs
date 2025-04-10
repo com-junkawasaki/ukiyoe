@@ -208,3 +208,4 @@ pub fn list_view_demo_app() -> Element {
 
 /// Model for the ListView example
 #[derive(Debug, Clone, PartialEq)]
+struct ListViewModel; // Added placeholder struct

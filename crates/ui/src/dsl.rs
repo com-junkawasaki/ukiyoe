@@ -273,15 +273,21 @@ impl ElementLegacy {
                         .unwrap_or_else(|| "vertical".to_string());
                     let scrollable = self.get_boolean_attribute("scrollable").unwrap_or(false);
 
-                    node.visual = VisualData::Primitive { color: [0.9, 0.9, 0.9, 1.0] };
+                    node.visual = VisualData::Primitive {
+                        color: [0.9, 0.9, 0.9, 1.0],
+                    };
                 }
                 "modal" => {
                     // Use Primitive visual for modal for now
-                    node.visual = VisualData::Primitive { color: [0.95, 0.95, 0.95, 1.0] };
+                    node.visual = VisualData::Primitive {
+                        color: [0.95, 0.95, 0.95, 1.0],
+                    };
                 }
                 _ => {
                     // Default to no visual data for container elements
-                    node.visual = VisualData::Primitive { color: [0.8, 0.8, 0.8, 1.0] };
+                    node.visual = VisualData::Primitive {
+                        color: [0.8, 0.8, 0.8, 1.0],
+                    };
                 }
             }
 
@@ -667,9 +673,21 @@ impl Element {
                 }
             }
             Element::ListView { .. } => self,
-            Element::Modal { attributes, title, content, is_open, mut events } => {
+            Element::Modal {
+                attributes,
+                title,
+                content,
+                is_open,
+                mut events,
+            } => {
                 events.push(event);
-                Element::Modal { attributes, title, content, is_open, events }
+                Element::Modal {
+                    attributes,
+                    title,
+                    content,
+                    is_open,
+                    events,
+                }
             }
         }
     }
@@ -771,9 +789,19 @@ impl Element {
                     children,
                 }
             }
-            Element::ListView { attributes, mut children, direction, scrollable } => {
+            Element::ListView {
+                attributes,
+                mut children,
+                direction,
+                scrollable,
+            } => {
                 children.append(&mut new_children);
-                Element::ListView { attributes, children, direction, scrollable }
+                Element::ListView {
+                    attributes,
+                    children,
+                    direction,
+                    scrollable,
+                }
             }
             Element::Modal { .. } => {
                 log::warn!("with_children called on Modal element, ignoring children.");

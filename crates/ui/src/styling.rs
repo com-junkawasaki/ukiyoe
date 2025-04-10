@@ -1,9 +1,8 @@
-/// Styling primitives for UI components
-
-use std::fmt;
-use std::collections::HashMap;
 use crate::dsl::Attribute;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+/// Styling primitives for UI components
+use std::fmt;
 
 /// Color represented as RGBA
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

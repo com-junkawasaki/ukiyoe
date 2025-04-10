@@ -100,13 +100,50 @@ mod tests {
                 .gap(8.0)
                 .grow(1.0);
 
-            assert_eq!(layout.direction, FlexDirection::Column);
-            assert_eq!(layout.justify_content, JustifyContent::Center);
-            assert_eq!(layout.align_items, AlignItems::Center);
-            assert_eq!(layout.margin, [10.0, 10.0, 10.0, 10.0]);
-            assert_eq!(layout.padding, [5.0, 5.0, 5.0, 5.0]);
-            assert_eq!(layout.gap, 8.0);
-            assert_eq!(layout.grow, 1.0);
+            assert_eq!(layout.direction, Some(FlexDirection::Column));
+            assert_eq!(layout.justify_content, Some(JustifyContent::Center));
+            assert_eq!(layout.align_items, Some(AlignItems::Center));
+            assert_eq!(layout.margin, [
+                Some(Dimension::Pixels(10.0)),
+                Some(Dimension::Pixels(10.0)),
+                Some(Dimension::Pixels(10.0)),
+                Some(Dimension::Pixels(10.0))
+            ]);
+            assert_eq!(layout.padding, [
+                Some(Dimension::Pixels(5.0)),
+                Some(Dimension::Pixels(5.0)),
+                Some(Dimension::Pixels(5.0)),
+                Some(Dimension::Pixels(5.0))
+            ]);
+            assert_eq!(layout.gap, Some(Dimension::Pixels(8.0)));
+            assert_eq!(layout.grow, Some(1.0));
+        }
+
+        #[test]
+        /// 重要度: 5 - レイアウトのシリアライゼーション
+        fn test_layout_serialization() {
+            let layout = Layout::new()
+                .direction(FlexDirection::Row)
+                .padding(5.0)
+                .gap(8.0)
+                .grow(1.0);
+
+            let serialized = serde_json::to_string(&layout).unwrap();
+            let deserialized: Layout = serde_json::from_str(&serialized).unwrap();
+
+            assert_eq!(deserialized.direction, Some(FlexDirection::Row));
+            // Padding should be Some(Dimension::Pixels(5.0)) for all sides
+            assert_eq!(
+                deserialized.padding,
+                [
+                    Some(Dimension::Pixels(5.0)),
+                    Some(Dimension::Pixels(5.0)),
+                    Some(Dimension::Pixels(5.0)),
+                    Some(Dimension::Pixels(5.0))
+                ]
+            );
+            assert_eq!(deserialized.gap, Some(Dimension::Pixels(8.0)));
+            assert_eq!(deserialized.grow, Some(1.0));
         }
     }
 }

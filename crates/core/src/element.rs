@@ -3,7 +3,6 @@
 //! This module defines the core element types used for UI representation
 //! or re-exports them from the UI crate when that feature is enabled.
 
-use anyhow::Result;
 use std::collections::HashMap;
 
 // Re-export scene types

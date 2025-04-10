@@ -2,13 +2,12 @@
 //!
 //! This module defines the scene graph data structure.
 
-use std::any::Any;
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 use std::time::Instant;
 
-use anyhow::{anyhow, Result};
-use glam::{Mat4, Vec2, Vec3};
+use anyhow::Result;
+use glam::{Mat4, Vec2};
 
 // Import Element and Attribute types from the element module
 use crate::element::{Attribute, Element, Event};
@@ -991,7 +990,6 @@ impl Clone for Node {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::element::{Attribute, Element};
 
     #[test]
     fn test_scene_node_creation() {

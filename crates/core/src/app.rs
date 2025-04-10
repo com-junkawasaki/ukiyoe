@@ -2,14 +2,10 @@
 //!
 //! This module provides a high-level wrapper for applications.
 
-use std::time::{Duration, Instant};
-
 use anyhow::Result;
-use gftd_pal::event::{ApplicationEvent, InputEvent};
-use gftd_pal::{Event, EventLoop, InputState, Window, WindowEvent};
+use gftd_pal::{EventLoop, InputState, Window};
 
 use crate::elm::{ElmApp, Update, View};
-use crate::message::Message;
 use crate::model::Model;
 use crate::renderer::{RenderContext, Renderer};
 
@@ -110,7 +106,7 @@ where
         self.init()?;
 
         // Main loop
-        let mut last_frame = std::time::Instant::now();
+        let last_frame = std::time::Instant::now();
 
         // Now this call is valid as it consumes self.event_loop
         self.event_loop.run()?;
@@ -219,7 +215,13 @@ where
         let mut app = App::new(window, event_loop)?;
 
         // Create the ELM application
-        let elm = ElmApp::new(self.model, self.updater, self.viewer, app.window.width(), app.window.height())?;
+        let elm = ElmApp::new(
+            self.model,
+            self.updater,
+            self.viewer,
+            app.window.width(),
+            app.window.height(),
+        )?;
 
         app.elm = Some(elm);
         app.renderer = self.renderer;

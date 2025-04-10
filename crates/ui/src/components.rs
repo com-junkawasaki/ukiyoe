@@ -2,8 +2,8 @@
 //!
 //! This module provides high-level UI components.
 
-use crate::dsl::{Attribute, Element, Event};
 use crate::dsl;
+use crate::dsl::{Attribute, Element, Event};
 use crate::layout::{AlignItems, FlexDirection, JustifyContent, Layout};
 use crate::styling::{Border, Color, Dimension, Spacing, Style, StyleProperties};
 use std::collections::HashMap;
@@ -401,15 +401,24 @@ impl Container {
                 Dimension::Percent(v) => v,
                 _ => 0.0,
             };
-            style = style.with_attr("gap", Attribute::Number("gap".to_string(), gap_value as f64));
+            style = style.with_attr(
+                "gap",
+                Attribute::Number("gap".to_string(), gap_value as f64),
+            );
         }
 
         if let Some(justify) = layout.justify_content {
-            style = style.with_attr("justify-content", Attribute::String("justify-content".to_string(), justify.to_string()));
+            style = style.with_attr(
+                "justify-content",
+                Attribute::String("justify-content".to_string(), justify.to_string()),
+            );
         }
 
         if let Some(align) = layout.align_items {
-            style = style.with_attr("align-items", Attribute::String("align-items".to_string(), align.to_string()));
+            style = style.with_attr(
+                "align-items",
+                Attribute::String("align-items".to_string(), align.to_string()),
+            );
         }
 
         // Merge with existing style
@@ -484,7 +493,10 @@ impl From<Container> for Element {
             attributes.push(Attribute::String("height".to_string(), height.to_string()));
         }
         if let Some(bg_color) = comp_container.bg_color {
-            attributes.push(Attribute::String("background-color".to_string(), bg_color.to_string()));
+            attributes.push(Attribute::String(
+                "background-color".to_string(),
+                bg_color.to_string(),
+            ));
         }
         if let Some(border) = comp_container.border {
             attributes.push(Attribute::from(border));
@@ -1097,8 +1109,14 @@ impl Select {
 
         // Create the select container
         let mut select = Element::new("rect")
-            .with_attribute(Attribute::String("width".to_string(), self.width.unwrap_or(200.0).to_string()))
-            .with_attribute(Attribute::String("height".to_string(), self.height.unwrap_or(40.0).to_string()))
+            .with_attribute(Attribute::String(
+                "width".to_string(),
+                self.width.unwrap_or(200.0).to_string(),
+            ))
+            .with_attribute(Attribute::String(
+                "height".to_string(),
+                self.height.unwrap_or(40.0).to_string(),
+            ))
             .with_attribute(Attribute::NumberArray(
                 "color".to_string(),
                 vec![1.0, 1.0, 1.0, 1.0],
@@ -1486,8 +1504,10 @@ impl From<ListView> for Element {
 
             // Add gap between items if specified
             if let Some(gap) = list.item_gap {
-                flex_container = flex_container
-                    .with_style(StyleProperties::new().with_attr("gap", Attribute::Number("gap".to_string(), gap as f64)));
+                flex_container = flex_container.with_style(
+                    StyleProperties::new()
+                        .with_attr("gap", Attribute::Number("gap".to_string(), gap as f64)),
+                );
             }
 
             // Add the items to the flex container
@@ -1527,8 +1547,10 @@ impl From<ListView> for Element {
 
             // Add gap between items if specified
             if let Some(gap) = list.item_gap {
-                container = container
-                    .with_style(StyleProperties::new().with_attr("gap", Attribute::Number("gap".to_string(), gap as f64)));
+                container = container.with_style(
+                    StyleProperties::new()
+                        .with_attr("gap", Attribute::Number("gap".to_string(), gap as f64)),
+                );
             }
 
             // Apply dimensions if specified
@@ -1779,7 +1801,10 @@ impl From<ScrollableContainer> for Element {
             attributes.push(Attribute::String("height".to_string(), height.to_string()));
         }
         if let Some(bg_color) = container.bg_color {
-            attributes.push(Attribute::String("background-color".to_string(), bg_color.to_string()));
+            attributes.push(Attribute::String(
+                "background-color".to_string(),
+                bg_color.to_string(),
+            ));
         }
         if let Some(padding) = container.padding {
             attributes.push(Attribute::from(padding));
@@ -1795,10 +1820,16 @@ impl From<ScrollableContainer> for Element {
         ));
 
         if let Some(content_width) = container.content_width {
-            attributes.push(Attribute::String("content-width".to_string(), content_width.to_string()));
+            attributes.push(Attribute::String(
+                "content-width".to_string(),
+                content_width.to_string(),
+            ));
         }
         if let Some(content_height) = container.content_height {
-            attributes.push(Attribute::String("content-height".to_string(), content_height.to_string()));
+            attributes.push(Attribute::String(
+                "content-height".to_string(),
+                content_height.to_string(),
+            ));
         }
 
         // Scroll position
@@ -1820,11 +1851,17 @@ impl From<ScrollableContainer> for Element {
         ));
         attributes.push((
             "scrollbar-width".to_string(),
-            Attribute::Number("scrollbar-width".to_string(), container.scrollbar_width as f64),
+            Attribute::Number(
+                "scrollbar-width".to_string(),
+                container.scrollbar_width as f64,
+            ),
         ));
 
         if let Some(scrollbar_color) = container.scrollbar_color {
-            attributes.push(Attribute::String("scrollbar-color".to_string(), scrollbar_color.to_string()));
+            attributes.push(Attribute::String(
+                "scrollbar-color".to_string(),
+                scrollbar_color.to_string(),
+            ));
         }
 
         // Apply additional style properties
@@ -1992,7 +2029,10 @@ impl From<Modal> for Element {
 
         // Add background color if provided
         if let Some(bg_color) = modal.bg_color {
-            attributes.push(Attribute::String("background-color".to_string(), bg_color.to_string()));
+            attributes.push(Attribute::String(
+                "background-color".to_string(),
+                bg_color.to_string(),
+            ));
         }
 
         // Add close-on-outside-click attribute
@@ -2023,4 +2063,3 @@ impl From<Modal> for Element {
 pub fn flex_container() -> Container {
     Container::new()
 }
-
