@@ -302,15 +302,11 @@ mod tests {
                 // Should have overflow attribute set to scroll-y (for vertical list)
                 let overflow_attr = attributes
                     .iter()
-                    .find(|(key, _)| key == "overflow")
-                    .map(|(_, value)| value);
+                    .find(|attr| if let Attribute::String(key, _) = attr { key == "overflow" } else { false })
+                    .map(|attr| if let Attribute::String(_, value) = attr { value } else { "" });
 
                 assert!(overflow_attr.is_some(), "Should have overflow attribute");
-                if let Some(Attribute::String(value)) = overflow_attr {
-                    assert_eq!(value, "scroll-y");
-                } else {
-                    panic!("Expected String attribute for overflow");
-                }
+                assert_eq!(overflow_attr.unwrap(), "scroll-y");
             }
             _ => panic!("Expected Custom element with 'scroll-container' tag"),
         }
@@ -335,15 +331,15 @@ mod tests {
                 // Check for width attribute
                 let width_attr = attributes
                     .iter()
-                    .find(|(key, _)| key == "width")
-                    .map(|(_, value)| value);
+                    .find(|attr| if let Attribute::Number(key, _) = attr { key == "width" } else { false })
+                    .map(|attr| if let Attribute::Number(_, value) = attr { value } else { &0.0 });
                 assert!(width_attr.is_some(), "Should have width attribute");
 
                 // Check for height attribute
                 let height_attr = attributes
                     .iter()
-                    .find(|(key, _)| key == "height")
-                    .map(|(_, value)| value);
+                    .find(|attr| if let Attribute::Number(key, _) = attr { key == "height" } else { false })
+                    .map(|attr| if let Attribute::Number(_, value) = attr { value } else { &0.0 });
                 assert!(height_attr.is_some(), "Should have height attribute");
             }
             _ => panic!("Expected Custom element"),
@@ -365,14 +361,10 @@ mod tests {
             Element::Custom { attributes, .. } => {
                 let gap_attr = attributes
                     .iter()
-                    .find(|(key, _)| key == "gap")
-                    .map(|(_, value)| value);
+                    .find(|attr| if let Attribute::Number(key, _) = attr { key == "gap" } else { false })
+                    .map(|attr| if let Attribute::Number(_, value) = attr { value } else { &0.0 });
                 assert!(gap_attr.is_some(), "Should have gap attribute");
-                if let Some(Attribute::Number(value)) = gap_attr {
-                    assert_eq!(*value, 10.0);
-                } else {
-                    panic!("Expected Number attribute for gap");
-                }
+                assert_eq!(*gap_attr.unwrap(), 10.0);
             }
             _ => panic!("Expected Custom element"),
         }
@@ -393,8 +385,10 @@ mod tests {
             Element::Custom { attributes, .. } => {
                 let padding_attr = attributes
                     .iter()
-                    .find(|(key, _)| key == "padding")
-                    .map(|(_, value)| value);
+                    .find(|attr| match attr {
+                        Attribute::String(key, _) | Attribute::Number(key, _) => key == "padding",
+                        _ => false
+                    });
                 assert!(padding_attr.is_some(), "Should have padding attribute");
             }
             _ => panic!("Expected Custom element"),
@@ -418,17 +412,13 @@ mod tests {
             Element::Custom { attributes, .. } => {
                 let bg_color_attr = attributes
                     .iter()
-                    .find(|(key, _)| key == "background-color")
-                    .map(|(_, value)| value);
+                    .find(|attr| if let Attribute::String(key, _) = attr { key == "background-color" } else { false })
+                    .map(|attr| if let Attribute::String(_, value) = attr { value } else { "" });
                 assert!(
                     bg_color_attr.is_some(),
                     "Should have background-color attribute"
                 );
-                if let Some(Attribute::String(value)) = bg_color_attr {
-                    assert_eq!(value, "#EEEEEE");
-                } else {
-                    panic!("Expected String attribute for background-color");
-                }
+                assert_eq!(bg_color_attr.unwrap(), "#EEEEEE");
             }
             _ => panic!("Expected Custom element"),
         }
@@ -495,26 +485,18 @@ mod tests {
                 // Should have layout set to horizontal
                 let layout_attr = attributes
                     .iter()
-                    .find(|(key, _)| key == "layout")
-                    .map(|(_, value)| value);
+                    .find(|attr| if let Attribute::String(key, _) = attr { key == "layout" } else { false })
+                    .map(|attr| if let Attribute::String(_, value) = attr { value } else { "" });
                 assert!(layout_attr.is_some(), "Should have layout attribute");
-                if let Some(Attribute::String(value)) = layout_attr {
-                    assert_eq!(value, "horizontal");
-                } else {
-                    panic!("Expected String attribute for layout");
-                }
-
+                assert_eq!(layout_attr.unwrap(), "horizontal");
+                
                 // Should have overflow set to scroll-x for horizontal scrolling
                 let overflow_attr = attributes
                     .iter()
-                    .find(|(key, _)| key == "overflow")
-                    .map(|(_, value)| value);
+                    .find(|attr| if let Attribute::String(key, _) = attr { key == "overflow" } else { false })
+                    .map(|attr| if let Attribute::String(_, value) = attr { value } else { "" });
                 assert!(overflow_attr.is_some(), "Should have overflow attribute");
-                if let Some(Attribute::String(value)) = overflow_attr {
-                    assert_eq!(value, "scroll-x");
-                } else {
-                    panic!("Expected String attribute for overflow");
-                }
+                assert_eq!(overflow_attr.unwrap(), "scroll-x");
             }
             _ => panic!("Expected Custom element"),
         }

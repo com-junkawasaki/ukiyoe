@@ -14,7 +14,7 @@ mod tests {
         // Create 3 items for testing
         for i in 1..=3 {
             let text_element = Element::new("text")
-                .with_attribute(("content".to_string(), format!("Item {}", i).into()));
+                .with_attribute(Attribute::String("content".to_string(), format!("Item {}", i)));
             list.add_item(text_element);
         }
 
@@ -41,53 +41,69 @@ mod tests {
 
         match element {
             Element::Container {
-                tag,
                 attributes,
                 children,
+                events: _,
             } => {
-                // Should be a scroll container
-                assert_eq!(tag, "scroll-container");
+                // Should have overflow attribute set to scroll-y (for vertical list)
+                let overflow_attr = attributes
+                    .iter()
+                    .find(|attr| if let Attribute::String(key, _) = attr { key == "overflow" } else { false })
+                    .map(|attr| if let Attribute::String(_, value) = attr { value } else { "" });
 
-                // Should have vertical overflow (ScrollY)
-                let overflow_attr = attributes.iter().find(|(key, _)| key == "overflow");
                 assert!(overflow_attr.is_some(), "Should have overflow attribute");
+                assert_eq!(overflow_attr.unwrap(), "scroll-y");
 
-                // Should have specified dimensions
-                let height_attr = attributes.iter().find(|(key, _)| key == "height");
+                // Check that height is set to 300px
+                let height_attr = attributes
+                    .iter()
+                    .find(|attr| if let Attribute::Number(key, _) = attr { key == "height" } else { false })
+                    .map(|attr| if let Attribute::Number(_, value) = attr { value } else { &0.0 });
+
                 assert!(height_attr.is_some(), "Should have height attribute");
+                assert_eq!(*height_attr.unwrap(), 300.0);
 
-                let width_attr = attributes.iter().find(|(key, _)| key == "width");
+                // Check that width is set to 200px
+                let width_attr = attributes
+                    .iter()
+                    .find(|attr| if let Attribute::Number(key, _) = attr { key == "width" } else { false })
+                    .map(|attr| if let Attribute::Number(_, value) = attr { value } else { &0.0 });
+
                 assert!(width_attr.is_some(), "Should have width attribute");
+                assert_eq!(*width_attr.unwrap(), 200.0);
 
-                // Should have one child (the flex container)
-                assert_eq!(
-                    children.len(),
-                    1,
-                    "Should have exactly one child (the flex container)"
-                );
+                // Check children
+                assert_eq!(children.len(), 1, "Should have 1 child (nested container)");
 
-                // Verify the flex container child
+                // Check inner container
                 match &children[0] {
                     Element::Container {
-                        tag: inner_tag,
-                        attributes: inner_attrs,
-                        children: inner_children,
+                        attributes: inner_attrs, 
+                        children: inner_children, 
+                        events: _,
                     } => {
-                        // Should be a container
-                        assert_eq!(*inner_tag, "container");
+                        // Check layout - should be vertical
+                        let layout_attr = inner_attrs
+                            .iter()
+                            .find(|attr| if let Attribute::String(key, _) = attr { key == "layout" } else { false })
+                            .map(|attr| if let Attribute::String(_, value) = attr { value } else { "" });
 
-                        // Should be a vertical layout
-                        let layout_attr = inner_attrs.iter().find(|(key, _)| key == "layout");
                         assert!(layout_attr.is_some(), "Should have layout attribute");
+                        assert_eq!(layout_attr.unwrap(), "vertical");
 
-                        // Should have a gap attribute
-                        let gap_attr = inner_attrs.iter().find(|(key, _)| key == "gap");
+                        // Check gap
+                        let gap_attr = inner_attrs
+                            .iter()
+                            .find(|attr| if let Attribute::Number(key, _) = attr { key == "gap" } else { false })
+                            .map(|attr| if let Attribute::Number(_, value) = attr { value } else { &0.0 });
+
                         assert!(gap_attr.is_some(), "Should have gap attribute");
+                        assert_eq!(*gap_attr.unwrap(), 10.0);
 
-                        // Should have 3 children (our text items)
+                        // Check there are 3 items
                         assert_eq!(inner_children.len(), 3, "Should have 3 item children");
                     }
-                    _ => panic!("Inner element should be a Container"),
+                    _ => panic!("Expected Container as child of ScrollContainer"),
                 }
             }
             _ => panic!("Element should be a Container"),
@@ -114,42 +130,42 @@ mod tests {
 
         match element {
             Element::Container {
-                tag,
                 attributes,
                 children,
+                events: _,
             } => {
-                // Should be a scroll container
-                assert_eq!(tag, "scroll-container");
+                // Should have overflow attribute set to scroll-x for horizontal scrolling
+                let overflow_attr = attributes
+                    .iter()
+                    .find(|attr| if let Attribute::String(key, _) = attr { key == "overflow" } else { false })
+                    .map(|attr| if let Attribute::String(_, value) = attr { value } else { "" });
 
-                // Should have horizontal overflow (ScrollX)
-                let overflow_attr = attributes.iter().find(|(key, _)| key == "overflow");
                 assert!(overflow_attr.is_some(), "Should have overflow attribute");
+                assert_eq!(overflow_attr.unwrap(), "scroll-x");
 
-                // Should have one child (the flex container)
-                assert_eq!(
-                    children.len(),
-                    1,
-                    "Should have exactly one child (the flex container)"
-                );
+                // Check children
+                assert_eq!(children.len(), 1, "Should have 1 child (nested container)");
 
-                // Verify the flex container child
+                // Check inner container
                 match &children[0] {
                     Element::Container {
-                        tag: inner_tag,
-                        attributes: inner_attrs,
-                        children: inner_children,
+                        attributes: inner_attrs, 
+                        children: inner_children, 
+                        events: _,
                     } => {
-                        // Should be a container
-                        assert_eq!(*inner_tag, "container");
+                        // Check layout - should be horizontal
+                        let layout_attr = inner_attrs
+                            .iter()
+                            .find(|attr| if let Attribute::String(key, _) = attr { key == "layout" } else { false })
+                            .map(|attr| if let Attribute::String(_, value) = attr { value } else { "" });
 
-                        // Should be a horizontal layout
-                        let layout_attr = inner_attrs.iter().find(|(key, _)| key == "layout");
                         assert!(layout_attr.is_some(), "Should have layout attribute");
+                        assert_eq!(layout_attr.unwrap(), "horizontal");
 
-                        // Should have 3 children (our text items)
+                        // Check there are 3 items
                         assert_eq!(inner_children.len(), 3, "Should have 3 item children");
                     }
-                    _ => panic!("Inner element should be a Container"),
+                    _ => panic!("Expected Container as child of ScrollContainer"),
                 }
             }
             _ => panic!("Element should be a Container"),
@@ -168,16 +184,18 @@ mod tests {
         // A non-scrollable ListView should be rendered as a regular container with flex layout
         match element {
             Element::Container {
-                tag,
                 attributes,
                 children,
+                events: _,
             } => {
-                // Should be a regular container, not a scroll container
-                assert_eq!(tag, "container");
+                // Should have layout set to vertical
+                let layout_attr = attributes
+                    .iter()
+                    .find(|attr| if let Attribute::String(key, _) = attr { key == "layout" } else { false })
+                    .map(|attr| if let Attribute::String(_, value) = attr { value } else { "" });
 
-                // Should have a layout attribute for vertical direction
-                let layout_attr = attributes.iter().find(|(key, _)| key == "layout");
                 assert!(layout_attr.is_some(), "Should have layout attribute");
+                assert_eq!(layout_attr.unwrap(), "vertical");
 
                 // Should have the items directly as children
                 assert_eq!(children.len(), 3, "Should have 3 item children");
@@ -198,9 +216,18 @@ mod tests {
 
         // ListView with padding should have padding attribute
         match element {
-            Element::Container { attributes, .. } => {
-                let padding_attr = attributes.iter().find(|(key, _)| key == "padding");
+            Element::Container { 
+                attributes, 
+                events: _,
+                children: _, 
+            } => {
+                let padding_attr = attributes
+                    .iter()
+                    .find(|attr| if let Attribute::Number(key, _) = attr { key == "padding" } else { false })
+                    .map(|attr| if let Attribute::Number(_, value) = attr { value } else { &0.0 });
+
                 assert!(padding_attr.is_some(), "Should have padding attribute");
+                assert_eq!(*padding_attr.unwrap(), 10.0);
             }
             _ => panic!("Element should be a Container"),
         }
@@ -221,18 +248,26 @@ mod tests {
 
         // ListView with custom style should have style attributes
         match element {
-            Element::Container { attributes, .. } => {
-                let bg_color_attr = attributes.iter().find(|(key, _)| key == "background-color");
-                assert!(
-                    bg_color_attr.is_some(),
-                    "Should have background-color attribute"
-                );
+            Element::Container { 
+                attributes, 
+                events: _, 
+                children: _, 
+            } => {
+                let bg_color_attr = attributes
+                    .iter()
+                    .find(|attr| if let Attribute::String(key, _) = attr { key == "background-color" } else { false })
+                    .map(|attr| if let Attribute::String(_, value) = attr { value } else { "" });
 
-                let border_radius_attr = attributes.iter().find(|(key, _)| key == "border-radius");
-                assert!(
-                    border_radius_attr.is_some(),
-                    "Should have border-radius attribute"
-                );
+                assert!(bg_color_attr.is_some(), "Should have background-color attribute");
+                assert_eq!(bg_color_attr.unwrap(), "#f0f0f0");
+
+                let border_radius_attr = attributes
+                    .iter()
+                    .find(|attr| if let Attribute::String(key, _) = attr { key == "border-radius" } else { false })
+                    .map(|attr| if let Attribute::String(_, value) = attr { value } else { "" });
+
+                assert!(border_radius_attr.is_some(), "Should have border-radius attribute");
+                assert_eq!(border_radius_attr.unwrap(), "4px");
             }
             _ => panic!("Element should be a Container"),
         }
@@ -249,7 +284,7 @@ mod tests {
 
         // Add some regular items
         parent_list.add_item(
-            Element::new("text").with_attribute(("content".to_string(), "Parent Item 1".into())),
+            Element::new("text").with_attribute(Attribute::String("content".to_string(), "Parent Item 1")),
         );
 
         // Create a nested ListView as an item
@@ -263,7 +298,7 @@ mod tests {
         for i in 1..=3 {
             nested_list.add_item(
                 Element::new("text")
-                    .with_attribute(("content".to_string(), format!("Nested Item {}", i).into())),
+                    .with_attribute(Attribute::String("content".to_string(), format!("Nested Item {}", i))),
             );
         }
 
@@ -272,7 +307,7 @@ mod tests {
 
         // Add another regular item
         parent_list.add_item(
-            Element::new("text").with_attribute(("content".to_string(), "Parent Item 2".into())),
+            Element::new("text").with_attribute(Attribute::String("content".to_string(), "Parent Item 2")),
         );
 
         // Convert to Element
@@ -280,10 +315,11 @@ mod tests {
 
         // Verify the nested structure
         match element {
-            Element::Container { tag, children, .. } => {
-                // Should be a scroll container
-                assert_eq!(tag, "scroll-container");
-
+            Element::Container { 
+                children, 
+                events: _,
+                attributes: _, 
+            } => {
                 // Should have one child (the flex container)
                 assert_eq!(
                     children.len(),
@@ -295,7 +331,8 @@ mod tests {
                 match &children[0] {
                     Element::Container {
                         children: inner_children,
-                        ..
+                        events: _,
+                        attributes: _,
                     } => {
                         // Should have 3 children (2 text items and 1 nested list)
                         assert_eq!(inner_children.len(), 3, "Should have 3 item children");
@@ -303,16 +340,10 @@ mod tests {
                         // The second item should be a nested ListView (scroll container)
                         match &inner_children[1] {
                             Element::Container {
-                                tag: nested_tag,
                                 children: nested_children,
-                                ..
+                                events: _,
+                                attributes: _,
                             } => {
-                                // Should be a scroll container
-                                assert_eq!(
-                                    *nested_tag, "scroll-container",
-                                    "The nested item should be a scroll container"
-                                );
-
                                 // Should have one child (the flex container of the nested list)
                                 assert_eq!(
                                     nested_children.len(),
@@ -323,7 +354,9 @@ mod tests {
                                 // Verify the nested list's flex container
                                 match &nested_children[0] {
                                     Element::Container {
-                                        children: items, ..
+                                        children: items,
+                                        events: _,
+                                        attributes: _,
                                     } => {
                                         // Should have 3 children (the text items of the nested list)
                                         assert_eq!(
