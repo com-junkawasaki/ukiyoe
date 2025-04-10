@@ -618,6 +618,22 @@ impl RenderBackend for WgpuBackend {
 
         // Clone necessary info from resource before the mutable borrow for the queue
         let texture_copy_target = resource.texture.as_image_copy();
+        let texture_copy_origin = wgpu::Origin3d {
+            x: x_offset,
+            y: y_offset,
+            z: z_offset,
+        };
+        let texture_copy_size = wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: depth,
+        };
+        let texture_copy_layout = wgpu::ImageDataLayout {
+            offset: 0,
+            bytes_per_row: Some(bytes_per_row as u32),
+            rows_per_image: Some(height),
+        };
+        let data_bytes_copy = data.as_bytes().to_vec(); // Clone data bytes
 
         // Get the queue (mutable borrow) *after* the immutable borrow for resource ends
         let (_, queue) = futures::executor::block_on(self.ensure_device_queue())?;
@@ -625,17 +641,9 @@ impl RenderBackend for WgpuBackend {
         // Update the texture data using the cloned info
         queue.write_texture(
             texture_copy_target,
-            data_bytes,
-            wgpu::ImageDataLayout {
-                offset: 0,
-                bytes_per_row: Some(bytes_per_row as u32),
-                rows_per_image: Some(height),
-            },
-            wgpu::Extent3d {
-                width,
-                height,
-                depth_or_array_layers: depth,
-            },
+            &data_bytes_copy, // Use cloned data
+            texture_copy_layout,
+            texture_copy_size,
         );
 
         Ok(())

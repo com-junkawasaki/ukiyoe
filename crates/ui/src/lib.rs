@@ -2,15 +2,15 @@
 //!
 //! This module provides a declarative way to define UIs that compiles to a scene graph.
 
-mod components;
-mod dsl;
-mod layout;
-mod listview_example;
-mod parser;
-mod styling;
+pub mod components;
+pub mod dsl;
+pub mod layout;
+pub mod listview_example;
+pub mod parser;
+pub mod styling;
 
 #[cfg(not(feature = "core"))]
-mod mock;
+pub mod mock;
 
 #[cfg(test)]
 mod components_test;
@@ -42,3 +42,27 @@ pub use listview_example::{
 };
 pub use parser::Parser;
 pub use styling::{Style, StyleSheet};
+
+pub mod prelude {
+    pub use crate::components::{button, checkbox, container, image, list_view, radio_button, scrollable_container, select, text, text_field, Container, Text, Button, Image, TextField, Checkbox, RadioButton, Select, GridContainer, ListView, ScrollableContainer, Modal};
+    pub use crate::dsl::{Attribute, Element, Event};
+    pub use crate::layout::{Layout, FlexDirection, JustifyContent, AlignItems};
+    pub use crate::styling::{Color, Dimension, Border, BorderStyle, Spacing, Style, StyleProperties, TextAlign};
+}
+
+#[cfg(feature="test_helpers")]
+pub mod components;
+pub mod dsl;
+pub mod layout;
+pub mod styling;
+pub mod parser;
+pub mod listview_example;
+
+// Re-export key types at the top level for easier use
+pub use components::*;
+pub use dsl::{Attribute, Element, Event};
+pub use layout::{Layout, FlexDirection, JustifyContent, AlignItems};
+pub use styling::{Color, Dimension, Border, BorderStyle, Spacing, Style, StyleProperties, TextAlign};
+
+// #[cfg(test)]
+// mod tests {

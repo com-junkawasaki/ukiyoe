@@ -14,7 +14,7 @@ use crate::layout::Layout;
 use crate::styling::Style;
 
 /// Attribute for UI elements
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Attribute {
     /// String attribute
     String(String, String),
@@ -35,7 +35,7 @@ pub enum Attribute {
 }
 
 /// Event handler for UI elements
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Event {
     /// Event name
     pub name: String,
@@ -46,7 +46,7 @@ pub struct Event {
 }
 
 /// UI element
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Element {
     /// Container element
     Container {
@@ -132,7 +132,7 @@ pub enum Element {
 }
 
 // Legacy Element struct (for compatibility with existing code)
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ElementLegacy {
     /// Element type
     pub element_type: String,
@@ -273,34 +273,11 @@ impl ElementLegacy {
                         .unwrap_or_else(|| "vertical".to_string());
                     let scrollable = self.get_boolean_attribute("scrollable").unwrap_or(false);
 
-                    node.visual = VisualData::Container {
-                        width,
-                        height,
-                        metadata: Some(vec![
-                            ("type".to_string(), "listview".to_string()),
-                            ("direction".to_string(), direction),
-                            ("scrollable".to_string(), scrollable.to_string()),
-                        ]),
-                    };
+                    node.visual = VisualData::Primitive { color: [0.9, 0.9, 0.9, 1.0] };
                 }
                 "modal" => {
-                    // Extract modal attributes
-                    let width = self.get_number_attribute("width").unwrap_or(400.0) as f32;
-                    let height = self.get_number_attribute("height").unwrap_or(300.0) as f32;
-                    let title = self
-                        .get_string_attribute("title")
-                        .unwrap_or_else(|| "".to_string());
-                    let is_open = self.get_boolean_attribute("is_open").unwrap_or(false);
-
-                    node.visual = VisualData::Container {
-                        width,
-                        height,
-                        metadata: Some(vec![
-                            ("type".to_string(), "modal".to_string()),
-                            ("title".to_string(), title),
-                            ("is_open".to_string(), is_open.to_string()),
-                        ]),
-                    };
+                    // Use Primitive visual for modal for now
+                    node.visual = VisualData::Primitive { color: [0.95, 0.95, 0.95, 1.0] };
                 }
                 _ => {
                     // Default to no visual data for container elements
@@ -589,6 +566,14 @@ impl Element {
                     children,
                 }
             }
+            Element::ListView { .. } => {
+                log::warn!("with_attribute called on ListView element, ignoring.");
+                self
+            }
+            Element::Modal { .. } => {
+                log::warn!("with_attribute called on Modal element, ignoring.");
+                self
+            }
         }
     }
 
@@ -681,7 +666,11 @@ impl Element {
                     children,
                 }
             }
-            _ => self,
+            Element::ListView { .. } => self,
+            Element::Modal { attributes, title, content, is_open, mut events } => {
+                events.push(event);
+                Element::Modal { attributes, title, content, is_open, events }
+            }
         }
     }
 
@@ -728,7 +717,14 @@ impl Element {
                     children,
                 }
             }
-            _ => self,
+            Element::ListView { .. } => {
+                log::warn!("with_child called on ListView element, ignoring child.");
+                self
+            }
+            Element::Modal { .. } => {
+                log::warn!("with_child called on Modal element, ignoring child.");
+                self
+            }
         }
     }
 
@@ -775,7 +771,14 @@ impl Element {
                     children,
                 }
             }
-            _ => self,
+            Element::ListView { attributes, mut children, direction, scrollable } => {
+                children.append(&mut new_children);
+                Element::ListView { attributes, children, direction, scrollable }
+            }
+            Element::Modal { .. } => {
+                log::warn!("with_children called on Modal element, ignoring children.");
+                self
+            }
         }
     }
 }

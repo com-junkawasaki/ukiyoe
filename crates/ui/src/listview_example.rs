@@ -1,6 +1,7 @@
-use crate::components::{
-    Container, Dimension, Element, ListDirection, ListView, Spacing, StyleProperties,
-};
+use gftd_core::scene::{NodeId, Scene, VisualData};
+use gftd_core::{ElmApp, Message, Model, Update, View};
+use gftd_pal::{Event, EventLoop, InputState, VirtualKeyCode, Window, WindowEvent};
+use gftd_ui::*; // Use top-level re-exports
 
 /// Example function showing how to create a basic vertical ListView
 pub fn create_basic_list_view() -> Element {
@@ -204,3 +205,6 @@ pub fn list_view_demo_app() -> Element {
     // Return the complete demo container
     container.into()
 }
+
+/// Model for the ListView example
+#[derive(Debug, Clone, PartialEq)]

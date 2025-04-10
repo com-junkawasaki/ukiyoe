@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::fmt;
 
 /// Flex direction enum
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum FlexDirection {
     Row,
     Column,
@@ -23,7 +23,7 @@ impl fmt::Display for FlexDirection {
 }
 
 /// Justify content enum
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum JustifyContent {
     FlexStart,
     FlexEnd,
@@ -47,7 +47,7 @@ impl fmt::Display for JustifyContent {
 }
 
 /// Align items enum
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AlignItems {
     FlexStart,
     FlexEnd,
@@ -66,6 +66,23 @@ impl fmt::Display for AlignItems {
             AlignItems::Baseline => "baseline",
         })
     }
+}
+
+/// Align self property for flex items
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AlignSelf {
+    /// Inherit from parent
+    Inherit,
+    /// Align items to the start of the cross axis
+    FlexStart,
+    /// Align items to the end of the cross axis
+    FlexEnd,
+    /// Align items to the center of the cross axis
+    Center,
+    /// Stretch items to fill the container
+    Stretch,
+    /// Align items to the baseline of the container
+    Baseline,
 }
 
 /// Layout struct for UI components

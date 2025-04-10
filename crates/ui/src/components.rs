@@ -396,7 +396,12 @@ impl Container {
         }
 
         if let Some(gap) = layout.gap {
-            style = style.with_attr("gap", Attribute::Number("gap".to_string(), gap as f64));
+            let gap_value = match gap {
+                Dimension::Pixels(v) => v,
+                Dimension::Percent(v) => v,
+                _ => 0.0,
+            };
+            style = style.with_attr("gap", Attribute::Number("gap".to_string(), gap_value as f64));
         }
 
         if let Some(justify) = layout.justify_content {
@@ -405,10 +410,6 @@ impl Container {
 
         if let Some(align) = layout.align_items {
             style = style.with_attr("align-items", Attribute::String("align-items".to_string(), align.to_string()));
-        }
-
-        if let Some(direction) = layout.flex_direction {
-            style = style.with_attr("flex-direction", Attribute::String("flex-direction".to_string(), direction.to_string()));
         }
 
         // Merge with existing style
@@ -472,176 +473,44 @@ impl Container {
 impl From<Container> for Element {
     fn from(comp_container: Container) -> Self {
         let mut attributes = Vec::new();
+        let mut child_elements = Vec::new();
+        let mut events = Vec::new();
 
         // Add explicit attributes
         if let Some(width) = comp_container.width {
-            attributes.push(("width".to_string(), Attribute::String("width".to_string(), width.to_string())));
+            attributes.push(Attribute::String("width".to_string(), width.to_string()));
         }
         if let Some(height) = comp_container.height {
-            attributes.push(("height".to_string(), Attribute::String("height".to_string(), height.to_string())));
+            attributes.push(Attribute::String("height".to_string(), height.to_string()));
         }
         if let Some(bg_color) = comp_container.bg_color {
-            attributes.push(("background-color".to_string(), Attribute::String("background-color".to_string(), bg_color.to_string())));
+            attributes.push(Attribute::String("background-color".to_string(), bg_color.to_string()));
         }
         if let Some(border) = comp_container.border {
-            attributes.push(("border".to_string(), Attribute::from(border)));
+            attributes.push(Attribute::from(border));
         }
 
         // Add layout type if specified
         if let Some(layout_type) = comp_container.layout_type {
-            attributes.push(("layout".to_string(), Attribute::String("layout".to_string(), layout_type.into())));
+            attributes.push(Attribute::String("layout".to_string(), layout_type.into()));
         }
 
         // Add additional style properties
         if let Some(style) = comp_container.style {
-            for (key, value) in style.0 {
-                attributes.push((key, value));
-            }
+            attributes.extend(style.0.into_values());
         }
 
-        // If the component struct has events, use them, otherwise default to empty
-        let events = comp_container.events.unwrap_or_default();
+        // Process children
+        child_elements = comp_container.children;
+        // Get events
+        if let Some(comp_events) = comp_container.events {
+            events = comp_events;
+        }
 
         Element::Container {
             attributes,
-            children: comp_container.children,
+            children: child_elements,
             events,
-        }
-    }
-}
-
-/// A text component
-pub struct Text {
-    text: String,
-    style: Option<Style>,
-}
-
-impl Text {
-    /// Create a new text
-    pub fn new(text: impl Into<String>) -> Self {
-        Self {
-            text: text.into(),
-            style: None,
-        }
-    }
-
-    /// Set style
-    pub fn with_style(mut self, style: Style) -> Self {
-        self.style = Some(style);
-        self
-    }
-}
-
-impl From<Text> for Element {
-    fn from(text: Text) -> Self {
-        let mut attributes = Vec::new();
-
-        // Add style attributes if present
-        if let Some(style) = text.style {
-            attributes.push(Attribute::Style(style));
-        }
-
-        Element::Text {
-            attributes,
-            text: text.text,
-        }
-    }
-}
-
-/// A button component
-pub struct Button {
-    text: String,
-    on_click: Option<dsl::Event>,
-    style: Option<Style>,
-}
-
-impl Button {
-    /// Create a new button with text
-    pub fn new(text: impl Into<String>) -> Self {
-        Self {
-            text: text.into(),
-            on_click: None,
-            style: None,
-        }
-    }
-
-    /// Set on-click event
-    pub fn on_click<M: Clone + 'static>(mut self, message: M) -> Self {
-        // How to wrap message M into dsl::Event?
-        // Placeholder: Create a generic click event.
-        // This needs a proper way to serialize/represent the message M.
-        self.on_click = Some(dsl::Event {
-            name: "click".to_string(),
-            event_id: "button_click".to_string(), // Needs a way to represent M
-            params: HashMap::new(), // Or serialize M here
-        });
-        self
-    }
-
-    /// Set style
-    pub fn with_style(mut self, style: Style) -> Self {
-        self.style = Some(style);
-        self
-    }
-}
-
-impl From<Button> for Element {
-    fn from(button: Button) -> Self {
-        let mut attributes = Vec::new();
-        let mut events = Vec::new();
-
-        // Add style attributes if present
-        if let Some(style) = button.style {
-            attributes.push(Attribute::Style(style));
-        }
-
-        // Use the stored dsl::Event directly if Some
-        if let Some(click_event) = button.on_click {
-            events.push(click_event);
-        }
-
-        Element::Button {
-            attributes,
-            events,
-            text: button.text,
-        }
-    }
-}
-
-/// An image component
-pub struct Image {
-    source: String,
-    style: Option<Style>,
-}
-
-impl Image {
-    /// Create a new image with source
-    pub fn new(source: impl Into<String>) -> Self {
-        Self {
-            source: source.into(),
-            style: None,
-        }
-    }
-
-    /// Set style
-    pub fn with_style(mut self, style: Style) -> Self {
-        self.style = Some(style);
-        self
-    }
-}
-
-impl From<Image> for Element {
-    fn from(image: Image) -> Self {
-        let mut attributes = Vec::new();
-
-        // Add style attributes if present
-        if let Some(style) = image.style {
-            attributes.push(Attribute::Style(style));
-        }
-
-        Element::Image {
-            attributes,
-            source: image.source,
         }
     }
 }
@@ -1904,19 +1773,19 @@ impl From<ScrollableContainer> for Element {
         let mut attributes = Vec::new();
 
         if let Some(width) = container.width {
-            attributes.push(("width".to_string(), Attribute::String("width".to_string(), width.to_string())));
+            attributes.push(Attribute::String("width".to_string(), width.to_string()));
         }
         if let Some(height) = container.height {
-            attributes.push(("height".to_string(), Attribute::String("height".to_string(), height.to_string())));
+            attributes.push(Attribute::String("height".to_string(), height.to_string()));
         }
         if let Some(bg_color) = container.bg_color {
-            attributes.push(("background-color".to_string(), Attribute::String("background-color".to_string(), bg_color.to_string())));
+            attributes.push(Attribute::String("background-color".to_string(), bg_color.to_string()));
         }
         if let Some(padding) = container.padding {
-            attributes.push(("padding".to_string(), Attribute::from(padding)));
+            attributes.push(Attribute::from(padding));
         }
         if let Some(border) = container.border {
-            attributes.push(("border".to_string(), Attribute::from(border)));
+            attributes.push(Attribute::from(border));
         }
 
         // Overflow settings
@@ -1926,13 +1795,10 @@ impl From<ScrollableContainer> for Element {
         ));
 
         if let Some(content_width) = container.content_width {
-            attributes.push(("content-width".to_string(), Attribute::String("content-width".to_string(), content_width.to_string())));
+            attributes.push(Attribute::String("content-width".to_string(), content_width.to_string()));
         }
         if let Some(content_height) = container.content_height {
-            attributes.push((
-                "content-height".to_string(),
-                Attribute::String("content-height".to_string(), content_height.to_string()),
-            ));
+            attributes.push(Attribute::String("content-height".to_string(), content_height.to_string()));
         }
 
         // Scroll position
@@ -1958,17 +1824,12 @@ impl From<ScrollableContainer> for Element {
         ));
 
         if let Some(scrollbar_color) = container.scrollbar_color {
-            attributes.push((
-                "scrollbar-color".to_string(),
-                Attribute::String("scrollbar-color".to_string(), scrollbar_color.to_string()),
-            ));
+            attributes.push(Attribute::String("scrollbar-color".to_string(), scrollbar_color.to_string()));
         }
 
         // Apply additional style properties
         if let Some(style) = container.style {
-            for (key, value) in style.0 {
-                attributes.push((key, value));
-            }
+            attributes.extend(style.0.into_values());
         }
 
         // If the component struct has events, use them, otherwise default to empty
@@ -2142,9 +2003,7 @@ impl From<Modal> for Element {
 
         // Add style properties if provided
         if let Some(style) = modal.style {
-            for (key, value) in style.0 {
-                attributes.push(value);
-            }
+            attributes.extend(style.0.into_values());
         }
 
         // If the component struct has events, use them, otherwise default to empty

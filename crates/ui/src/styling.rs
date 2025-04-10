@@ -152,10 +152,11 @@ impl Dimension {
 impl fmt::Display for Dimension {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Dimension::Pixels(val) => write!(f, "{}px", val),
-            Dimension::Percent(val) => write!(f, "{}%", val),
-            Dimension::Vw(val) => write!(f, "{}vw", val),
-            Dimension::Vh(val) => write!(f, "{}vh", val),
+            Self::Pixels(val) => write!(f, "{}px", val),
+            Self::Percent(val) => write!(f, "{}%", val),
+            Self::Vw(val) => write!(f, "{}vw", val),
+            Self::Vh(val) => write!(f, "{}vh", val),
+            Self::Auto => write!(f, "auto"),
         }
     }
 }
