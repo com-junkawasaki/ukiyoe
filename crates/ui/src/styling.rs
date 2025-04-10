@@ -91,7 +91,7 @@ impl From<Spacing> for Attribute {
             "{} {} {} {}",
             spacing.top, spacing.right, spacing.bottom, spacing.left
         );
-        Attribute::String("spacing".to_string(), value)
+        Attribute::String("spacing".to_string(), value, "".to_string())
     }
 }
 
@@ -199,7 +199,7 @@ impl From<Border> for Attribute {
             border.color.to_string(),
             border.style
         );
-        Attribute::String("border".to_string(), value)
+        Attribute::String("border".to_string(), value, "".to_string())
     }
 }
 

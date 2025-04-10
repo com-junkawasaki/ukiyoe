@@ -129,10 +129,10 @@ impl From<MockListView> for Element {
         if let Some(height) = list.height {
             match height {
                 MockDimension::Pixels(px) => {
-                    attributes.push(Attribute::Number("height".to_string(), px.into()));
+                    attributes.push(Attribute::Number("height".to_string(), px.into(), "".to_string()));
                 }
                 MockDimension::Percent(pct) => {
-                    attributes.push(Attribute::String("height".to_string(), format!("{}%", pct)));
+                    attributes.push(Attribute::String("height".to_string(), format!("{}%", pct), "".to_string()));
                 }
             }
         }
@@ -141,10 +141,10 @@ impl From<MockListView> for Element {
         if let Some(width) = list.width {
             match width {
                 MockDimension::Pixels(px) => {
-                    attributes.push(Attribute::Number("width".to_string(), px.into()));
+                    attributes.push(Attribute::Number("width".to_string(), px.into(), "".to_string()));
                 }
                 MockDimension::Percent(pct) => {
-                    attributes.push(Attribute::String("width".to_string(), format!("{}%", pct)));
+                    attributes.push(Attribute::String("width".to_string(), format!("{}%", pct), "".to_string()));
                 }
             }
         }
@@ -153,12 +153,13 @@ impl From<MockListView> for Element {
         if let Some(padding) = list.padding {
             match padding {
                 MockSpacing::All(value) => {
-                    attributes.push(Attribute::Number("padding".to_string(), value.into()));
+                    attributes.push(Attribute::Number("padding".to_string(), value.into(), "".to_string()));
                 }
                 MockSpacing::Sides(top, right, bottom, left) => {
                     attributes.push(Attribute::String(
                         "padding".to_string(),
                         format!("{} {} {} {}", top, right, bottom, left),
+                        "".to_string(),
                     ));
                 }
             }
@@ -169,17 +170,17 @@ impl From<MockListView> for Element {
             MockListDirection::Vertical => "vertical",
             MockListDirection::Horizontal => "horizontal",
         };
-        attributes.push(Attribute::String("layout".to_string(), direction_str.to_string()));
+        attributes.push(Attribute::String("layout".to_string(), direction_str.to_string(), "".to_string()));
 
         // Add gap if specified
         if let Some(gap) = list.item_gap {
-            attributes.push(Attribute::Number("gap".to_string(), gap.into()));
+            attributes.push(Attribute::Number("gap".to_string(), gap.into(), "".to_string()));
         }
 
         // Add style properties if specified
         if let Some(style) = list.style {
             for (name, value) in style.properties {
-                attributes.push(Attribute::String(name, value));
+                attributes.push(Attribute::String(name, value, "".to_string()));
             }
         }
 
@@ -190,7 +191,7 @@ impl From<MockListView> for Element {
                 MockListDirection::Vertical => "scroll-y",
                 MockListDirection::Horizontal => "scroll-x",
             };
-            attributes.push(Attribute::String("overflow".to_string(), overflow.to_string()));
+            attributes.push(Attribute::String("overflow".to_string(), overflow.to_string(), "".to_string()));
 
             Element::Custom {
                 tag: "scroll-container".to_string(),
@@ -229,6 +230,7 @@ mod tests {
         Element::new("text").with_attribute(Attribute::String(
             "content".to_string(),
             content.to_string(),
+            "".to_string(),
         ))
     }
 
@@ -302,8 +304,8 @@ mod tests {
                 // Should have overflow attribute set to scroll-y (for vertical list)
                 let overflow_attr = attributes
                     .iter()
-                    .find(|attr| if let Attribute::String(key, _) = attr { key == "overflow" } else { false })
-                    .map(|attr| if let Attribute::String(_, value) = attr { value } else { "" });
+                    .find(|attr| if let Attribute::String(key, _, _) = attr { key == "overflow" } else { false })
+                    .map(|attr| if let Attribute::String(_, value, _) = attr { value } else { "" });
 
                 assert!(overflow_attr.is_some(), "Should have overflow attribute");
                 assert_eq!(overflow_attr.unwrap(), "scroll-y");
@@ -331,15 +333,15 @@ mod tests {
                 // Check for width attribute
                 let width_attr = attributes
                     .iter()
-                    .find(|attr| if let Attribute::Number(key, _) = attr { key == "width" } else { false })
-                    .map(|attr| if let Attribute::Number(_, value) = attr { value } else { &0.0 });
+                    .find(|attr| if let Attribute::Number(key, _, _) = attr { key == "width" } else { false })
+                    .map(|attr| if let Attribute::Number(_, value, _) = attr { value } else { &0.0 });
                 assert!(width_attr.is_some(), "Should have width attribute");
 
                 // Check for height attribute
                 let height_attr = attributes
                     .iter()
-                    .find(|attr| if let Attribute::Number(key, _) = attr { key == "height" } else { false })
-                    .map(|attr| if let Attribute::Number(_, value) = attr { value } else { &0.0 });
+                    .find(|attr| if let Attribute::Number(key, _, _) = attr { key == "height" } else { false })
+                    .map(|attr| if let Attribute::Number(_, value, _) = attr { value } else { &0.0 });
                 assert!(height_attr.is_some(), "Should have height attribute");
             }
             _ => panic!("Expected Custom element"),
@@ -361,8 +363,8 @@ mod tests {
             Element::Custom { attributes, .. } => {
                 let gap_attr = attributes
                     .iter()
-                    .find(|attr| if let Attribute::Number(key, _) = attr { key == "gap" } else { false })
-                    .map(|attr| if let Attribute::Number(_, value) = attr { value } else { &0.0 });
+                    .find(|attr| if let Attribute::Number(key, _, _) = attr { key == "gap" } else { false })
+                    .map(|attr| if let Attribute::Number(_, value, _) = attr { value } else { &0.0 });
                 assert!(gap_attr.is_some(), "Should have gap attribute");
                 assert_eq!(*gap_attr.unwrap(), 10.0);
             }
@@ -386,7 +388,7 @@ mod tests {
                 let padding_attr = attributes
                     .iter()
                     .find(|attr| match attr {
-                        Attribute::String(key, _) | Attribute::Number(key, _) => key == "padding",
+                        Attribute::String(key, _, _) | Attribute::Number(key, _, _) => key == "padding",
                         _ => false
                     });
                 assert!(padding_attr.is_some(), "Should have padding attribute");
@@ -412,8 +414,8 @@ mod tests {
             Element::Custom { attributes, .. } => {
                 let bg_color_attr = attributes
                     .iter()
-                    .find(|attr| if let Attribute::String(key, _) = attr { key == "background-color" } else { false })
-                    .map(|attr| if let Attribute::String(_, value) = attr { value } else { "" });
+                    .find(|attr| if let Attribute::String(key, _, _) = attr { key == "background-color" } else { false })
+                    .map(|attr| if let Attribute::String(_, value, _) = attr { value } else { "" });
                 assert!(
                     bg_color_attr.is_some(),
                     "Should have background-color attribute"
@@ -427,46 +429,71 @@ mod tests {
     /// Test converting non-scrollable ListView to Element
     #[test]
     fn test_convert_nonscrollable_listview_to_element() {
-        // Create a ListView with some content
-        let text1 = create_text_element("Item 1");
-        let text2 = create_text_element("Item 2");
+        // Create a ListView
+        let list = MockListView::new()
+            .with_item(create_text_element("Item 1"))
+            .with_item(create_text_element("Item 2"));
 
-        let list = MockListView::new().with_items(vec![text1, text2]);
-
-        // Convert to Element
+        // Convert to element
         let element: Element = list.into();
 
-        // Verify it's a regular Container and contains the items
+        // For simplicity, we're just testing a basic property
         match element {
-            Element::Custom { tag, children, .. } => {
-                assert_eq!(tag, "container");
-                assert_eq!(children.len(), 2, "Should have 2 children (items)");
+            Element::Custom {
+                tag,
+                attributes,
+                children,
+                events: _,
+            } => {
+                assert_eq!(tag, "container", "Should be a container element");
+                assert_eq!(children.len(), 2, "Should have 2 children");
+
+                // Check direction
+                let layout_attr = attributes
+                    .iter()
+                    .find(|attr| if let Attribute::String(key, _, _) = attr { key == "layout" } else { false })
+                    .map(|attr| if let Attribute::String(_, value, _) = attr { value } else { "" });
+
+                assert!(layout_attr.is_some(), "Should have layout attribute");
+                assert_eq!(layout_attr.unwrap(), "vertical");
             }
-            _ => panic!("Expected Custom element with 'container' tag"),
+            _ => panic!("Element should be a Custom element with tag container"),
         }
     }
 
     /// Test converting scrollable ListView to Element
     #[test]
     fn test_convert_scrollable_listview_to_element() {
-        // Create a scrollable ListView with items
-        let text1 = create_text_element("Item 1");
-        let text2 = create_text_element("Item 2");
-
+        // Create a scrollable ListView
         let list = MockListView::new()
-            .with_items(vec![text1, text2])
-            .scrollable(true);
+            .scrollable(true)
+            .with_direction(MockListDirection::Horizontal)
+            .with_item(create_text_element("Item 1"));
 
-        // Convert to Element
+        // Convert to element
         let element: Element = list.into();
 
-        // Verify it's a ScrollableContainer with the correct items
+        // For simplicity, we're just testing a basic property
         match element {
-            Element::Custom { tag, children, .. } => {
-                assert_eq!(tag, "scroll-container");
-                assert_eq!(children.len(), 2, "Should have 2 children (items)");
+            Element::Custom {
+                tag,
+                attributes,
+                children,
+                events: _,
+            } => {
+                assert_eq!(tag, "scroll-container", "Should be a scroll container element");
+                assert_eq!(children.len(), 1, "Should have 1 child");
+
+                // Check overflow
+                let overflow_attr = attributes
+                    .iter()
+                    .find(|attr| if let Attribute::String(key, _, _) = attr { key == "overflow" } else { false })
+                    .map(|attr| if let Attribute::String(_, value, _) = attr { value } else { "" });
+
+                assert!(overflow_attr.is_some(), "Should have overflow attribute");
+                assert_eq!(overflow_attr.unwrap(), "scroll-x", "Horizontal scroll should have scroll-x");
             }
-            _ => panic!("Expected Custom element with 'scroll-container' tag"),
+            _ => panic!("Element should be a Custom element with tag scroll-container"),
         }
     }
 
@@ -485,16 +512,16 @@ mod tests {
                 // Should have layout set to horizontal
                 let layout_attr = attributes
                     .iter()
-                    .find(|attr| if let Attribute::String(key, _) = attr { key == "layout" } else { false })
-                    .map(|attr| if let Attribute::String(_, value) = attr { value } else { "" });
+                    .find(|attr| if let Attribute::String(key, _, _) = attr { key == "layout" } else { false })
+                    .map(|attr| if let Attribute::String(_, value, _) = attr { value } else { "" });
                 assert!(layout_attr.is_some(), "Should have layout attribute");
                 assert_eq!(layout_attr.unwrap(), "horizontal");
                 
                 // Should have overflow set to scroll-x for horizontal scrolling
                 let overflow_attr = attributes
                     .iter()
-                    .find(|attr| if let Attribute::String(key, _) = attr { key == "overflow" } else { false })
-                    .map(|attr| if let Attribute::String(_, value) = attr { value } else { "" });
+                    .find(|attr| if let Attribute::String(key, _, _) = attr { key == "overflow" } else { false })
+                    .map(|attr| if let Attribute::String(_, value, _) = attr { value } else { "" });
                 assert!(overflow_attr.is_some(), "Should have overflow attribute");
                 assert_eq!(overflow_attr.unwrap(), "scroll-x");
             }

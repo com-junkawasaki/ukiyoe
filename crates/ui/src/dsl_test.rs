@@ -36,9 +36,10 @@ mod tests {
                 .with_attribute(Attribute::String(
                     "class".to_string(),
                     "container".to_string(),
+                    "".to_string()
                 ))
-                .with_attribute(Attribute::Number("width".to_string(), 100.0))
-                .with_attribute(Attribute::Boolean("visible".to_string(), true));
+                .with_attribute(Attribute::Number("width".to_string(), 100.0, "".to_string()))
+                .with_attribute(Attribute::Boolean("visible".to_string(), true, "".to_string()));
 
             match element {
                 Element::Custom { attributes, .. } => {
@@ -47,19 +48,19 @@ mod tests {
                     // Check string attribute
                     assert!(attributes.iter().any(|attr| matches!(
                         attr,
-                        Attribute::String(key, value) if key == "class" && value == "container"
+                        Attribute::String(key, value, _) if key == "class" && value == "container"
                     )));
 
                     // Check number attribute
                     assert!(attributes.iter().any(|attr| matches!(
                         attr,
-                        Attribute::Number(key, value) if key == "width" && *value == 100.0
+                        Attribute::Number(key, value, _) if key == "width" && *value == 100.0
                     )));
 
                     // Check boolean attribute
                     assert!(attributes.iter().any(|attr| matches!(
                         attr,
-                        Attribute::Boolean(key, value) if key == "visible" && *value == true
+                        Attribute::Boolean(key, value, _) if key == "visible" && *value == true
                     )));
                 }
                 _ => panic!("Expected a Custom element"),
@@ -219,18 +220,19 @@ mod tests {
         #[test]
         /// 重要度: 3 - 属性の作成
         fn test_attribute_creation() {
-            let string_attr = Attribute::String("class".to_string(), "container".to_string());
-            let number_attr = Attribute::Number("width".to_string(), 100.0);
-            let bool_attr = Attribute::Boolean("visible".to_string(), true);
+            let string_attr = Attribute::String("class".to_string(), "container".to_string(), "".to_string());
+            let number_attr = Attribute::Number("width".to_string(), 100.0, "".to_string());
+            let bool_attr = Attribute::Boolean("visible".to_string(), true, "".to_string());
             let str_array_attr = Attribute::StringArray(
                 "classes".to_string(),
                 vec!["one".to_string(), "two".to_string()],
+                "".to_string()
             );
             let num_array_attr =
-                Attribute::NumberArray("padding".to_string(), vec![10.0, 20.0, 10.0, 20.0]);
+                Attribute::NumberArray("padding".to_string(), vec![10.0, 20.0, 10.0, 20.0], "".to_string());
 
             match string_attr {
-                Attribute::String(key, value) => {
+                Attribute::String(key, value, _) => {
                     assert_eq!(key, "class");
                     assert_eq!(value, "container");
                 }
@@ -238,7 +240,7 @@ mod tests {
             }
 
             match number_attr {
-                Attribute::Number(key, value) => {
+                Attribute::Number(key, value, _) => {
                     assert_eq!(key, "width");
                     assert_eq!(value, 100.0);
                 }
@@ -246,7 +248,7 @@ mod tests {
             }
 
             match bool_attr {
-                Attribute::Boolean(key, value) => {
+                Attribute::Boolean(key, value, _) => {
                     assert_eq!(key, "visible");
                     assert_eq!(value, true);
                 }
@@ -254,7 +256,7 @@ mod tests {
             }
 
             match str_array_attr {
-                Attribute::StringArray(key, values) => {
+                Attribute::StringArray(key, values, _) => {
                     assert_eq!(key, "classes");
                     assert_eq!(values, vec!["one".to_string(), "two".to_string()]);
                 }
@@ -262,7 +264,7 @@ mod tests {
             }
 
             match num_array_attr {
-                Attribute::NumberArray(key, values) => {
+                Attribute::NumberArray(key, values, _) => {
                     assert_eq!(key, "padding");
                     assert_eq!(values, vec![10.0, 20.0, 10.0, 20.0]);
                 }

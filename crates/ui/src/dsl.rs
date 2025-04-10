@@ -17,21 +17,21 @@ use crate::styling::Style;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Attribute {
     /// String attribute
-    String(String, String),
+    String(String, String, String),
     /// Number attribute
-    Number(String, f64),
+    Number(String, f64, String),
     /// Boolean attribute
-    Boolean(String, bool),
+    Boolean(String, bool, String),
     /// Array of strings
-    StringArray(String, Vec<String>),
+    StringArray(String, Vec<String>, String),
     /// Array of numbers
-    NumberArray(String, Vec<f64>),
+    NumberArray(String, Vec<f64>, String),
     /// Object (nested attributes)
-    Object(String, HashMap<String, Attribute>),
+    Object(String, HashMap<String, Attribute>, String),
     /// Layout attribute
-    Layout(Layout),
+    Layout(Layout, String),
     /// Style attribute
-    Style(Style),
+    Style(Style, String),
 }
 
 /// Event handler for UI elements
@@ -349,7 +349,7 @@ impl ElementLegacy {
     /// Get a string attribute value
     pub fn get_string_attribute(&self, name: &str) -> Option<String> {
         for attr in &self.attributes {
-            if let Attribute::String(attr_name, value) = attr {
+            if let Attribute::String(attr_name, value, _) = attr {
                 if attr_name == name {
                     return Some(value.clone());
                 }
@@ -361,7 +361,7 @@ impl ElementLegacy {
     /// Get a number attribute value
     pub fn get_number_attribute(&self, name: &str) -> Option<f64> {
         for attr in &self.attributes {
-            if let Attribute::Number(attr_name, value) = attr {
+            if let Attribute::Number(attr_name, value, _) = attr {
                 if attr_name == name {
                     return Some(*value);
                 }
@@ -403,13 +403,53 @@ impl ElementLegacy {
 impl Element {
     /// Create a new element
     pub fn new(tag: impl Into<String>) -> Self {
-        // Default to Container for unknown tags for now
-        // A better approach might be to return Result or have specific constructors
-        Element::Container {
-            attributes: Vec::new(),
-            children: Vec::new(),
-            events: Vec::new(),
-        } // Placeholder, tag is ignored
+        let tag_str = tag.into();
+        
+        // Create appropriate element based on tag
+        match tag_str.as_str() {
+            "container" => Element::Container {
+                attributes: Vec::new(),
+                children: Vec::new(),
+                events: Vec::new(),
+            },
+            "text" => Element::Text {
+                attributes: Vec::new(),
+                text: String::new(),
+            },
+            "button" => Element::Button {
+                attributes: Vec::new(),
+                events: Vec::new(),
+                text: String::new(),
+            },
+            "image" => Element::Image {
+                attributes: Vec::new(),
+                source: String::new(),
+            },
+            "input" => Element::Input {
+                attributes: Vec::new(),
+                events: Vec::new(),
+                value: String::new(),
+            },
+            "textfield" => Element::TextField {
+                attributes: Vec::new(),
+                events: Vec::new(),
+                placeholder: String::new(),
+                value: String::new(),
+            },
+            "listview" => Element::ListView {
+                attributes: Vec::new(),
+                children: Vec::new(),
+                direction: "vertical".to_string(), // Default direction
+                scrollable: false,
+            },
+            // Default to custom element for unknown tags
+            _ => Element::Custom {
+                tag: tag_str,
+                attributes: Vec::new(),
+                events: Vec::new(),
+                children: Vec::new(),
+            },
+        }
     }
 
     /// Add an attribute to the element
@@ -584,10 +624,17 @@ impl From<components::GridContainer> for Element {
 
 impl From<components::ListView> for Element {
     fn from(comp: components::ListView) -> Self {
+        // Convert the ListView component's direction enum to a string
+        let direction_str = match comp.direction {
+            components::ListDirection::Vertical => "vertical",
+            components::ListDirection::Horizontal => "horizontal",
+        }.to_string();
+        
+        // Create a new ListView element
         Element::ListView {
             attributes: comp.attributes,
-            children: comp.children,
-            direction: comp.direction,
+            children: comp.items,
+            direction: direction_str,
             scrollable: comp.scrollable,
         }
     }
