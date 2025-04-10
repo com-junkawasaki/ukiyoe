@@ -209,7 +209,7 @@ mod tests {
 
             let result = Element::parse_from_json(input);
             assert!(result.is_ok());
-            
+
             let element = result.unwrap();
             match element {
                 Element::Custom { attributes, .. } => {
@@ -244,7 +244,7 @@ mod tests {
 
             let result = Element::parse_from_json(input);
             assert!(result.is_ok());
-            
+
             let element = result.unwrap();
             match element {
                 Element::Custom { attributes, .. } => {
@@ -252,7 +252,7 @@ mod tests {
                     assert!(attributes.iter().any(|attr| {
                         matches!(attr, Attribute::Number(key, value, _) if key == "fontSize" && *value == 24.0)
                     }));
-                    
+
                     // Find the style attribute
                     let style_attr = attributes.iter().find_map(|attr| {
                         if let Attribute::Style(style, _) = attr {
@@ -261,12 +261,15 @@ mod tests {
                             None
                         }
                     });
-                    
+
                     assert!(style_attr.is_some());
                     let style = style_attr.unwrap();
-                    
+
                     // Verify style properties
-                    assert_eq!(style.background_color, Some(Color::rgba(0.0, 0.0, 0.0, 0.8)));
+                    assert_eq!(
+                        style.background_color,
+                        Some(Color::rgba(0.0, 0.0, 0.0, 0.8))
+                    );
                     assert_eq!(style.color, Some(Color::rgba(1.0, 1.0, 1.0, 1.0)));
                     assert_eq!(style.font_weight, Some("bold".to_string()));
                 }
@@ -300,7 +303,7 @@ mod tests {
 
             let result = Element::parse_from_json(input);
             assert!(result.is_ok());
-            
+
             let element = result.unwrap();
             match element {
                 Element::Custom { attributes, .. } => {
@@ -308,17 +311,17 @@ mod tests {
                     assert!(attributes.iter().any(|attr| {
                         matches!(attr, Attribute::NumberArray(key, value, _) if key == "color" && value == &vec![1.0, 0.0, 0.0, 1.0])
                     }));
-                    
+
                     // Check Number
                     assert!(attributes.iter().any(|attr| {
                         matches!(attr, Attribute::Number(key, value, _) if key == "fontSize" && *value == 18.0)
                     }));
-                    
+
                     // Check String
                     assert!(attributes.iter().any(|attr| {
                         matches!(attr, Attribute::String(key, value, _) if key == "fontWeight" && value == "bold")
                     }));
-                    
+
                     // Check Boolean
                     assert!(attributes.iter().any(|attr| {
                         matches!(attr, Attribute::Boolean(key, value, _) if key == "centerText" && *value == true)

@@ -55,7 +55,7 @@ impl BasicContainer {
     }
 
     pub fn with_layout(mut self, layout: Layout) -> Self {
-        self.attributes.push(Attribute::Layout(layout));
+        self.attributes.push(Attribute::Layout(layout, "".to_string()));
         self
     }
 
@@ -188,10 +188,10 @@ impl Button {
 
     /// Build the button element
     pub fn build(self) -> Element {
-        // Create the container
-        let mut button = Element::new("rect")
-            .with_attribute(Attribute::Number("width".to_string(), self.width))
-            .with_attribute(Attribute::Number("height".to_string(), self.height))
+        // Create a rectangular button with rounded corners
+        let button = Element::new("rect")
+            .with_attribute(Attribute::Number("width".to_string(), self.width, "".to_string()))
+            .with_attribute(Attribute::Number("height".to_string(), self.height, "".to_string()))
             .with_attribute(Attribute::NumberArray(
                 "color".to_string(),
                 vec![
@@ -200,16 +200,18 @@ impl Button {
                     self.bg_color[2],
                     self.bg_color[3],
                 ],
+                "".to_string()
             ))
             .with_attribute(Attribute::Number(
                 "cornerRadius".to_string(),
                 self.corner_radius,
+                "".to_string()
             ));
 
-        // Add the text
+        // Create text for the button
         let text = Element::new("text")
-            .with_attribute(Attribute::String("content".to_string(), self.text))
-            .with_attribute(Attribute::Number("fontSize".to_string(), 16.0))
+            .with_attribute(Attribute::String("content".to_string(), self.text, "".to_string()))
+            .with_attribute(Attribute::Number("fontSize".to_string(), 16.0, "".to_string()))
             .with_attribute(Attribute::NumberArray(
                 "color".to_string(),
                 vec![
@@ -218,10 +220,11 @@ impl Button {
                     self.text_color[2],
                     self.text_color[3],
                 ],
+                "".to_string()
             ))
-            .with_attribute(Attribute::Number("x".to_string(), self.width / 2.0))
-            .with_attribute(Attribute::Number("y".to_string(), self.height / 2.0))
-            .with_attribute(Attribute::Boolean("centerText".to_string(), true));
+            .with_attribute(Attribute::Number("x".to_string(), self.width / 2.0, "".to_string()))
+            .with_attribute(Attribute::Number("y".to_string(), self.height / 2.0, "".to_string()))
+            .with_attribute(Attribute::Boolean("centerText".to_string(), true, "".to_string()));
 
         // Add the text to the button
         button = button.with_child(text);
@@ -320,7 +323,7 @@ impl Text {
         }
 
         if let Some(style) = self.style {
-            text = text.with_attribute(Attribute::Style(style));
+            text = text.with_attribute(Attribute::Style(style, "".to_string()));
         }
 
         text
@@ -380,7 +383,7 @@ impl Image {
 
         // Add style attributes if present
         if let Some(style) = self.style {
-            attributes.push(Attribute::Style(style));
+            attributes.push(Attribute::Style(style, "".to_string()));
         }
 
         Element::Image {
@@ -475,53 +478,7 @@ impl Container {
 
     /// Set the layout properties (gap, justify, align, etc)
     pub fn with_layout(mut self, layout: Layout) -> Self {
-        // Convert layout to style properties
-        let mut style = StyleProperties::new();
-
-        // Add layout properties to style
-        if let Some(direction) = layout.direction {
-            self.layout_type = Some(match direction {
-                FlexDirection::Row => LayoutType::Horizontal,
-                FlexDirection::Column => LayoutType::Vertical,
-                FlexDirection::RowReverse => LayoutType::HorizontalReverse,
-                FlexDirection::ColumnReverse => LayoutType::VerticalReverse,
-            });
-        }
-
-        if let Some(gap) = layout.gap {
-            let gap_value = match gap {
-                Dimension::Pixels(v) => v,
-                Dimension::Percent(v) => v,
-                _ => 0.0,
-            };
-            style = style.with_attr(
-                "gap",
-                Attribute::Number("gap".to_string(), gap_value as f64),
-            );
-        }
-
-        if let Some(justify) = layout.justify_content {
-            style = style.with_attr(
-                "justify-content",
-                Attribute::String("justify-content".to_string(), justify.to_string()),
-            );
-        }
-
-        if let Some(align) = layout.align_items {
-            style = style.with_attr(
-                "align-items",
-                Attribute::String("align-items".to_string(), align.to_string()),
-            );
-        }
-
-        // Merge with existing style
-        if let Some(existing_style) = self.style {
-            for (key, value) in existing_style.0 {
-                style = style.with_attr(key, value);
-            }
-        }
-
-        self.style = Some(style);
+        self.attributes.push(Attribute::Layout(layout, "".to_string()));
         self
     }
 
@@ -545,7 +502,9 @@ impl Container {
 
     /// Set additional style properties
     pub fn with_style(mut self, style: impl Into<StyleProperties>) -> Self {
-        self.style = Some(style.into());
+        let style_props = style.into();
+        let style: Style = Style::from(style_props);
+        self.attributes.push(Attribute::Style(style, "".to_string()));
         self
     }
 
@@ -708,7 +667,7 @@ impl From<TextField> for Element {
         let mut events = Vec::new();
 
         if let Some(style) = text_field.style {
-            attributes.push(Attribute::Style(style));
+            attributes.push(Attribute::Style(style, "".to_string()));
         }
 
         if let Some(width) = text_field.width {
@@ -797,44 +756,35 @@ impl Checkbox {
             align_items: Some(crate::layout::AlignItems::Center),
             gap: Some(Dimension::Pixels(8.0)),
             ..Default::default()
-        }));
+        }, "".to_string()));
 
-        // Create checkbox visual element
-        let mut checkbox = Element::new("rect")
-            .with_attribute(Attribute::Number("width".to_string(), 20.0))
-            .with_attribute(Attribute::Number("height".to_string(), 20.0))
-            .with_attribute(Attribute::Number("cornerRadius".to_string(), 4.0))
+        // Create a rounded rectangle for the checkbox
+        let checkbox = Element::new("rect")
+            .with_attribute(Attribute::Number("width".to_string(), 20.0, "".to_string()))
+            .with_attribute(Attribute::Number("height".to_string(), 20.0, "".to_string()))
+            .with_attribute(Attribute::Number("cornerRadius".to_string(), 4.0, "".to_string()))
+            .with_attribute(Attribute::NumberArray(
+                "color".to_string(),
+                if self.checked {
+                    vec![0.2, 0.6, 1.0, 1.0]
+                } else {
+                    vec![1.0, 1.0, 1.0, 1.0]
+                },
+                "".to_string()
+            ))
             .with_attribute(Attribute::NumberArray(
                 "borderColor".to_string(),
                 vec![0.7, 0.7, 0.7, 1.0],
+                "".to_string()
             ))
-            .with_attribute(Attribute::Number("borderWidth".to_string(), 1.0));
+            .with_attribute(Attribute::Number("borderWidth".to_string(), 1.0, "".to_string())),
 
-        // If checked, add checkmark
-        if self.checked {
-            checkbox = checkbox.with_attribute(Attribute::NumberArray(
-                "backgroundColor".to_string(),
-                vec![0.2, 0.6, 1.0, 1.0],
-            ));
-
-            let checkmark = Element::new("path")
-                .with_attribute(Attribute::String(
-                    "path".to_string(),
-                    "M4,10 L8,14 L16,6".to_string(),
-                ))
-                .with_attribute(Attribute::NumberArray(
-                    "strokeColor".to_string(),
-                    vec![1.0, 1.0, 1.0, 1.0],
-                ))
-                .with_attribute(Attribute::Number("strokeWidth".to_string(), 2.0));
-
-            checkbox = checkbox.with_child(checkmark);
-        }
-
-        // Create label
+        // Add a text label for the checkbox
         let label = Element::new("text")
-            .with_attribute(Attribute::String("content".to_string(), self.label))
-            .with_attribute(Attribute::Number("fontSize".to_string(), 16.0));
+            .with_attribute(Attribute::String("content".to_string(), self.label, "".to_string()))
+            .with_attribute(Attribute::Number("fontSize".to_string(), 16.0, "".to_string()))
+            .with_attribute(Attribute::Number("x".to_string(), 30.0, "".to_string()))
+            .with_attribute(Attribute::Number("y".to_string(), 10.0, "".to_string())),
 
         // Add checkbox and label to container
         container = container.with_child(checkbox).with_child(label);
@@ -846,7 +796,7 @@ impl Checkbox {
 
         // Add style if provided
         if let Some(style) = self.style {
-            container = container.with_attribute(Attribute::Style(style));
+            container = container.with_attribute(Attribute::Style(style, "".to_string()));
         }
 
         container
@@ -859,7 +809,7 @@ impl From<Checkbox> for Element {
         let mut events = Vec::new();
 
         if let Some(style) = checkbox.style {
-            attributes.push(Attribute::Style(style));
+            attributes.push(Attribute::Style(style, "".to_string()));
         }
 
         if let Some(event) = checkbox.on_change {
@@ -874,9 +824,9 @@ impl From<Checkbox> for Element {
             children: vec![
                 // Checkbox indicator
                 Element::new("rect")
-                    .with_attribute(Attribute::Number("width".to_string(), 20.0))
-                    .with_attribute(Attribute::Number("height".to_string(), 20.0))
-                    .with_attribute(Attribute::Number("cornerRadius".to_string(), 4.0))
+                    .with_attribute(Attribute::Number("width".to_string(), 20.0, "".to_string()))
+                    .with_attribute(Attribute::Number("height".to_string(), 20.0, "".to_string()))
+                    .with_attribute(Attribute::Number("cornerRadius".to_string(), 4.0, "".to_string()))
                     .with_attribute(Attribute::NumberArray(
                         "color".to_string(),
                         if checkbox.checked {
@@ -884,18 +834,14 @@ impl From<Checkbox> for Element {
                         } else {
                             vec![1.0, 1.0, 1.0, 1.0]
                         },
-                    ))
-                    .with_attribute(Attribute::NumberArray(
-                        "borderColor".to_string(),
-                        vec![0.7, 0.7, 0.7, 1.0],
-                    ))
-                    .with_attribute(Attribute::Number("borderWidth".to_string(), 1.0)),
+                        "".to_string()
+                    )),
                 // Label
                 Element::new("text")
-                    .with_attribute(Attribute::String("content".to_string(), checkbox.label))
-                    .with_attribute(Attribute::Number("fontSize".to_string(), 16.0))
-                    .with_attribute(Attribute::Number("x".to_string(), 30.0))
-                    .with_attribute(Attribute::Number("y".to_string(), 10.0)),
+                    .with_attribute(Attribute::String("content".to_string(), checkbox.label, "".to_string()))
+                    .with_attribute(Attribute::Number("fontSize".to_string(), 16.0, "".to_string()))
+                    .with_attribute(Attribute::Number("x".to_string(), 30.0, "".to_string()))
+                    .with_attribute(Attribute::Number("y".to_string(), 10.0, "".to_string())),
             ],
         }
     }
@@ -978,7 +924,7 @@ impl From<RadioButton> for Element {
         let mut events = Vec::new();
 
         if let Some(style) = radio.style {
-            attributes.push(Attribute::Style(style));
+            attributes.push(Attribute::Style(style, "".to_string()));
         }
 
         if let Some(event) = radio.on_change {
@@ -999,42 +945,43 @@ impl From<RadioButton> for Element {
 impl RadioButton {
     /// Build a radio button element manually (legacy method)
     pub fn build(self) -> Element {
-        // Create container for radio button and label
+        // Create container for radio button
         let mut container = Element::new("container").with_attribute(Attribute::Layout(Layout {
             direction: Some(crate::layout::FlexDirection::Row),
             align_items: Some(crate::layout::AlignItems::Center),
             gap: Some(Dimension::Pixels(8.0)),
             ..Default::default()
-        }));
+        }, "".to_string()));
 
-        // Create radio button visual element (circle)
-        let mut radio = Element::new("circle")
-            .with_attribute(Attribute::Number("radius".to_string(), 10.0))
+        // Create radio circle
+        let mut radio_circle = Element::new("rect")
+            .with_attribute(Attribute::Number("radius".to_string(), 10.0, "".to_string()))
             .with_attribute(Attribute::NumberArray(
                 "borderColor".to_string(),
                 vec![0.7, 0.7, 0.7, 1.0],
+                "".to_string()
             ))
-            .with_attribute(Attribute::Number("borderWidth".to_string(), 1.0));
+            .with_attribute(Attribute::Number("borderWidth".to_string(), 1.0, "".to_string()));
 
-        // If selected, add inner circle
+        // If selected, add a dot in the center
         if self.selected {
-            let inner_circle = Element::new("circle")
-                .with_attribute(Attribute::Number("radius".to_string(), 5.0))
+            let dot = Element::new("rect")
+                .with_attribute(Attribute::Number("radius".to_string(), 5.0, "".to_string()))
                 .with_attribute(Attribute::NumberArray(
                     "color".to_string(),
                     vec![0.2, 0.6, 1.0, 1.0],
+                    "".to_string()
                 ));
-
-            radio = radio.with_child(inner_circle);
+            radio_circle = radio_circle.with_child(dot);
         }
 
         // Create label
         let label = Element::new("text")
-            .with_attribute(Attribute::String("content".to_string(), self.label))
-            .with_attribute(Attribute::Number("fontSize".to_string(), 16.0));
+            .with_attribute(Attribute::String("content".to_string(), self.label, "".to_string()))
+            .with_attribute(Attribute::Number("fontSize".to_string(), 16.0, "".to_string()));
 
         // Add radio button and label to container
-        container = container.with_child(radio).with_child(label);
+        container = container.with_child(radio_circle).with_child(label);
 
         // Add event handler to container
         if let Some(event) = self.on_change {
@@ -1043,7 +990,7 @@ impl RadioButton {
 
         // Add style if provided
         if let Some(style) = self.style {
-            container = container.with_attribute(Attribute::Style(style));
+            container = container.with_attribute(Attribute::Style(style, "".to_string()));
         }
 
         container
@@ -1149,7 +1096,7 @@ impl From<Select> for Element {
         let mut events = Vec::new();
 
         if let Some(style) = select.style {
-            attributes.push(Attribute::Style(style));
+            attributes.push(Attribute::Style(style, "".to_string()));
         }
 
         if let Some(width) = select.width {
@@ -1193,51 +1140,60 @@ impl Select {
             .with_attribute(Attribute::String(
                 "width".to_string(),
                 self.width.unwrap_or(200.0).to_string(),
+                "".to_string()
             ))
             .with_attribute(Attribute::String(
                 "height".to_string(),
                 self.height.unwrap_or(40.0).to_string(),
+                "".to_string()
             ))
             .with_attribute(Attribute::NumberArray(
                 "color".to_string(),
                 vec![1.0, 1.0, 1.0, 1.0],
+                "".to_string()
             ))
             .with_attribute(Attribute::NumberArray(
                 "borderColor".to_string(),
                 vec![0.7, 0.7, 0.7, 1.0],
+                "".to_string()
             ))
-            .with_attribute(Attribute::Number("borderWidth".to_string(), 1.0))
-            .with_attribute(Attribute::Number("cornerRadius".to_string(), 4.0));
+            .with_attribute(Attribute::Number("borderWidth".to_string(), 1.0, "".to_string()))
+            .with_attribute(Attribute::Number("cornerRadius".to_string(), 4.0, "".to_string()));
 
         // Create the selected text
         let text = Element::new("text")
-            .with_attribute(Attribute::String("content".to_string(), selected_label))
-            .with_attribute(Attribute::Number("fontSize".to_string(), 16.0))
-            .with_attribute(Attribute::Number("x".to_string(), 10.0))
+            .with_attribute(Attribute::String("content".to_string(), selected_label, "".to_string()))
+            .with_attribute(Attribute::Number("fontSize".to_string(), 16.0, "".to_string()))
+            .with_attribute(Attribute::Number("x".to_string(), 10.0, "".to_string()))
             .with_attribute(Attribute::Number(
                 "y".to_string(),
                 self.height.unwrap_or(40.0) / 2.0,
+                "".to_string()
             ))
-            .with_attribute(Attribute::Boolean("centerVertical".to_string(), true));
+            .with_attribute(Attribute::Boolean("centerVertical".to_string(), true, "".to_string()));
 
         // Create dropdown icon
         let dropdown_icon = Element::new("path")
             .with_attribute(Attribute::String(
                 "path".to_string(),
                 "M5,10 L10,15 L15,10".to_string(),
+                "".to_string()
             ))
             .with_attribute(Attribute::NumberArray(
                 "strokeColor".to_string(),
                 vec![0.3, 0.3, 0.3, 1.0],
+                "".to_string()
             ))
-            .with_attribute(Attribute::Number("strokeWidth".to_string(), 2.0))
+            .with_attribute(Attribute::Number("strokeWidth".to_string(), 2.0, "".to_string()))
             .with_attribute(Attribute::Number(
                 "x".to_string(),
                 self.width.unwrap_or(200.0) - 25.0,
+                "".to_string()
             ))
             .with_attribute(Attribute::Number(
                 "y".to_string(),
                 self.height.unwrap_or(40.0) / 2.0 - 2.5,
+                "".to_string()
             ));
 
         // Add the text and dropdown icon to the select
@@ -1250,7 +1206,7 @@ impl Select {
 
         // Add style if provided
         if let Some(style) = self.style {
-            select = select.with_attribute(Attribute::Style(style));
+            select = select.with_attribute(Attribute::Style(style, "".to_string()));
         }
 
         select
@@ -1388,6 +1344,16 @@ impl GridContainer {
         self.style = Some(style);
         self
     }
+
+    /// Set the number of columns in the grid
+    pub fn with_cols(mut self, columns: i32) -> Self {
+        self.attributes.push(Attribute::Grid(
+            "grid-template-columns".to_string(),
+            columns,
+            "".to_string(),
+        ));
+        self
+    }
 }
 
 impl From<GridContainer> for Element {
@@ -1407,7 +1373,7 @@ impl From<GridContainer> for Element {
             .join(" ");
 
         element =
-            element.with_attribute(Attribute::String("gridTemplateRows".to_string(), row_defs));
+            element.with_attribute(Attribute::String("gridTemplateRows".to_string(), row_defs, "".to_string()));
 
         // Add column definitions
         let col_defs = grid
@@ -1424,23 +1390,25 @@ impl From<GridContainer> for Element {
         element = element.with_attribute(Attribute::String(
             "gridTemplateColumns".to_string(),
             col_defs,
+            "".to_string()
         ));
 
         // Add gaps
-        element = element.with_attribute(Attribute::Number("rowGap".to_string(), grid.row_gap));
-        element = element.with_attribute(Attribute::Number("columnGap".to_string(), grid.col_gap));
+        element = element.with_attribute(Attribute::Number("rowGap".to_string(), grid.row_gap, "".to_string()));
+        element = element.with_attribute(Attribute::Number("columnGap".to_string(), grid.col_gap, "".to_string()));
 
         // Add children with their positions
         for (child, row, column, rowspan, colspan) in grid.children {
             let mut positioned_child = child;
 
             positioned_child = positioned_child
-                .with_attribute(Attribute::Number("gridRow".to_string(), row as f64))
-                .with_attribute(Attribute::Number("gridColumn".to_string(), column as f64))
-                .with_attribute(Attribute::Number("gridRowSpan".to_string(), rowspan as f64))
+                .with_attribute(Attribute::Number("gridRow".to_string(), row as f64, "".to_string()))
+                .with_attribute(Attribute::Number("gridColumn".to_string(), column as f64, "".to_string()))
+                .with_attribute(Attribute::Number("gridRowSpan".to_string(), rowspan as f64, "".to_string()))
                 .with_attribute(Attribute::Number(
                     "gridColumnSpan".to_string(),
                     colspan as f64,
+                    "".to_string()
                 ));
 
             element = element.with_child(positioned_child);
@@ -1448,7 +1416,7 @@ impl From<GridContainer> for Element {
 
         // Add style if present
         if let Some(style) = grid.style {
-            element = element.with_attribute(Attribute::Style(style));
+            element = element.with_attribute(Attribute::Style(style, "".to_string()));
         }
 
         element
@@ -1686,7 +1654,9 @@ impl Modal {
 
     /// Set additional style properties
     pub fn with_style(mut self, style: impl Into<StyleProperties>) -> Self {
-        self.attributes.push(Attribute::Style(style.into()));
+        let style_props = style.into();
+        let style: Style = Style::from(style_props);
+        self.attributes.push(Attribute::Style(style, "".to_string()));
         self
     }
 }

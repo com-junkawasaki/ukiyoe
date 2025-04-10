@@ -178,7 +178,8 @@ mod tests {
         fn test_layout_attribute() {
             let layout = Layout::new().direction(FlexDirection::Column).gap(10.0);
 
-            let element = Element::new("div").with_attribute(Attribute::Layout(layout, "".to_string()));
+            let element =
+                Element::new("div").with_attribute(Attribute::Layout(layout, "".to_string()));
 
             match element {
                 Element::Custom { attributes, .. } => {

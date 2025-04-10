@@ -573,9 +573,9 @@ mod test_listview {
             .background_color(Color::rgba(0.9, 0.9, 0.9, 1.0))
             .border_width(1.0);
 
-        let list_view = ListView::new()
-            .with_style(StyleProperties::new()
-                .with_attr("style", Attribute::Style(style, "".to_string())));
+        let list_view = ListView::new().with_style(
+            StyleProperties::new().with_attr("style", Attribute::Style(style, "".to_string())),
+        );
 
         let element: Element = list_view.into();
         match element {
@@ -623,30 +623,36 @@ mod test_modal {
 
         // Verify
         match element {
-            Element::Modal { attributes, title, content, is_open, events: _ } => {
+            Element::Modal {
+                attributes,
+                title,
+                content,
+                is_open,
+                events: _,
+            } => {
                 // Basic checks
                 assert_eq!(title, "Test Modal");
                 assert_eq!(content.len(), 1);
                 assert_eq!(is_open, true);
-                
+
                 // Check for overlay attribute
                 let overlay_attr = attributes.iter().any(|attr| {
                     matches!(attr, Attribute::String(key, value, _) if key == "class" && value == "modal-overlay")
                 });
                 assert!(overlay_attr, "Modal should have 'modal-overlay' class");
-                
+
                 // Check for dialog attributes
                 let dialog_attr = attributes.iter().any(|attr| {
                     matches!(attr, Attribute::String(key, value, _) if key == "class" && value == "modal-dialog")
                 });
                 assert!(dialog_attr, "Modal should have 'modal-dialog' class");
-                
+
                 // Check width and height
                 let width_attr = attributes.iter().any(|attr| {
                     matches!(attr, Attribute::String(key, value, _) if key == "width" && value == "400")
                 });
                 assert!(width_attr, "Modal should have width of 400");
-                
+
                 let height_attr = attributes.iter().any(|attr| {
                     matches!(attr, Attribute::String(key, value, _) if key == "height" && value == "300")
                 });
@@ -680,13 +686,13 @@ mod test_modal {
     #[test]
     /// 重要度: 4 - イベントハンドラー確認
     fn test_modal_events() {
-        let modal = Modal::new("Test Modal", vec![]).with_is_open(true).with_on_close(
-            Event {
+        let modal = Modal::new("Test Modal", vec![])
+            .with_is_open(true)
+            .with_on_close(Event {
                 name: "click".to_string(),
                 event_id: "modal_close".to_string(),
                 params: HashMap::new(),
-            }
-        );
+            });
 
         // Convert to Element
         let element: Element = modal.into();
@@ -723,10 +729,13 @@ mod test_modal {
                         None
                     }
                 });
-                
+
                 assert!(style_attr.is_some(), "Style attribute not found");
                 let style = style_attr.unwrap();
-                assert_eq!(style.background_color, Some(Color::rgba(0.0, 0.0, 0.0, 0.5)));
+                assert_eq!(
+                    style.background_color,
+                    Some(Color::rgba(0.0, 0.0, 0.0, 0.5))
+                );
             }
             _ => panic!("Expected Modal element"),
         }
@@ -746,7 +755,10 @@ mod test_modal {
                 let close_outside_attr = attributes.iter().any(|attr| {
                     matches!(attr, Attribute::Boolean(key, value, _) if key == "close-on-outside-click" && *value)
                 });
-                assert!(close_outside_attr, "Default modal should close on outside click");
+                assert!(
+                    close_outside_attr,
+                    "Default modal should close on outside click"
+                );
             }
             _ => panic!("Expected Modal element"),
         }
@@ -761,7 +773,10 @@ mod test_modal {
                 let close_outside_attr = attributes.iter().any(|attr| {
                     matches!(attr, Attribute::Boolean(key, value, _) if key == "close-on-outside-click" && !*value)
                 });
-                assert!(close_outside_attr, "Modal should not close on outside click");
+                assert!(
+                    close_outside_attr,
+                    "Modal should not close on outside click"
+                );
             }
             _ => panic!("Expected Modal element"),
         }

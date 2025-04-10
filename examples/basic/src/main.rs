@@ -5,7 +5,8 @@ use gftd_core::scene::{NodeId, Scene, VisualData};
 use gftd_core::{App, ElmApp, Message, Model, Update, View};
 use gftd_pal::{Event, EventLoop, WindowEvent};
 use gftd_ui::{
-    Button, Color, Container, Element, FlexDirection, Layout, ListDirection, ListView, Style, Text,
+    AlignItems, Button, Color, Container, Element, FlexDirection, JustifyContent, Layout,
+    ListDirection, ListView, Style, Text,
 };
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
@@ -203,7 +204,12 @@ fn create_main_container(model: &CounterModel) -> Element {
     // Add button row
     container = container.with_child(
         Container::new()
-            .with_layout(Layout::new().direction(FlexDirection::Row).spacing(10.0))
+            .with_layout(
+                Layout::new()
+                    .direction(FlexDirection::Row)
+                    .justify_content(JustifyContent::SpaceEvenly)
+                    .gap(10.0),
+            )
             .with_child(Button::new("-").on_click(CounterMessage::Decrement))
             .with_child(Button::new("Reset").on_click(CounterMessage::Reset))
             .with_child(Button::new("+").on_click(CounterMessage::Increment)),

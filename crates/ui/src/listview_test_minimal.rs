@@ -1,5 +1,5 @@
 use crate::{
-    components::{ListView, Text, ListDirection},
+    components::{ListDirection, ListView, Text},
     dsl::{Attribute, Element, FlexDirection, Layout},
 };
 
@@ -20,9 +20,14 @@ mod listview_minimal_test {
 
         // Check that it's a container with horizontal layout
         match element {
-            Element::Custom { tag, attributes, children, events } => {
+            Element::Custom {
+                tag,
+                attributes,
+                children,
+                events,
+            } => {
                 assert_eq!(tag, "container");
-                
+
                 // Find the layout attribute and check it's horizontal
                 let layout_attr = attributes.iter().find(|attr| {
                     if let Attribute::Layout(layout, _) = attr {
@@ -31,8 +36,11 @@ mod listview_minimal_test {
                         false
                     }
                 });
-                
-                assert!(layout_attr.is_some(), "Layout attribute not found or not horizontal");
+
+                assert!(
+                    layout_attr.is_some(),
+                    "Layout attribute not found or not horizontal"
+                );
                 assert_eq!(children.len(), 2, "Expected 2 child elements");
             }
             _ => panic!("ListView should convert to a Custom element with tag 'container'"),
@@ -44,27 +52,29 @@ mod listview_minimal_test {
         // Create a simple horizontal ListView
         let mut listview = ListView::new();
         listview.direction = ListDirection::Horizontal;
-        
+
         // Convert to Element
         let element = Element::from(listview);
-        
+
         // Check if it's a container with the correct layout
         match element {
-            Element::Custom { tag, attributes, .. } => {
+            Element::Custom {
+                tag, attributes, ..
+            } => {
                 assert_eq!(tag, "container");
-                
+
                 // Find the layout attribute
-                let layout_attr = attributes.iter().find(|attr| {
-                    matches!(attr, Attribute::String(name, _, _) if name == "layout")
-                });
-                
+                let layout_attr = attributes
+                    .iter()
+                    .find(|attr| matches!(attr, Attribute::String(name, _, _) if name == "layout"));
+
                 // Verify layout is "row"
                 assert!(layout_attr.is_some(), "Layout attribute not found");
                 if let Some(Attribute::String(_, value, _)) = layout_attr {
                     assert_eq!(value, "row");
                 }
-            },
+            }
             _ => panic!("Expected Element::Custom, got something else"),
         }
     }
-} 
+}

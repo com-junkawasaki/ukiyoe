@@ -29,7 +29,6 @@ mod parser_test;
 #[cfg(test)]
 mod styling_test;
 #[cfg(test)]
-
 pub use components::{
     Accordion, AccordionItem, Attribute, Avatar, Border, Border as BorderProperties, BorderRadius,
     Button, Card, Checkbox, Color, Container, Dimension, Dropdown, Element, FlexItem, Grid,
@@ -85,8 +84,8 @@ pub use components::Text;
 // Add more exports as they're implemented properly
 
 // Re-exports for types
-pub use layout::Layout;
 pub use layout::FlexDirection;
+pub use layout::Layout;
 pub use styling::Color;
 pub use styling::Dimension;
 pub use styling::Spacing;
