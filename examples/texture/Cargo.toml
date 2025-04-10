@@ -4,8 +4,15 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-winit = "0.28"
-wgpu = "0.16"
+anyhow = { workspace = true }
+gftd-backends = { path = "../../crates/backends" }
+gftd-core = { path = "../../crates/core" }
+gftd-pal = { path = "../../crates/pal" }
+gftd-ui = { path = "../../crates/ui" }
+log = { workspace = true }
+glam = { workspace = true }
+winit = { workspace = true }
+wgpu = { workspace = true }
 bytemuck = { version = "1.14", features = ["derive"] }
 env_logger = "0.10"
 futures = "0.3"
@@ -14,7 +21,7 @@ png = "0.17.8"
 
 [[bin]]
 name = "texture-example"
-path = "main.rs"
+path = "src/main.rs"
 
 [[bin]]
 name = "generate_texture"

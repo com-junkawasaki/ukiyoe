@@ -166,18 +166,18 @@ impl<'a> ImageData<'a> {
 
 /// Render target trait
 pub trait RenderTarget: Any + Send + Sync {
+    /// Get a unique identifier for the render target
+    fn id(&self) -> u64;
+
     /// Get the width of the render target
     fn width(&self) -> u32;
 
     /// Get the height of the render target
     fn height(&self) -> u32;
-
-    /// Get the native handle if available
-    fn native_handle(&self) -> Option<Box<dyn Any>>;
 }
 
 /// Render command enum
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum RenderCommand {
     Clear {
         color: Option<[f32; 4]>,

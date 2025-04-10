@@ -227,19 +227,19 @@ mod tests {
             match element {
                 Element::Custom { tag, attributes, .. } => {
                     assert_eq!(tag, "gridContainer");
-                    
+
                     // Verify row definitions
                     assert!(attributes.iter().any(|attr| matches!(
                         attr,
                         Attribute::String(key, value) if key == "gridTemplateRows" && value == "50px 1fr auto"
                     )));
-                    
+
                     // Verify column definitions
                     assert!(attributes.iter().any(|attr| matches!(
                         attr,
                         Attribute::String(key, value) if key == "gridTemplateColumns" && value == "100px 2fr"
                     )));
-                    
+
                     // Verify gaps
                     assert!(attributes.iter().any(|attr| matches!(
                         attr,
@@ -274,7 +274,7 @@ mod tests {
                 Element::Custom { tag, children, .. } => {
                     assert_eq!(tag, "gridContainer");
                     assert_eq!(children.len(), 2);
-                    
+
                     // Verify first child (button) position
                     match &children[0] {
                         Element::Container { attributes, .. } => {
@@ -289,7 +289,7 @@ mod tests {
                         }
                         _ => panic!("First child should be a Container (button)"),
                     }
-                    
+
                     // Verify second child (text) position
                     match &children[1] {
                         Element::Text { attributes, .. } => {
@@ -327,7 +327,7 @@ mod tests {
             match element {
                 Element::Custom { children, .. } => {
                     assert_eq!(children.len(), 1);
-                    
+
                     // Verify child spanning
                     match &children[0] {
                         Element::Container { attributes, .. } => {

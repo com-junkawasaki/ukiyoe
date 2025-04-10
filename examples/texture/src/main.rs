@@ -1,617 +1,1057 @@
-use anyhow::Result;
-use gftd_backends::{
-    common::{
-        AddressMode, FilterMode, ImageData, RenderBackend as RenderBackendTrait, RenderCommand,
-        SamplerDescriptor, TextureDescriptor, TextureFormat, TextureUsage,
-    },
-    RenderBackend,
-};
-use gftd_core::scene::{NodeId, Scene, VisualData};
-use gftd_core::{ElmApp, Message, Model, Update, View};
-use gftd_pal::{Event, EventLoop, VirtualKeyCode, WindowEvent};
-use gftd_ui::{Color, Container, Element, FlexDirection, Layout, Style, Text};
+use futures::executor::block_on;
+use image::GenericImageView;
 use std::path::Path;
 use std::time::Instant;
+use wgpu::util::DeviceExt;
+use winit::{
+    event::*,
+    event_loop::{ControlFlow, EventLoop},
+    window::{Window, WindowBuilder},
+};
 
-// Define our app's model
-#[derive(Debug, Clone, PartialEq)]
-struct TextureViewModel {
-    rotation: f32,
-    scale: f32,
-    show_stats: bool,
-    filter_mode: FilterMode,
-    address_mode: AddressMode,
+mod ui_widget;
+use ui_widget::{Color, UIWidgetManager};
+
+struct State {
+    surface: wgpu::Surface,
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    config: wgpu::SurfaceConfiguration,
+    size: winit::dpi::PhysicalSize<u32>,
+    render_pipeline: wgpu::RenderPipeline,
+    vertex_buffer: wgpu::Buffer,
+    index_buffer: wgpu::Buffer,
+    num_indices: u32,
+    diffuse_bind_group: wgpu::BindGroup,
+    diffuse_texture: wgpu::Texture,
+    diffuse_texture_view: wgpu::TextureView,
+    texture_bind_group_layout: wgpu::BindGroupLayout,
+    diffuse_sampler: wgpu::Sampler,
+    effect_pipeline: Option<wgpu::RenderPipeline>,
+    effect_bind_group: Option<wgpu::BindGroup>,
+    effect_params_buffer: Option<wgpu::Buffer>,
+    effect_params: EffectParams,
+    start_time: Instant,
+    use_effects: bool,
+    // UIウィジェット関連
+    ui_manager: Option<UIWidgetManager<'static>>,
+    mouse_position: (f32, f32),
+    is_mouse_down: bool,
+    active_widget: Option<String>,
+    current_texture_path: String,
+    available_textures: Vec<String>,
+    current_texture_index: usize,
 }
 
-impl Model for TextureViewModel {
-    type Message = TextureViewMessage;
+// エフェクトのパラメータ
+#[repr(C)]
+#[derive(Debug, Copy, Clone, bytemuck::Pod, bytemuck::Zeroable)]
+struct EffectParams {
+    effect_type: u32, // エフェクトの種類 (0: なし, 1: グレースケール, 2: セピア, 3: 波紋, 4: 色反転, 5: 彩度)
+    intensity: f32,   // エフェクトの強度 (0.0 ~ 1.0)
+    time: f32,        // 時間 (アニメーション用)
+    _padding: u32,    // 16バイトアライメントのためのパディング
 }
 
-// Define our app's messages
-#[derive(Debug, Clone)]
-enum TextureViewMessage {
-    Rotate(f32),
-    Scale(f32),
-    ToggleStats,
-    ChangeFilterMode,
-    ChangeAddressMode,
-}
-
-impl Message for TextureViewMessage {}
-
-// Our updater implementation
-struct TextureViewUpdater;
-
-impl Update<TextureViewModel, TextureViewMessage> for TextureViewUpdater {
-    fn update(
-        &self,
-        model: &TextureViewModel,
-        message: &TextureViewMessage,
-    ) -> Result<TextureViewModel> {
-        let mut new_model = model.clone();
-
-        match message {
-            TextureViewMessage::Rotate(angle) => {
-                new_model.rotation += angle;
-                // Normalize rotation to 0-360 degrees
-                while new_model.rotation >= 360.0 {
-                    new_model.rotation -= 360.0;
-                }
-                while new_model.rotation < 0.0 {
-                    new_model.rotation += 360.0;
-                }
-            }
-            TextureViewMessage::Scale(factor) => {
-                new_model.scale *= factor;
-                // Clamp scale between 0.1 and 5.0
-                new_model.scale = new_model.scale.max(0.1).min(5.0);
-            }
-            TextureViewMessage::ToggleStats => {
-                new_model.show_stats = !new_model.show_stats;
-            }
-            TextureViewMessage::ChangeFilterMode => {
-                new_model.filter_mode = match new_model.filter_mode {
-                    FilterMode::Nearest => FilterMode::Linear,
-                    FilterMode::Linear => FilterMode::Nearest,
-                };
-            }
-            TextureViewMessage::ChangeAddressMode => {
-                new_model.address_mode = match new_model.address_mode {
-                    AddressMode::ClampToEdge => AddressMode::Repeat,
-                    AddressMode::Repeat => AddressMode::MirrorRepeat,
-                    AddressMode::MirrorRepeat => AddressMode::ClampToEdge,
-                };
-            }
-        }
-
-        Ok(new_model)
-    }
-}
-
-// Our viewer implementation
-struct TextureViewer {
-    texture_id: u64,
-    sampler_id: u64,
-}
-
-impl TextureViewer {
-    fn new(texture_id: u64, sampler_id: u64) -> Self {
+impl Default for EffectParams {
+    fn default() -> Self {
         Self {
-            texture_id,
-            sampler_id,
+            effect_type: 0,
+            intensity: 0.5,
+            time: 0.0,
+            _padding: 0,
         }
     }
 }
 
-impl View<TextureViewModel> for TextureViewer {
-    fn view(&self, model: &TextureViewModel) -> Result<Scene> {
-        let mut scene = Scene::new();
+#[repr(C)]
+#[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
+struct Vertex {
+    position: [f32; 3],
+    tex_coords: [f32; 2],
+}
 
-        // Create a textured quad in the center of the screen
-        let node_id = scene.create_node();
-        scene.add_child(scene.root, node_id)?;
-
-        if let Some(node) = scene.get_node_mut(node_id) {
-            // Set up a rectangle with a texture
-            node.visual = VisualData::Rectangle {
-                width: 256.0 * model.scale,
-                height: 256.0 * model.scale,
-                color: [1.0, 1.0, 1.0, 1.0],
-            };
-
-            // Apply rotation
-            node.rotation = model.rotation * std::f32::consts::PI / 180.0;
+impl Vertex {
+    fn desc<'a>() -> wgpu::VertexBufferLayout<'a> {
+        use std::mem;
+        wgpu::VertexBufferLayout {
+            array_stride: mem::size_of::<Vertex>() as wgpu::BufferAddress,
+            step_mode: wgpu::VertexStepMode::Vertex,
+            attributes: &[
+                wgpu::VertexAttribute {
+                    offset: 0,
+                    shader_location: 0,
+                    format: wgpu::VertexFormat::Float32x3,
+                },
+                wgpu::VertexAttribute {
+                    offset: mem::size_of::<[f32; 3]>() as wgpu::BufferAddress,
+                    shader_location: 1,
+                    format: wgpu::VertexFormat::Float32x2,
+                },
+            ],
         }
-
-        // Add UI elements
-        let ui_node_id = scene.create_node();
-        scene.add_child(scene.root, ui_node_id)?;
-
-        if let Some(node) = scene.get_node_mut(ui_node_id) {
-            node.position = glam::Vec2::new(10.0, 10.0);
-        }
-
-        // Create UI container
-        let ui_container = create_ui_container(model);
-
-        // Convert Element to Scene
-        element_to_scene(&ui_container, ui_node_id, &mut scene)?;
-
-        // Calculate all transforms
-        scene.calculate_transforms();
-
-        Ok(scene)
     }
 }
 
-// Helper function to create the UI container
-fn create_ui_container(model: &TextureViewModel) -> Element {
-    let mut container = Container::new()
-        .with_layout(Layout::new().direction(FlexDirection::Column).spacing(5.0))
-        .with_style(
-            Style::new()
-                .padding(10.0)
-                .background(Color::rgba(0.1, 0.1, 0.1, 0.7)),
-        );
+const VERTICES: &[Vertex] = &[
+    Vertex {
+        position: [-0.5, 0.5, 0.0],
+        tex_coords: [0.0, 0.0],
+    }, // Top left
+    Vertex {
+        position: [0.5, 0.5, 0.0],
+        tex_coords: [1.0, 0.0],
+    }, // Top right
+    Vertex {
+        position: [0.5, -0.5, 0.0],
+        tex_coords: [1.0, 1.0],
+    }, // Bottom right
+    Vertex {
+        position: [-0.5, -0.5, 0.0],
+        tex_coords: [0.0, 1.0],
+    }, // Bottom left
+];
 
-    // Add controls info
-    container = container.with_child(
-        Text::new("Texture Example").with_style(
-            Style::new()
-                .font_size(20.0)
-                .color(Color::rgb(1.0, 1.0, 1.0)),
-        ),
-    );
+const INDICES: &[u16] = &[0, 1, 2, 0, 2, 3];
 
-    container = container.with_child(
-        Text::new(format!("Rotation: {:.1}°", model.rotation)).with_style(
-            Style::new()
-                .font_size(16.0)
-                .color(Color::rgb(0.8, 0.8, 0.8)),
-        ),
-    );
+impl State {
+    async fn new(window: &Window) -> Self {
+        let size = window.inner_size();
 
-    container = container.with_child(
-        Text::new(format!("Scale: {:.2}x", model.scale)).with_style(
-            Style::new()
-                .font_size(16.0)
-                .color(Color::rgb(0.8, 0.8, 0.8)),
-        ),
-    );
+        // The instance is a handle to our GPU
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+            backends: wgpu::Backends::all(),
+            ..Default::default()
+        });
 
-    let filter_mode_text = match model.filter_mode {
-        FilterMode::Nearest => "Nearest",
-        FilterMode::Linear => "Linear",
-    };
+        // # Safety: window must be valid for the entire program
+        let surface = unsafe { instance.create_surface(window) }.unwrap();
 
-    container = container.with_child(
-        Text::new(format!("Filter Mode: {}", filter_mode_text)).with_style(
-            Style::new()
-                .font_size(16.0)
-                .color(Color::rgb(0.8, 0.8, 0.8)),
-        ),
-    );
+        let adapter = instance
+            .request_adapter(&wgpu::RequestAdapterOptions {
+                power_preference: wgpu::PowerPreference::default(),
+                compatible_surface: Some(&surface),
+                force_fallback_adapter: false,
+            })
+            .await
+            .unwrap();
 
-    let address_mode_text = match model.address_mode {
-        AddressMode::ClampToEdge => "Clamp to Edge",
-        AddressMode::Repeat => "Repeat",
-        AddressMode::MirrorRepeat => "Mirror Repeat",
-    };
+        let (device, queue) = adapter
+            .request_device(
+                &wgpu::DeviceDescriptor {
+                    features: wgpu::Features::empty(),
+                    limits: wgpu::Limits::default(),
+                    label: None,
+                },
+                None,
+            )
+            .await
+            .unwrap();
 
-    container = container.with_child(
-        Text::new(format!("Address Mode: {}", address_mode_text)).with_style(
-            Style::new()
-                .font_size(16.0)
-                .color(Color::rgb(0.8, 0.8, 0.8)),
-        ),
-    );
+        let surface_caps = surface.get_capabilities(&adapter);
+        let surface_format = surface_caps
+            .formats
+            .iter()
+            .copied()
+            .find(|f| f.is_srgb())
+            .unwrap_or(surface_caps.formats[0]);
 
-    // Add controls help
-    container = container.with_child(
-        Text::new("Controls:").with_style(
-            Style::new()
-                .font_size(16.0)
-                .color(Color::rgb(0.8, 0.8, 0.8)),
-        ),
-    );
+        let config = wgpu::SurfaceConfiguration {
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            format: surface_format,
+            width: size.width,
+            height: size.height,
+            present_mode: wgpu::PresentMode::Fifo,
+            alpha_mode: surface_caps.alpha_modes[0],
+            view_formats: vec![],
+        };
+        surface.configure(&device, &config);
 
-    container = container.with_child(
-        Text::new("Left/Right: Rotate").with_style(
-            Style::new()
-                .font_size(14.0)
-                .color(Color::rgb(0.7, 0.7, 0.7)),
-        ),
-    );
+        // 利用可能なテクスチャのリストを作成
+        let available_textures = vec![
+            "assets/sample_texture.png".to_string(),
+            "assets/checkerboard_texture.png".to_string(),
+            "assets/circles_texture.png".to_string(),
+        ];
+        let current_texture_path = available_textures[0].clone();
 
-    container = container.with_child(
-        Text::new("Up/Down: Scale").with_style(
-            Style::new()
-                .font_size(14.0)
-                .color(Color::rgb(0.7, 0.7, 0.7)),
-        ),
-    );
+        // テクスチャをファイルから読み込む
+        let diffuse_texture = Self::load_texture(&device, &queue, &current_texture_path).unwrap();
+        let diffuse_texture_view =
+            diffuse_texture.create_view(&wgpu::TextureViewDescriptor::default());
 
-    container = container.with_child(
-        Text::new("F: Toggle Filter Mode").with_style(
-            Style::new()
-                .font_size(14.0)
-                .color(Color::rgb(0.7, 0.7, 0.7)),
-        ),
-    );
+        let diffuse_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            address_mode_u: wgpu::AddressMode::ClampToEdge,
+            address_mode_v: wgpu::AddressMode::ClampToEdge,
+            address_mode_w: wgpu::AddressMode::ClampToEdge,
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Nearest,
+            mipmap_filter: wgpu::FilterMode::Nearest,
+            ..Default::default()
+        });
 
-    container = container.with_child(
-        Text::new("A: Toggle Address Mode").with_style(
-            Style::new()
-                .font_size(14.0)
-                .color(Color::rgb(0.7, 0.7, 0.7)),
-        ),
-    );
+        let texture_bind_group_layout =
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                entries: &[
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 0,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Texture {
+                            multisampled: false,
+                            view_dimension: wgpu::TextureViewDimension::D2,
+                            sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        },
+                        count: None,
+                    },
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 1,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                        count: None,
+                    },
+                ],
+                label: Some("texture_bind_group_layout"),
+            });
 
-    container = container.with_child(
-        Text::new("S: Toggle Stats").with_style(
-            Style::new()
-                .font_size(14.0)
-                .color(Color::rgb(0.7, 0.7, 0.7)),
-        ),
-    );
+        let diffuse_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            layout: &texture_bind_group_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(&diffuse_texture_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(&diffuse_sampler),
+                },
+            ],
+            label: Some("diffuse_bind_group"),
+        });
 
-    // Show stats if enabled
-    if model.show_stats {
-        container = container.with_child(
-            Container::new()
-                .with_layout(Layout::new().direction(FlexDirection::Column).spacing(5.0))
-                .with_style(
-                    Style::new()
-                        .padding(10.0)
-                        .background(Color::rgba(0.2, 0.2, 0.2, 0.5)),
-                )
-                .with_child(
-                    Text::new("Performance Stats")
-                        .with_style(Style::new().font_size(16.0).font_weight("bold")),
-                )
-                .with_child(Text::new("Render time: - ms").with_style(Style::new().font_size(14.0)))
-                .with_child(Text::new("Draw calls: -").with_style(Style::new().font_size(14.0)))
-                .with_child(Text::new("FPS: -").with_style(Style::new().font_size(14.0))),
-        );
-    }
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("Shader"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("shader.wgsl").into()),
+        });
 
-    container.into()
-}
+        let render_pipeline_layout =
+            device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("Render Pipeline Layout"),
+                bind_group_layouts: &[&texture_bind_group_layout],
+                push_constant_ranges: &[],
+            });
 
-// Helper function to convert Element to Scene
-fn element_to_scene(element: &Element, parent_id: NodeId, scene: &mut Scene) -> Result<NodeId> {
-    // This would be a more complete implementation in the real engine
-    // For now, we'll create a simplified version for demonstration
+        let render_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("Render Pipeline"),
+            layout: Some(&render_pipeline_layout),
+            vertex: wgpu::VertexState {
+                module: &shader,
+                entry_point: "vs_main",
+                buffers: &[Vertex::desc()],
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &shader,
+                entry_point: "fs_main",
+                targets: &[Some(wgpu::ColorTargetState {
+                    format: config.format,
+                    blend: Some(wgpu::BlendState::REPLACE),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            primitive: wgpu::PrimitiveState {
+                topology: wgpu::PrimitiveTopology::TriangleList,
+                strip_index_format: None,
+                front_face: wgpu::FrontFace::Ccw,
+                cull_mode: Some(wgpu::Face::Back),
+                polygon_mode: wgpu::PolygonMode::Fill,
+                unclipped_depth: false,
+                conservative: false,
+            },
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState {
+                count: 1,
+                mask: !0,
+                alpha_to_coverage_enabled: false,
+            },
+            multiview: None,
+        });
 
-    let node_id = scene.create_node();
-    scene.add_child(parent_id, node_id)?;
+        // エフェクトシェーダーとパイプラインの設定
+        let effect_params = EffectParams::default();
+        let effect_params_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("Effect Params Buffer"),
+            contents: bytemuck::cast_slice(&[effect_params]),
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        });
 
-    // Set node properties based on element
-    if let Some(node) = scene.get_node_mut(node_id) {
-        match element.tag().as_str() {
-            "rect" => {
-                node.visual = VisualData::Rectangle {
-                    width: 100.0,
-                    height: 50.0,
-                    color: [0.2, 0.6, 1.0, 1.0],
-                };
-            }
-            "text" => {
-                let content = element
-                    .get_attribute("content")
-                    .map(|a| a.to_string())
-                    .unwrap_or_else(|| "Text".to_string());
+        let effect_params_bind_group_layout =
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                entries: &[wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                }],
+                label: Some("effect_params_bind_group_layout"),
+            });
 
-                node.visual = VisualData::Text {
-                    content,
-                    font_size: 16.0,
-                    color: [1.0, 1.0, 1.0, 1.0],
-                };
-            }
-            _ => {}
-        }
-    }
+        let effect_params_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            layout: &effect_params_bind_group_layout,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: effect_params_buffer.as_entire_binding(),
+            }],
+            label: Some("effect_params_bind_group"),
+        });
 
-    // Process children
-    for child in element.children() {
-        element_to_scene(child, node_id, scene)?;
-    }
+        // エフェクトシェーダー
+        let effect_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("Effect Shader"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("shader_effects.wgsl").into()),
+        });
 
-    Ok(node_id)
-}
+        // エフェクトパイプライン
+        let effect_pipeline_layout =
+            device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("Effect Pipeline Layout"),
+                bind_group_layouts: &[&texture_bind_group_layout, &effect_params_bind_group_layout],
+                push_constant_ranges: &[],
+            });
 
-fn main() -> Result<()> {
-    // Initialize logging
-    #[cfg(not(target_arch = "wasm32"))]
-    env_logger::init();
+        let effect_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("Effect Pipeline"),
+            layout: Some(&effect_pipeline_layout),
+            vertex: wgpu::VertexState {
+                module: &effect_shader,
+                entry_point: "vs_main",
+                buffers: &[Vertex::desc()],
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &effect_shader,
+                entry_point: "fs_main",
+                targets: &[Some(wgpu::ColorTargetState {
+                    format: config.format,
+                    blend: Some(wgpu::BlendState::REPLACE),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            primitive: wgpu::PrimitiveState {
+                topology: wgpu::PrimitiveTopology::TriangleList,
+                strip_index_format: None,
+                front_face: wgpu::FrontFace::Ccw,
+                cull_mode: Some(wgpu::Face::Back),
+                polygon_mode: wgpu::PolygonMode::Fill,
+                unclipped_depth: false,
+                conservative: false,
+            },
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState {
+                count: 1,
+                mask: !0,
+                alpha_to_coverage_enabled: false,
+            },
+            multiview: None,
+        });
 
-    #[cfg(target_arch = "wasm32")]
-    {
-        std::panic::set_hook(Box::new(console_error_panic_hook::hook));
-        console_log::init_with_level(log::Level::Info).unwrap();
-    }
+        let vertex_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("Vertex Buffer"),
+            contents: bytemuck::cast_slice(VERTICES),
+            usage: wgpu::BufferUsages::VERTEX,
+        });
 
-    // Initialize platform abstraction layer
-    gftd_pal::init()?;
+        let index_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("Index Buffer"),
+            contents: bytemuck::cast_slice(INDICES),
+            usage: wgpu::BufferUsages::INDEX,
+        });
 
-    // Create window and event loop
-    let (window, event_loop) = gftd_pal::create_window("GFTD Texture Example", 800, 600)?;
+        let num_indices = INDICES.len() as u32;
 
-    // Create backend
-    let mut backend = gftd_backends::create_backend()?;
-    backend.init()?;
-
-    // Create render target
-    let target = backend.create_window_target(&window)?;
-
-    // Load texture
-    let asset_path = Path::new("examples/texture/assets/logo.png");
-    let texture_id = if asset_path.exists() {
-        backend.create_texture_from_path(asset_path.to_str().unwrap())?
-    } else {
-        // Create a simple checkboard pattern if the image doesn't exist
-        let width = 256;
-        let height = 256;
-        let mut data = Vec::with_capacity(width * height * 4);
-
-        for y in 0..height {
-            for x in 0..width {
-                let cell_size = 32;
-                let is_white = ((x / cell_size) + (y / cell_size)) % 2 == 0;
-
-                if is_white {
-                    // White
-                    data.push(255);
-                    data.push(255);
-                    data.push(255);
-                    data.push(255);
-                } else {
-                    // Gray
-                    data.push(128);
-                    data.push(128);
-                    data.push(128);
-                    data.push(255);
-                }
-            }
-        }
-
-        let descriptor = TextureDescriptor {
-            width: width as u32,
-            height: height as u32,
-            depth: 1,
-            format: TextureFormat::RGBA8Unorm,
-            mip_level_count: 1,
-            sample_count: 1,
-            usage: TextureUsage::SHADER_READ | TextureUsage::COPY_DST,
-            label: Some("Checkerboard".to_string()),
+        // UIWidgetManagerはnewの外で作成し、後で初期化する
+        let state = Self {
+            surface,
+            device,
+            queue,
+            config,
+            size,
+            render_pipeline,
+            vertex_buffer,
+            index_buffer,
+            num_indices,
+            diffuse_bind_group,
+            diffuse_texture,
+            diffuse_texture_view,
+            texture_bind_group_layout,
+            diffuse_sampler,
+            effect_pipeline: Some(effect_pipeline),
+            effect_bind_group: Some(effect_params_bind_group),
+            effect_params_buffer: Some(effect_params_buffer),
+            effect_params,
+            start_time: Instant::now(),
+            use_effects: false,
+            ui_manager: None,
+            mouse_position: (0.0, 0.0),
+            is_mouse_down: false,
+            active_widget: None,
+            current_texture_path,
+            available_textures,
+            current_texture_index: 0,
         };
 
-        backend.create_texture(&descriptor, Some(ImageData::Vec(data)))?
-    };
+        state
+    }
 
-    // Create default sampler
-    let sampler_descriptor = SamplerDescriptor {
-        min_filter: FilterMode::Linear,
-        mag_filter: FilterMode::Linear,
-        mipmap_filter: FilterMode::Linear,
-        address_mode_u: AddressMode::ClampToEdge,
-        address_mode_v: AddressMode::ClampToEdge,
-        address_mode_w: AddressMode::ClampToEdge,
-        max_anisotropy: 1,
-    };
+    // テクスチャをファイルから読み込む関数を追加
+    fn load_texture(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        path: &str,
+    ) -> Result<wgpu::Texture, String> {
+        // まずファイルパスが存在するか確認
+        let path = Path::new(path);
+        if !path.exists() {
+            return Err(format!("テクスチャファイルが見つかりません: {:?}", path));
+        }
 
-    let sampler_id = backend.create_sampler(&sampler_descriptor)?;
+        // 画像を読み込み
+        let img = match image::open(path) {
+            Ok(img) => img,
+            Err(e) => return Err(format!("画像の読み込みに失敗しました: {}", e)),
+        };
 
-    // Create model
-    let model = TextureViewModel {
-        rotation: 0.0,
-        scale: 1.0,
-        show_stats: false,
-        filter_mode: FilterMode::Linear,
-        address_mode: AddressMode::ClampToEdge,
-    };
+        let dimensions = img.dimensions();
+        let rgba = img.to_rgba8();
 
-    // Create updater and viewer
-    let updater = TextureViewUpdater;
-    let viewer = TextureViewer::new(texture_id, sampler_id);
+        let texture_size = wgpu::Extent3d {
+            width: dimensions.0,
+            height: dimensions.1,
+            depth_or_array_layers: 1,
+        };
 
-    // Create ELM app
-    let mut app = ElmApp::new(model, updater, viewer, 800, 600)?;
+        let texture = device.create_texture(&wgpu::TextureDescriptor {
+            size: texture_size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8UnormSrgb,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            label: Some("diffuse_texture"),
+            view_formats: &[],
+        });
 
-    // Performance tracking
-    let mut frame_times = Vec::with_capacity(100);
-    let mut last_frame_time = Instant::now();
-    let mut frame_count = 0;
-    let mut last_fps_update = Instant::now();
-    let mut fps = 0.0;
+        queue.write_texture(
+            wgpu::ImageCopyTexture {
+                texture: &texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            &rgba,
+            wgpu::ImageDataLayout {
+                offset: 0,
+                bytes_per_row: Some(4 * dimensions.0),
+                rows_per_image: Some(dimensions.1),
+            },
+            texture_size,
+        );
 
-    // Main event loop
+        Ok(texture)
+    }
+
+    fn resize(&mut self, new_size: winit::dpi::PhysicalSize<u32>) {
+        if new_size.width > 0 && new_size.height > 0 {
+            self.size = new_size;
+            self.config.width = new_size.width;
+            self.config.height = new_size.height;
+            self.surface.configure(&self.device, &self.config);
+
+            // UIマネージャーのリサイズ
+            if let Some(ui_manager) = &mut self.ui_manager {
+                ui_manager.resize(new_size.width, new_size.height);
+            }
+
+            // UIウィジェットの更新
+            self.update_ui_widgets();
+        }
+    }
+
+    fn input(&mut self, event: &WindowEvent) -> bool {
+        match event {
+            WindowEvent::KeyboardInput {
+                input:
+                    KeyboardInput {
+                        state: ElementState::Pressed,
+                        virtual_keycode: Some(key),
+                        ..
+                    },
+                ..
+            } => {
+                match key {
+                    // エフェクトの切り替え
+                    VirtualKeyCode::E => {
+                        self.use_effects = !self.use_effects;
+                        self.update_ui_widgets();
+                        true
+                    }
+                    // エフェクトタイプの変更
+                    VirtualKeyCode::Key1 => {
+                        self.effect_params.effect_type = 1; // グレースケール
+                        self.update_ui_widgets();
+                        true
+                    }
+                    VirtualKeyCode::Key2 => {
+                        self.effect_params.effect_type = 2; // セピア
+                        self.update_ui_widgets();
+                        true
+                    }
+                    VirtualKeyCode::Key3 => {
+                        self.effect_params.effect_type = 3; // 波紋
+                        self.update_ui_widgets();
+                        true
+                    }
+                    VirtualKeyCode::Key4 => {
+                        self.effect_params.effect_type = 4; // 色反転
+                        self.update_ui_widgets();
+                        true
+                    }
+                    VirtualKeyCode::Key5 => {
+                        self.effect_params.effect_type = 5; // 彩度調整
+                        self.update_ui_widgets();
+                        true
+                    }
+                    VirtualKeyCode::Key0 => {
+                        self.effect_params.effect_type = 0; // エフェクトなし
+                        self.update_ui_widgets();
+                        true
+                    }
+                    // 強度の調整
+                    VirtualKeyCode::Up => {
+                        self.effect_params.intensity =
+                            (self.effect_params.intensity + 0.1).min(1.0);
+                        self.update_ui_widgets();
+                        true
+                    }
+                    VirtualKeyCode::Down => {
+                        self.effect_params.intensity =
+                            (self.effect_params.intensity - 0.1).max(0.0);
+                        self.update_ui_widgets();
+                        true
+                    }
+                    // リロード - テクスチャを再読み込み
+                    VirtualKeyCode::R => {
+                        if let Err(e) = self.reload_texture(self.current_texture_path.clone()) {
+                            eprintln!("テクスチャのリロードに失敗: {}", e);
+                        }
+                        true
+                    }
+                    // 次のテクスチャ
+                    VirtualKeyCode::Right => {
+                        if let Err(e) = self.next_texture() {
+                            eprintln!("次のテクスチャの読み込みに失敗: {}", e);
+                        }
+                        true
+                    }
+                    // 前のテクスチャ
+                    VirtualKeyCode::Left => {
+                        if let Err(e) = self.prev_texture() {
+                            eprintln!("前のテクスチャの読み込みに失敗: {}", e);
+                        }
+                        true
+                    }
+                    _ => false,
+                }
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                self.mouse_position = (position.x as f32, position.y as f32);
+
+                // スライダーの操作
+                if self.is_mouse_down && self.active_widget == Some("intensity_slider".to_string())
+                {
+                    let slider_x = 20.0;
+                    let slider_width = 200.0;
+                    let mouse_x = self.mouse_position.0;
+
+                    if mouse_x >= slider_x && mouse_x <= slider_x + slider_width {
+                        let new_intensity = ((mouse_x - slider_x) / slider_width).max(0.0).min(1.0);
+                        self.effect_params.intensity = new_intensity;
+                        self.update_ui_widgets();
+                    }
+
+                    true
+                } else {
+                    false
+                }
+            }
+            WindowEvent::MouseInput {
+                state,
+                button: MouseButton::Left,
+                ..
+            } => {
+                match state {
+                    ElementState::Pressed => {
+                        self.is_mouse_down = true;
+
+                        // スライダーのクリック判定
+                        let slider_x = 20.0;
+                        let slider_y = 60.0;
+                        let slider_width = 200.0;
+                        let slider_height = 20.0;
+
+                        let mouse_x = self.mouse_position.0;
+                        let mouse_y = self.mouse_position.1;
+
+                        if mouse_x >= slider_x
+                            && mouse_x <= slider_x + slider_width
+                            && mouse_y >= slider_y
+                            && mouse_y <= slider_y + slider_height
+                        {
+                            self.active_widget = Some("intensity_slider".to_string());
+
+                            // スライダー値の更新
+                            let new_intensity =
+                                ((mouse_x - slider_x) / slider_width).max(0.0).min(1.0);
+                            self.effect_params.intensity = new_intensity;
+                            self.update_ui_widgets();
+
+                            true
+                        } else {
+                            // エフェクトボタンのクリック判定
+                            let button_x = 20.0;
+                            let button_width = 30.0;
+                            let button_height = 30.0;
+                            let button_spacing = 5.0;
+                            let button_y = 20.0;
+
+                            for i in 0..6 {
+                                let x = button_x + (button_width + button_spacing) * i as f32;
+
+                                if mouse_x >= x
+                                    && mouse_x <= x + button_width
+                                    && mouse_y >= button_y
+                                    && mouse_y <= button_y + button_height
+                                {
+                                    self.effect_params.effect_type = i;
+                                    self.update_ui_widgets();
+                                    return true;
+                                }
+                            }
+
+                            // トグルボタンのクリック判定
+                            let toggle_x = 20.0;
+                            let toggle_y = 100.0;
+                            let toggle_width = 100.0;
+                            let toggle_height = 30.0;
+
+                            if mouse_x >= toggle_x
+                                && mouse_x <= toggle_x + toggle_width
+                                && mouse_y >= toggle_y
+                                && mouse_y <= toggle_y + toggle_height
+                            {
+                                self.use_effects = !self.use_effects;
+                                self.update_ui_widgets();
+                                return true;
+                            }
+
+                            false
+                        }
+                    }
+                    ElementState::Released => {
+                        self.is_mouse_down = false;
+                        self.active_widget = None;
+                        false
+                    }
+                }
+            }
+            _ => false,
+        }
+    }
+
+    // UIウィジェットの初期化・更新
+    fn initialize_ui(&mut self) {
+        let device = &self.device;
+        let queue = &self.queue;
+        let format = self.config.format;
+        let screen_size = (self.size.width, self.size.height);
+
+        let mut ui_manager = UIWidgetManager::new(device, queue, format, screen_size);
+
+        // 背景パネル
+        ui_manager.add_widget(
+            "background_panel".to_string(),
+            ui_widget::create_panel(10.0, 10.0, 220.0, 180.0, Color::new(0.1, 0.1, 0.1, 0.8)),
+        );
+
+        // タイトル
+        let effect_name = match self.effect_params.effect_type {
+            0 => "なし",
+            1 => "グレースケール",
+            2 => "セピア",
+            3 => "波紋",
+            4 => "色反転",
+            5 => "彩度調整",
+            _ => "不明",
+        };
+
+        ui_manager.add_widget(
+            "title_panel".to_string(),
+            ui_widget::create_panel(15.0, 15.0, 210.0, 25.0, Color::new(0.2, 0.2, 0.3, 1.0)),
+        );
+
+        // エフェクト情報ラベル
+        ui_manager.add_widget(
+            "effect_label".to_string(),
+            ui_widget::create_button(
+                20.0,
+                15.0,
+                200.0,
+                25.0,
+                Color::new(0.2, 0.2, 0.3, 1.0),
+                &format!("効果: {}", effect_name),
+            ),
+        );
+
+        // エフェクトタイプボタン
+        let button_x = 20.0;
+        let button_width = 30.0;
+        let button_height = 30.0;
+        let button_spacing = 5.0;
+        let button_y = 50.0;
+
+        for i in 0..6 {
+            let x = button_x + (button_width + button_spacing) * i as f32;
+            let color = if self.effect_params.effect_type == i {
+                Color::new(0.2, 0.6, 1.0, 1.0) // 選択中
+            } else {
+                Color::new(0.3, 0.3, 0.3, 1.0) // 非選択
+            };
+
+            ui_manager.add_widget(
+                format!("effect_button_{}", i),
+                ui_widget::create_button(
+                    x,
+                    button_y,
+                    button_width,
+                    button_height,
+                    color,
+                    &i.to_string(),
+                ),
+            );
+        }
+
+        // 強度スライダー
+        let (bg, fill) = ui_widget::create_slider(
+            20.0,
+            90.0,
+            200.0,
+            20.0,
+            self.effect_params.intensity,
+            Color::new(0.2, 0.2, 0.2, 1.0),
+            Color::new(0.2, 0.6, 1.0, 1.0),
+        );
+
+        ui_manager.add_widget("intensity_slider_bg".to_string(), bg);
+        ui_manager.add_widget("intensity_slider_fill".to_string(), fill);
+
+        // 強度値表示
+        ui_manager.add_widget(
+            "intensity_value".to_string(),
+            ui_widget::create_button(
+                130.0,
+                90.0,
+                80.0,
+                20.0,
+                Color::new(0.2, 0.2, 0.3, 0.7),
+                &format!("{:.1}%", self.effect_params.intensity * 100.0),
+            ),
+        );
+
+        // エフェクトのオン/オフトグル
+        let toggle_color = if self.use_effects {
+            Color::new(0.2, 0.8, 0.2, 1.0) // オン
+        } else {
+            Color::new(0.8, 0.2, 0.2, 1.0) // オフ
+        };
+
+        ui_manager.add_widget(
+            "effect_toggle".to_string(),
+            ui_widget::create_button(
+                20.0,
+                120.0,
+                200.0,
+                30.0,
+                toggle_color,
+                if self.use_effects {
+                    "エフェクト: 有効"
+                } else {
+                    "エフェクト: 無効"
+                },
+            ),
+        );
+
+        // テクスチャ情報の表示を追加
+        let texture_path = Path::new(&self.current_texture_path);
+        let texture_name = texture_path
+            .file_name()
+            .unwrap_or_else(|| std::ffi::OsStr::new("unknown"))
+            .to_string_lossy();
+
+        ui_manager.add_widget(
+            "texture_info".to_string(),
+            ui_widget::create_button(
+                20.0,
+                160.0,
+                200.0,
+                25.0,
+                Color::new(0.2, 0.2, 0.3, 0.7),
+                &format!("テクスチャ: {}", texture_name),
+            ),
+        );
+
+        // 安全でない方法だが、開発用として一時的に使用
+        self.ui_manager = Some(unsafe { std::mem::transmute(ui_manager) });
+    }
+
+    // UIウィジェットの更新
+    fn update_ui_widgets(&mut self) {
+        // 既存のUIマネージャーは破棄して新しく作り直す（ライフタイム問題の回避策）
+        self.initialize_ui();
+    }
+
+    fn update(&mut self) {
+        // 時間の更新
+        self.effect_params.time = self.start_time.elapsed().as_secs_f32();
+
+        // パラメーターバッファの更新
+        if let Some(buffer) = &self.effect_params_buffer {
+            self.queue
+                .write_buffer(buffer, 0, bytemuck::cast_slice(&[self.effect_params]));
+        }
+    }
+
+    fn render(&mut self) -> Result<(), wgpu::SurfaceError> {
+        let output = self.surface.get_current_texture()?;
+        let view = output
+            .texture
+            .create_view(&wgpu::TextureViewDescriptor::default());
+
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("Render Encoder"),
+            });
+
+        {
+            let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("Render Pass"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &view,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color {
+                            r: 0.05,
+                            g: 0.05,
+                            b: 0.05,
+                            a: 1.0,
+                        }),
+                        store: true,
+                    },
+                })],
+                depth_stencil_attachment: None,
+            });
+
+            if self.use_effects
+                && self.effect_pipeline.is_some()
+                && self.effect_bind_group.is_some()
+            {
+                // エフェクトを使用する場合
+                render_pass.set_pipeline(self.effect_pipeline.as_ref().unwrap());
+                render_pass.set_bind_group(0, &self.diffuse_bind_group, &[]);
+                render_pass.set_bind_group(1, self.effect_bind_group.as_ref().unwrap(), &[]);
+            } else {
+                // 通常のレンダリング
+                render_pass.set_pipeline(&self.render_pipeline);
+                render_pass.set_bind_group(0, &self.diffuse_bind_group, &[]);
+            }
+
+            render_pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
+            render_pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
+            render_pass.draw_indexed(0..self.num_indices, 0, 0..1);
+
+            // UIの描画
+            if let Some(ui_manager) = &mut self.ui_manager {
+                // 安全でない実装だが、開発用として一時的に使用
+                let ui_manager: &mut UIWidgetManager = unsafe { std::mem::transmute(ui_manager) };
+                ui_manager.render(&mut render_pass);
+            }
+        }
+
+        self.queue.submit(std::iter::once(encoder.finish()));
+        output.present();
+
+        Ok(())
+    }
+
+    // テクスチャのリロード機能
+    fn reload_texture(&mut self, texture_path: String) -> Result<(), String> {
+        // 新しいテクスチャをロード
+        let new_texture = match Self::load_texture(&self.device, &self.queue, &texture_path) {
+            Ok(texture) => texture,
+            Err(e) => return Err(e),
+        };
+
+        // 古いテクスチャを置き換え
+        self.diffuse_texture = new_texture;
+        self.diffuse_texture_view = self
+            .diffuse_texture
+            .create_view(&wgpu::TextureViewDescriptor::default());
+
+        // 新しいバインドグループを作成
+        self.diffuse_bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            layout: &self.texture_bind_group_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(&self.diffuse_texture_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(&self.diffuse_sampler),
+                },
+            ],
+            label: Some("diffuse_bind_group"),
+        });
+
+        // 現在のテクスチャパスを更新
+        self.current_texture_path = texture_path;
+
+        Ok(())
+    }
+
+    // 次のテクスチャに切り替え
+    fn next_texture(&mut self) -> Result<(), String> {
+        if self.available_textures.is_empty() {
+            return Err("利用可能なテクスチャがありません".to_string());
+        }
+
+        self.current_texture_index =
+            (self.current_texture_index + 1) % self.available_textures.len();
+        let next_texture = self.available_textures[self.current_texture_index].clone();
+
+        self.reload_texture(next_texture)
+    }
+
+    // 前のテクスチャに切り替え
+    fn prev_texture(&mut self) -> Result<(), String> {
+        if self.available_textures.is_empty() {
+            return Err("利用可能なテクスチャがありません".to_string());
+        }
+
+        self.current_texture_index = if self.current_texture_index == 0 {
+            self.available_textures.len() - 1
+        } else {
+            self.current_texture_index - 1
+        };
+
+        let prev_texture = self.available_textures[self.current_texture_index].clone();
+        self.reload_texture(prev_texture)
+    }
+}
+
+fn main() {
+    env_logger::init();
+    let event_loop = EventLoop::new();
+    let window = WindowBuilder::new()
+        .with_title("Texture Effects Example")
+        .with_inner_size(winit::dpi::LogicalSize::new(800, 600))
+        .build(&event_loop)
+        .unwrap();
+
+    let mut state = block_on(State::new(&window));
+
+    // UIウィジェットの初期化
+    state.initialize_ui();
+
+    let mut last_render_time = Instant::now();
+
+    // ヘルプテキストの表示
+    println!("Controls:");
+    println!("E - Toggle effects on/off");
+    println!("0-5 - Change effect type (0: None, 1: Grayscale, 2: Sepia, 3: Ripple, 4: Invert, 5: Saturation)");
+    println!("Up/Down - Adjust effect intensity");
+    println!("Left/Right - Switch between textures");
+    println!("R - Reload current texture");
+    println!("Mouse - Interact with UI widgets");
+    println!("Esc - Exit");
+
     event_loop.run(move |event, _, control_flow| {
-        control_flow.set_poll();
-
         match event {
             Event::WindowEvent {
-                event: WindowEvent::CloseRequested,
-                ..
-            } => {
-                control_flow.set_exit();
-            }
-            Event::WindowEvent {
-                event: WindowEvent::Resized(size),
-                ..
-            } => {
-                if let Err(e) = backend.resize(&*target, size.width, size.height) {
-                    log::error!("Failed to resize: {:?}", e);
-                }
-
-                if let Err(e) = app.resize(size.width, size.height) {
-                    log::error!("Failed to resize app: {:?}", e);
-                }
-            }
-            Event::WindowEvent {
-                event: WindowEvent::KeyboardInput { input, .. },
-                ..
-            } => {
-                if let Some(key) = input.virtual_keycode {
-                    match key {
-                        VirtualKeyCode::Left => {
-                            app.dispatch(TextureViewMessage::Rotate(-5.0));
+                ref event,
+                window_id,
+            } if window_id == window.id() => {
+                if !state.input(event) {
+                    match event {
+                        WindowEvent::CloseRequested
+                        | WindowEvent::KeyboardInput {
+                            input:
+                                KeyboardInput {
+                                    state: ElementState::Pressed,
+                                    virtual_keycode: Some(VirtualKeyCode::Escape),
+                                    ..
+                                },
+                            ..
+                        } => *control_flow = ControlFlow::Exit,
+                        WindowEvent::Resized(physical_size) => {
+                            state.resize(*physical_size);
                         }
-                        VirtualKeyCode::Right => {
-                            app.dispatch(TextureViewMessage::Rotate(5.0));
-                        }
-                        VirtualKeyCode::Up => {
-                            app.dispatch(TextureViewMessage::Scale(1.1));
-                        }
-                        VirtualKeyCode::Down => {
-                            app.dispatch(TextureViewMessage::Scale(0.9));
-                        }
-                        VirtualKeyCode::S => {
-                            app.dispatch(TextureViewMessage::ToggleStats);
-                        }
-                        VirtualKeyCode::F => {
-                            app.dispatch(TextureViewMessage::ChangeFilterMode);
-
-                            // Update sampler with new filter mode
-                            if let Err(e) = backend.destroy_sampler(sampler_id) {
-                                log::error!("Failed to destroy sampler: {:?}", e);
-                            }
-
-                            // Get current model values
-                            let model = app.model();
-
-                            let new_sampler_descriptor = SamplerDescriptor {
-                                min_filter: model.filter_mode,
-                                mag_filter: model.filter_mode,
-                                mipmap_filter: model.filter_mode,
-                                address_mode_u: model.address_mode,
-                                address_mode_v: model.address_mode,
-                                address_mode_w: model.address_mode,
-                                max_anisotropy: 1,
-                            };
-
-                            match backend.create_sampler(&new_sampler_descriptor) {
-                                Ok(new_id) => {
-                                    // We can't update the viewer here, but we can use the sampler
-                                    // through the backend command system
-                                    if let Err(e) =
-                                        backend.submit_command(RenderCommand::BindTexture {
-                                            texture_id,
-                                            slot: 0,
-                                        })
-                                    {
-                                        log::error!("Failed to bind texture: {:?}", e);
-                                    }
-                                }
-                                Err(e) => {
-                                    log::error!("Failed to create sampler: {:?}", e);
-                                }
-                            }
-                        }
-                        VirtualKeyCode::A => {
-                            app.dispatch(TextureViewMessage::ChangeAddressMode);
-
-                            // Update sampler with new address mode
-                            if let Err(e) = backend.destroy_sampler(sampler_id) {
-                                log::error!("Failed to destroy sampler: {:?}", e);
-                            }
-
-                            // Get current model values
-                            let model = app.model();
-
-                            let new_sampler_descriptor = SamplerDescriptor {
-                                min_filter: model.filter_mode,
-                                mag_filter: model.filter_mode,
-                                mipmap_filter: model.filter_mode,
-                                address_mode_u: model.address_mode,
-                                address_mode_v: model.address_mode,
-                                address_mode_w: model.address_mode,
-                                max_anisotropy: 1,
-                            };
-
-                            match backend.create_sampler(&new_sampler_descriptor) {
-                                Ok(new_id) => {
-                                    // We can't update the viewer here, but we can use the sampler
-                                    // through the backend command system
-                                    if let Err(e) =
-                                        backend.submit_command(RenderCommand::BindTexture {
-                                            texture_id,
-                                            slot: 0,
-                                        })
-                                    {
-                                        log::error!("Failed to bind texture: {:?}", e);
-                                    }
-                                }
-                                Err(e) => {
-                                    log::error!("Failed to create sampler: {:?}", e);
-                                }
-                            }
+                        WindowEvent::ScaleFactorChanged { new_inner_size, .. } => {
+                            state.resize(**new_inner_size);
                         }
                         _ => {}
                     }
                 }
             }
-            Event::RedrawRequested(_) => {
-                // Process any pending messages
-                if let Err(e) = app.process_messages() {
-                    log::error!("Failed to process messages: {:?}", e);
+            Event::RedrawRequested(window_id) if window_id == window.id() => {
+                state.update();
+
+                match state.render() {
+                    Ok(_) => {}
+                    Err(wgpu::SurfaceError::Lost) => state.resize(state.size),
+                    Err(wgpu::SurfaceError::OutOfMemory) => *control_flow = ControlFlow::Exit,
+                    Err(e) => eprintln!("{:?}", e),
                 }
 
-                // Calculate FPS and frame time
-                let now = Instant::now();
-                let frame_time = now.duration_since(last_frame_time).as_secs_f32() * 1000.0;
-                last_frame_time = now;
-                frame_times.push(frame_time);
-                if frame_times.len() > 100 {
-                    frame_times.remove(0);
-                }
+                // FPS制限とパフォーマンス表示
+                let current_time = Instant::now();
+                let frame_time = current_time.duration_since(last_render_time);
+                let fps = 1.0 / frame_time.as_secs_f32();
+                let effect_name = match state.effect_params.effect_type {
+                    0 => "None",
+                    1 => "Grayscale",
+                    2 => "Sepia",
+                    3 => "Ripple",
+                    4 => "Invert",
+                    5 => "Saturation",
+                    _ => "Unknown",
+                };
 
-                frame_count += 1;
-                if now.duration_since(last_fps_update).as_secs_f32() >= 1.0 {
-                    let avg_frame_time = frame_times.iter().sum::<f32>() / frame_times.len() as f32;
-                    fps = frame_count as f32 / now.duration_since(last_fps_update).as_secs_f32();
+                window.set_title(&format!(
+                    "Texture Effects - FPS: {:.1} - Effect: {} (Intensity: {:.2}) - {}",
+                    fps,
+                    effect_name,
+                    state.effect_params.intensity,
+                    if state.use_effects { "ON" } else { "OFF" }
+                ));
 
-                    log::info!("FPS: {:.1}, Avg frame time: {:.2}ms", fps, avg_frame_time);
-
-                    frame_count = 0;
-                    last_fps_update = now;
-                }
-
-                // Begin render pass
-                if let Err(e) = backend.begin_pass(&*target) {
-                    log::error!("Failed to begin render pass: {:?}", e);
-                    return;
-                }
-
-                // Bind the texture
-                if let Err(e) = backend.submit_command(RenderCommand::BindTexture {
-                    texture_id,
-                    slot: 0,
-                }) {
-                    log::error!("Failed to bind texture: {:?}", e);
-                }
-
-                // Render the scene
-                if let Err(e) = app.render(&mut backend) {
-                    log::error!("Failed to render: {:?}", e);
-                }
-
-                // End render pass
-                if let Err(e) = backend.end_pass() {
-                    log::error!("Failed to end render pass: {:?}", e);
-                }
-
-                // Flush commands to GPU
-                if let Err(e) = backend.flush() {
-                    log::error!("Failed to flush: {:?}", e);
-                }
-
-                window.request_redraw();
+                last_render_time = current_time;
             }
             Event::MainEventsCleared => {
                 window.request_redraw();
             }
-            _ => (),
+            _ => {}
         }
     });
 }

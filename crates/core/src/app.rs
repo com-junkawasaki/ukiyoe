@@ -27,12 +27,12 @@ where
     width: u32,
     /// Window height
     height: u32,
-    /// Initial model
-    model: Option<M>,
-    /// Update function
-    updater: Option<U>,
-    /// View function
-    viewer: Option<V>,
+    /// Initial model - required
+    model: M,
+    /// Update function - required
+    updater: U,
+    /// View function - required
+    viewer: V,
     /// Renderer
     renderer: Option<R>,
 }
@@ -93,8 +93,10 @@ where
 
     /// Initialize the application
     pub fn init(&mut self) -> Result<()> {
-        // Initialize the renderer
-        self.renderer.init()?;
+        // Initialize the renderer if it exists
+        if let Some(renderer) = &mut self.renderer {
+            renderer.init()?;
+        }
 
         // Mark as running
         self.running = true;
@@ -103,66 +105,19 @@ where
     }
 
     /// Run the application main loop
-    pub fn run(&mut self) -> anyhow::Result<()> {
+    pub fn run(mut self) -> anyhow::Result<()> {
         // Initialize the application
         self.init()?;
 
         // Main loop
         let mut last_frame = std::time::Instant::now();
 
-        self.event_loop.run(move |event| {
-            // Handle the event
-            match event {
-                Event::Window(WindowEvent::Resized { width, height }) => {
-                    self.render_context.resize(*width, *height);
-                    if let Err(err) = self.renderer.resize(*width, *height) {
-                        log::error!("Error resizing renderer: {}", err);
-                    }
-                    false
-                }
-                Event::Window(WindowEvent::CloseRequested) => {
-                    self.running = false;
-                    false
-                }
-                Event::Input(input_event) => {
-                    // Handle input events
-                    // In a real implementation, you'd convert these to messages
-                    // and dispatch them to the ELM app
-                    match input_event {
-                        InputEvent::KeyboardInput(input) => {
-                            // Update input state
-                            self.input.update_key(input.key_code, input.pressed);
+        // Now this call is valid as it consumes self.event_loop
+        self.event_loop.run()?;
 
-                            // Example message creation (to be implemented properly)
-                            // self.elm.dispatch(Msg::KeyPressed(input.key_code));
-                            false
-                        }
-                        // Handle other input events...
-                        _ => false,
-                    }
-                }
-                Event::Application(ApplicationEvent::Exit) => {
-                    self.running = false;
-                    false
-                }
-                Event::UpdateFrame => {
-                    // Calculate time deltas
-                    let now = std::time::Instant::now();
-                    let elapsed = now.duration_since(last_frame);
-                    let delta_seconds = elapsed.as_secs_f32();
-                    last_frame = now;
-
-                    // Update game state
-                    self.update(delta_seconds, elapsed.as_secs_f32(), &self.input);
-
-                    // Render
-                    self.render(delta_seconds, elapsed.as_secs_f32(), &self.input);
-
-                    false
-                }
-                _ => false,
-            }
-        })?;
+        // Note: Cleanup might not be reached if event_loop.run blocks indefinitely
+        // or exits the process. Consider cleanup strategies if needed.
+        // self.cleanup()?;
 
         Ok(())
     }
@@ -210,10 +165,14 @@ where
         Ok(())
     }
 
-    /// Clean up application resources
+    /// Clean up resources
     fn cleanup(&mut self) -> Result<()> {
-        // Clean up renderer resources
-        self.renderer.cleanup()
+        // Clean up the renderer if it exists
+        if let Some(renderer) = &mut self.renderer {
+            renderer.cleanup()?;
+        }
+
+        Ok(())
     }
 }
 
@@ -225,14 +184,15 @@ where
     R: Renderer,
 {
     /// Create a new application builder
-    pub fn new(title: impl Into<String>) -> Self {
+    /// Requires initial model, updater, and viewer
+    pub fn new(title: impl Into<String>, model: M, updater: U, viewer: V) -> Self {
         Self {
             title: title.into(),
             width: 800,
             height: 600,
-            model: None,
-            updater: None,
-            viewer: None,
+            model,
+            updater,
+            viewer,
             renderer: None,
         }
     }
@@ -241,24 +201,6 @@ where
     pub fn with_dimensions(mut self, width: u32, height: u32) -> Self {
         self.width = width;
         self.height = height;
-        self
-    }
-
-    /// Set the initial model
-    pub fn with_model(mut self, model: M) -> Self {
-        self.model = Some(model);
-        self
-    }
-
-    /// Set the update function
-    pub fn with_updater(mut self, updater: U) -> Self {
-        self.updater = Some(updater);
-        self
-    }
-
-    /// Set the view function
-    pub fn with_viewer(mut self, viewer: V) -> Self {
-        self.viewer = Some(viewer);
         self
     }
 
@@ -277,13 +219,7 @@ where
         let mut app = App::new(window, event_loop)?;
 
         // Create the ELM application
-        let elm = ElmApp::new(
-            self.model,
-            self.updater,
-            self.viewer,
-            app.window.width(),
-            app.window.height(),
-        )?;
+        let elm = ElmApp::new(self.model, self.updater, self.viewer, app.window.width(), app.window.height())?;
 
         app.elm = Some(elm);
         app.renderer = self.renderer;

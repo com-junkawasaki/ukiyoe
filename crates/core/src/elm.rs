@@ -154,7 +154,14 @@ where
     /// Render the current scene
     pub fn render(&mut self, renderer: &mut dyn Renderer) -> Result<()> {
         // Render the scene
-        renderer.render(&self.scene, &self.modified_nodes)?;
+        let stats = if self.use_incremental && !self.modified_nodes.is_empty() {
+            renderer.render_incremental(&self.scene, &self.render_context, &self.modified_nodes)?
+        } else {
+            renderer.render(&self.scene, &self.render_context)?
+        };
+
+        // Update render stats
+        self.last_render_stats = stats;
 
         // Clear the modified nodes set after rendering
         self.modified_nodes.clear();
