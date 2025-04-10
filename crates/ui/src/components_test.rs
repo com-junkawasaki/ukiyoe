@@ -453,25 +453,62 @@ mod test_listview {
 
         // Verify element type
         match element {
-            Element::ListView {
+            Element::Custom {
+                tag,
                 attributes,
                 children,
-                direction,
-                scrollable,
+                events: _,
             } => {
+                // Verify tag
+                assert_eq!(tag, "scroll-container");
+
                 // Verify attributes count
                 assert!(!attributes.is_empty());
 
                 // Verify children count
                 assert_eq!(children.len(), 3);
 
-                // Verify direction
-                assert_eq!(direction, "vertical");
+                // Verify direction through layout attribute
+                let layout_attr = attributes
+                    .iter()
+                    .find(|attr| {
+                        if let Attribute::String(key, _, _) = attr {
+                            key == "layout"
+                        } else {
+                            false
+                        }
+                    })
+                    .map(|attr| {
+                        if let Attribute::String(_, value, _) = attr {
+                            value
+                        } else {
+                            ""
+                        }
+                    });
+                assert!(layout_attr.is_some(), "Should have layout attribute");
+                assert_eq!(layout_attr.unwrap(), "vertical");
 
-                // Verify scrollable
-                assert_eq!(scrollable, true);
+                // Verify scrollable through overflow attribute
+                let overflow_attr = attributes
+                    .iter()
+                    .find(|attr| {
+                        if let Attribute::String(key, _, _) = attr {
+                            key == "overflow"
+                        } else {
+                            false
+                        }
+                    })
+                    .map(|attr| {
+                        if let Attribute::String(_, value, _) = attr {
+                            value
+                        } else {
+                            ""
+                        }
+                    });
+                assert!(overflow_attr.is_some(), "Should have overflow attribute");
+                assert_eq!(overflow_attr.unwrap(), "scroll-y");
             }
-            _ => panic!("Expected ListView element"),
+            _ => panic!("Expected Custom element with 'scroll-container' tag"),
         }
     }
 
@@ -496,11 +533,36 @@ mod test_listview {
 
         // Verify element type
         match element {
-            Element::ListView { direction, .. } => {
-                // Verify direction
-                assert_eq!(direction, "horizontal");
+            Element::Custom {
+                tag,
+                attributes,
+                children: _,
+                events: _,
+            } => {
+                // Verify tag
+                assert_eq!(tag, "container");
+
+                // Verify direction through layout attribute
+                let layout_attr = attributes
+                    .iter()
+                    .find(|attr| {
+                        if let Attribute::String(key, _, _) = attr {
+                            key == "layout"
+                        } else {
+                            false
+                        }
+                    })
+                    .map(|attr| {
+                        if let Attribute::String(_, value, _) = attr {
+                            value
+                        } else {
+                            ""
+                        }
+                    });
+                assert!(layout_attr.is_some(), "Should have layout attribute");
+                assert_eq!(layout_attr.unwrap(), "horizontal");
             }
-            _ => panic!("Expected ListView element"),
+            _ => panic!("Expected Custom element with 'container' tag"),
         }
     }
 
@@ -516,7 +578,15 @@ mod test_listview {
 
         let element: Element = list_view.into();
         match element {
-            Element::ListView { attributes, .. } => {
+            Element::Custom {
+                tag,
+                attributes,
+                children: _,
+                events: _,
+            } => {
+                // Verify tag
+                assert_eq!(tag, "container");
+
                 let found_style_attr = attributes.iter().find_map(|a| match a {
                     Attribute::Style(s, _) => Some(s),
                     _ => None,
@@ -526,7 +596,7 @@ mod test_listview {
                 assert_eq!(s.background_color, Some(Color::rgba(0.9, 0.9, 0.9, 1.0)));
                 assert_eq!(s.border_width, Some(1.0));
             }
-            _ => panic!("Expected ListView element"),
+            _ => panic!("Expected Custom element with 'container' tag"),
         }
     }
 }
@@ -541,7 +611,7 @@ mod test_modal {
     #[test]
     /// 重要度: 5 - モーダルの基本動作確認
     fn test_modal_creation() {
-        let modal = Modal::new("Test Modal")
+        let modal = Modal::new("Test Modal", vec![])
             .with_is_open(true)
             .with_content(Text::new("Modal content").build())
             .with_width(Dimension::Pixels(400.0))
@@ -552,185 +622,147 @@ mod test_modal {
 
         // Verify
         match element {
-            Element::Container {
-                attributes,
-                children,
-                events,
-            } => {
-                // Check the modal is open
-                assert!(attributes.iter().any(|attr| {
-                    matches!(attr, Attribute::String(key, value) if key == "class" && value == "modal-overlay")
-                }));
-
-                // Verify it has one child (the dialog)
-                assert_eq!(children.len(), 1);
-
-                // Check the dialog container
-                if let Element::Container {
-                    attributes: dialog_attrs,
-                    children: dialog_children,
-                    ..
-                } = &children[0]
-                {
-                    // Check dialog class
-                    assert!(dialog_attrs.iter().any(|attr| {
-                        matches!(attr, Attribute::String(key, value) if key == "class" && value == "modal-dialog")
-                    }));
-
-                    // Check dimensions
-                    assert!(dialog_attrs.iter().any(|attr| {
-                        matches!(attr, Attribute::String(key, value) if key == "width" && value == "400")
-                    }));
-
-                    assert!(dialog_attrs.iter().any(|attr| {
-                        matches!(attr, Attribute::String(key, value) if key == "height" && value == "300")
-                    }));
-
-                    // Verify dialog has header and body
-                    assert_eq!(dialog_children.len(), 2);
-                } else {
-                    panic!("Expected Container as dialog child");
-                }
+            Element::Modal { attributes, title, content, is_open, events: _ } => {
+                // Basic checks
+                assert_eq!(title, "Test Modal");
+                assert_eq!(content.len(), 1);
+                assert_eq!(is_open, true);
+                
+                // Check for overlay attribute
+                let overlay_attr = attributes.iter().any(|attr| {
+                    matches!(attr, Attribute::String(key, value, _) if key == "class" && value == "modal-overlay")
+                });
+                assert!(overlay_attr, "Modal should have 'modal-overlay' class");
+                
+                // Check for dialog attributes
+                let dialog_attr = attributes.iter().any(|attr| {
+                    matches!(attr, Attribute::String(key, value, _) if key == "class" && value == "modal-dialog")
+                });
+                assert!(dialog_attr, "Modal should have 'modal-dialog' class");
+                
+                // Check width and height
+                let width_attr = attributes.iter().any(|attr| {
+                    matches!(attr, Attribute::String(key, value, _) if key == "width" && value == "400")
+                });
+                assert!(width_attr, "Modal should have width of 400");
+                
+                let height_attr = attributes.iter().any(|attr| {
+                    matches!(attr, Attribute::String(key, value, _) if key == "height" && value == "300")
+                });
+                assert!(height_attr, "Modal should have height of 300");
             }
-            _ => panic!("Expected Container as root element"),
+            _ => panic!("Expected Modal element"),
         }
     }
 
     #[test]
-    /// 重要度: 4 - モーダルが閉じている場合の動作確認
-    fn test_modal_closed() {
-        let modal = Modal::new("Test Modal").with_is_open(false);
+    /// 重要度: 4 - モーダルの表示/非表示制御
+    fn test_modal_hidden() {
+        let modal = Modal::new("Test Modal", vec[]).with_is_open(false);
 
         // Convert to Element
         let element: Element = modal.into();
 
-        // Verify hidden container is returned
+        // Verify
         match element {
-            Element::Container {
-                attributes,
-                children,
-                ..
-            } => {
-                // Check the hidden attribute
-                assert!(attributes.iter().any(|attr| {
-                    matches!(attr, Attribute::Boolean(key, value) if key == "hidden" && *value)
-                }));
-
-                // Verify no children when closed
-                assert_eq!(children.len(), 0);
+            Element::Modal { attributes, .. } => {
+                // Check hidden attribute
+                let hidden_attr = attributes.iter().any(|attr| {
+                    matches!(attr, Attribute::Boolean(key, value, _) if key == "hidden" && *value)
+                });
+                assert!(hidden_attr, "Modal should be hidden");
             }
-            _ => panic!("Expected Container as root element"),
+            _ => panic!("Expected Modal element"),
         }
     }
 
     #[test]
-    /// 重要度: 5 - モーダルのイベントハンドリング確認
-    fn test_modal_with_close_event() {
-        let modal = Modal::new("Test Modal").with_is_open(true).with_on_close(
-            "modal_close",
-            Some(vec![("param1".to_string(), "value1".to_string())]),
+    /// 重要度: 4 - イベントハンドラー確認
+    fn test_modal_events() {
+        let modal = Modal::new("Test Modal", vec[]).with_is_open(true).with_on_close(
+            Event {
+                name: "click".to_string(),
+                event_id: "modal_close".to_string(),
+                params: HashMap::new(),
+            }
         );
 
         // Convert to Element
         let element: Element = modal.into();
 
-        // Verify event handler is set
+        // Verify
         match element {
-            Element::Container { events, .. } => {
+            Element::Modal { events, .. } => {
                 assert_eq!(events.len(), 1);
-                assert_eq!(events[0].name, "close");
+                assert_eq!(events[0].name, "click");
                 assert_eq!(events[0].event_id, "modal_close");
-                assert_eq!(events[0].params.get("param1").unwrap(), "value1");
             }
-            _ => panic!("Expected Container as root element"),
+            _ => panic!("Expected Modal element"),
         }
     }
 
     #[test]
-    /// 重要度: 4 - モーダルのカスタムコンテンツ確認
-    fn test_modal_with_custom_content() {
-        let button = Button::new("Action Button").build();
-        let text = Text::new("Description text").build();
-
-        let modal = Modal::new("Custom Modal")
+    /// 重要度: 3 - カスタムスタイル確認
+    fn test_modal_custom_style() {
+        let modal = Modal::new("Custom Modal", vec![])
             .with_is_open(true)
-            .with_contents(vec![text, button]);
+            .with_style(Style::new().background_color(Color::rgba(0.0, 0.0, 0.0, 0.5)));
 
         // Convert to Element
         let element: Element = modal.into();
 
-        // Verify custom content
+        // Verify
         match element {
-            Element::Container { children, .. } => {
-                if let Element::Container {
-                    children: dialog_children,
-                    ..
-                } = &children[0]
-                {
-                    // Get the body container (second child of dialog)
-                    if let Element::Container {
-                        children: body_children,
-                        ..
-                    } = &dialog_children[1]
-                    {
-                        // Verify body has our custom content
-                        assert_eq!(body_children.len(), 2);
-
-                        // First item should be the text
-                        match &body_children[0] {
-                            Element::Text { text, .. } => {
-                                assert_eq!(text, "Description text");
-                            }
-                            _ => panic!("Expected Text as first content item"),
-                        }
-
-                        // Second item should be the button
-                        match &body_children[1] {
-                            Element::Container { .. } => {
-                                // Button creates a container with nested elements
-                            }
-                            _ => panic!("Expected Container for button"),
-                        }
+            Element::Modal { attributes, .. } => {
+                // Find the style attribute
+                let style_attr = attributes.iter().find_map(|attr| {
+                    if let Attribute::Style(style, _) = attr {
+                        Some(style)
                     } else {
-                        panic!("Expected Container as body");
+                        None
                     }
-                } else {
-                    panic!("Expected Container as dialog");
-                }
+                });
+                
+                assert!(style_attr.is_some(), "Style attribute not found");
+                let style = style_attr.unwrap();
+                assert_eq!(style.background_color, Some(Color::rgba(0.0, 0.0, 0.0, 0.5)));
             }
-            _ => panic!("Expected Container as root element"),
+            _ => panic!("Expected Modal element"),
         }
     }
 
     #[test]
-    /// 重要度: 3 - モーダルの外側クリック設定確認
-    fn test_modal_close_on_outside_click() {
-        // Test with default (true)
-        let modal_default = Modal::new("Default Modal").with_is_open(true);
+    /// 重要度: 3 - モーダルのデフォルト設定確認
+    fn test_modal_default_behaviors() {
+        let modal_default = Modal::new("Default Modal", vec[]).with_is_open(true);
 
-        let element_default: Element = modal_default.into();
-        match element_default {
-            Element::Container { attributes, .. } => {
-                assert!(attributes.iter().any(|attr| {
-                    matches!(attr, Attribute::Boolean(key, value) if key == "close-on-outside-click" && *value)
-                }));
+        // Convert to Element
+        let element: Element = modal_default.into();
+
+        // Verify default close-on-outside-click behavior is true
+        match element {
+            Element::Modal { attributes, .. } => {
+                let close_outside_attr = attributes.iter().any(|attr| {
+                    matches!(attr, Attribute::Boolean(key, value, _) if key == "close-on-outside-click" && *value)
+                });
+                assert!(close_outside_attr, "Default modal should close on outside click");
             }
-            _ => panic!("Expected Container"),
+            _ => panic!("Expected Modal element"),
         }
 
-        // Test with explicitly disabled
-        let modal_disabled = Modal::new("Disabled Modal")
+        let modal_disabled = Modal::new("Disabled Modal", vec[])
             .with_is_open(true)
             .with_close_on_outside_click(false);
 
-        let element_disabled: Element = modal_disabled.into();
-        match element_disabled {
-            Element::Container { attributes, .. } => {
-                assert!(attributes.iter().any(|attr| {
-                    matches!(attr, Attribute::Boolean(key, value) if key == "close-on-outside-click" && !*value)
-                }));
+        let element: Element = modal_disabled.into();
+        match element {
+            Element::Modal { attributes, .. } => {
+                let close_outside_attr = attributes.iter().any(|attr| {
+                    matches!(attr, Attribute::Boolean(key, value, _) if key == "close-on-outside-click" && !*value)
+                });
+                assert!(close_outside_attr, "Modal should not close on outside click");
             }
-            _ => panic!("Expected Container"),
+            _ => panic!("Expected Modal element"),
         }
     }
 }

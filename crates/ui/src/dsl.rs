@@ -112,13 +112,6 @@ pub enum Element {
         row_defs: String, // gridTemplateRows value
         col_defs: String, // gridTemplateColumns value
     },
-    /// ListView element
-    ListView {
-        attributes: Vec<Attribute>,
-        children: Vec<Element>,
-        direction: String, // "vertical" or "horizontal"
-        scrollable: bool,
-    },
     /// Modal dialog element
     Modal {
         attributes: Vec<Attribute>,
@@ -455,11 +448,11 @@ impl Element {
                 placeholder: String::new(),
                 value: String::new(),
             },
-            "listview" => Element::ListView {
-                attributes: Vec::new(),
+            "listview" => Element::Custom {
+                tag: "container".to_string(),
+                attributes: vec![with_string_attr("layout", "vertical")],
+                events: Vec::new(),
                 children: Vec::new(),
-                direction: "vertical".to_string(), // Default direction
-                scrollable: false,
             },
             // Default to custom element for unknown tags
             _ => Element::Custom {
@@ -483,7 +476,6 @@ impl Element {
             | Element::RadioButton { attributes, .. }
             | Element::Select { attributes, .. }
             | Element::GridContainer { attributes, .. }
-            | Element::ListView { attributes, .. }
             | Element::Modal { attributes, .. }
             | Element::Custom { attributes, .. } => {
                 attributes.push(attr);
@@ -515,8 +507,6 @@ impl Element {
         match &mut self {
             Element::Container { children, .. }
             | Element::GridContainer { children, .. }
-            | Element::ListView { children, .. }
-            // Note: Modal content is Vec<Element>, handle separately if needed
             | Element::Custom { children, .. } => {
                 children.push(child.into());
             }
@@ -530,7 +520,6 @@ impl Element {
         match &mut self {
             Element::Container { children, .. }
             | Element::GridContainer { children, .. }
-            | Element::ListView { children, .. }
             | Element::Custom { children, .. } => {
                 children.append(&mut new_children);
             }
@@ -903,15 +892,32 @@ impl From<components::ListView> for Element {
             attributes.push(Attribute::Style(style, "".to_string()));
         }
         
-        // Add any existing attributes from the component
-        attributes.extend(comp.attributes);
+        // Add layout direction
+        attributes.push(with_string_attr("layout", &direction_str));
+        
+        // For scrollable ListViews, create a container with tag "scroll-container"
+        if comp.scrollable {
+            // Add overflow attribute based on direction
+            let overflow = match comp.direction {
+                components::ListDirection::Vertical => "scroll-y",
+                components::ListDirection::Horizontal => "scroll-x",
+            };
+            attributes.push(with_string_attr("overflow", overflow));
 
-        // Create a new ListView element
-        Element::ListView {
-            attributes,
-            children: comp.items,
-            direction: direction_str,
-            scrollable: comp.scrollable,
+            Element::Custom {
+                tag: "scroll-container".to_string(),
+                attributes,
+                children: comp.items,
+                events: Vec::new(),
+            }
+        } else {
+            // For non-scrollable lists, use a regular container
+            Element::Custom {
+                tag: "container".to_string(),
+                attributes,
+                children: comp.items,
+                events: Vec::new(),
+            }
         }
     }
 }

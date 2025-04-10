@@ -89,6 +89,16 @@ impl MockListView {
         self
     }
 
+    pub fn with_item(mut self, item: Element) -> Self {
+        self.items.push(item);
+        self
+    }
+
+    pub fn with_direction(mut self, direction: MockListDirection) -> Self {
+        self.direction = direction;
+        self
+    }
+
     pub fn scrollable(mut self, value: bool) -> Self {
         self.scrollable = value;
         self

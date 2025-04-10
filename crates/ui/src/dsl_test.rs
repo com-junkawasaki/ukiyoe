@@ -134,6 +134,7 @@ mod tests {
             let text_element = Element::new("text").with_attribute(Attribute::String(
                 "text".to_string(),
                 "Hello World".to_string(),
+                "".to_string(),
             ));
 
             // Simulate conversion to Text element
@@ -177,7 +178,7 @@ mod tests {
         fn test_layout_attribute() {
             let layout = Layout::new().direction(FlexDirection::Column).gap(10.0);
 
-            let element = Element::new("div").with_attribute(Attribute::Layout(layout));
+            let element = Element::new("div").with_attribute(Attribute::Layout(layout, "".to_string()));
 
             match element {
                 Element::Custom { attributes, .. } => {
@@ -185,7 +186,7 @@ mod tests {
 
                     // Check layout attribute
                     match &attributes[0] {
-                        Attribute::Layout(layout) => {
+                        Attribute::Layout(layout, _) => {
                             assert_eq!(layout.direction, Some(FlexDirection::Column));
                             assert_eq!(layout.gap, Some(Dimension::Pixels(10.0)));
                         }
@@ -205,14 +206,14 @@ mod tests {
             style = style.background_color(Color::rgba(0.2, 0.3, 0.4, 1.0));
 
             let element = Element::Container {
-                attributes: vec![Attribute::Style(style.clone())],
+                attributes: vec![Attribute::Style(style.clone(), "".to_string())],
                 children: vec![],
                 events: vec![],
             };
 
             assert_eq!(element.attributes.len(), 1);
             match &element.attributes[0] {
-                Attribute::Style(s) => {
+                Attribute::Style(s, _) => {
                     assert_eq!(s.width, Some(Dimension::Pixels(200.0)));
                     assert_eq!(s.height, Some(Dimension::Pixels(100.0)));
                     assert_eq!(s.background_color, Some(Color::rgba(0.2, 0.3, 0.4, 1.0)));
