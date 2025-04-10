@@ -11,6 +11,7 @@ members = [
     "crates/ui",
     "crates/pal",
     "crates/backends",
+    "crates/web",
     "examples/basic",
     "examples/texture",
     "examples/input",
