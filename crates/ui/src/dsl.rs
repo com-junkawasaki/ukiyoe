@@ -428,8 +428,7 @@ impl Element {
             | Element::Modal { attributes, .. }
             | Element::Custom { attributes, .. } => {
                 attributes.push(attr);
-            }
-            // _ => {} // No attributes for other types? Add if needed
+            } // _ => {} // No attributes for other types? Add if needed
         }
         self
     }
@@ -447,7 +446,7 @@ impl Element {
             | Element::Custom { events, .. } => {
                 events.push(event);
             }
-             _ => {} // Add default arm for elements without events
+            _ => {} // Add default arm for elements without events
         }
         self
     }
@@ -470,7 +469,7 @@ impl Element {
     /// Add multiple child elements
     pub fn with_children(mut self, mut new_children: Vec<Element>) -> Self {
         match &mut self {
-             Element::Container { children, .. }
+            Element::Container { children, .. }
             | Element::GridContainer { children, .. }
             | Element::ListView { children, .. }
             | Element::Custom { children, .. } => {

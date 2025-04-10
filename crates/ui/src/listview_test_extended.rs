@@ -1,8 +1,6 @@
-use crate::components::{
-    ListDirection, ListView, OverflowType,
-};
+use crate::components::{ListDirection, ListView, OverflowType};
 use crate::dsl::{Attribute, Element, Event};
-use crate::styling::{Dimension, Spacing, StyleProperties, Color, Style};
+use crate::styling::{Color, Dimension, Spacing, Style, StyleProperties};
 
 #[cfg(test)]
 mod tests {

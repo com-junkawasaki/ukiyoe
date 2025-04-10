@@ -1,4 +1,4 @@
-use crate::components::{Container};
+use crate::components::Container;
 use crate::dsl::{Attribute, Element, Event};
 use crate::styling::Style;
 
@@ -129,10 +129,10 @@ impl From<MockListView> for Element {
         if let Some(height) = list.height {
             match height {
                 MockDimension::Pixels(px) => {
-                    attributes.push(("height".to_string(), Attribute::Number(px.into())));
+                    attributes.push(Attribute::Number("height".to_string(), px.into()));
                 }
                 MockDimension::Percent(pct) => {
-                    attributes.push(("height".to_string(), Attribute::String(format!("{}%", pct))));
+                    attributes.push(Attribute::String("height".to_string(), format!("{}%", pct)));
                 }
             }
         }
@@ -141,10 +141,10 @@ impl From<MockListView> for Element {
         if let Some(width) = list.width {
             match width {
                 MockDimension::Pixels(px) => {
-                    attributes.push(("width".to_string(), Attribute::Number(px.into())));
+                    attributes.push(Attribute::Number("width".to_string(), px.into()));
                 }
                 MockDimension::Percent(pct) => {
-                    attributes.push(("width".to_string(), Attribute::String(format!("{}%", pct))));
+                    attributes.push(Attribute::String("width".to_string(), format!("{}%", pct)));
                 }
             }
         }
@@ -153,12 +153,12 @@ impl From<MockListView> for Element {
         if let Some(padding) = list.padding {
             match padding {
                 MockSpacing::All(value) => {
-                    attributes.push(("padding".to_string(), Attribute::Number(value.into())));
+                    attributes.push(Attribute::Number("padding".to_string(), value.into()));
                 }
                 MockSpacing::Sides(top, right, bottom, left) => {
-                    attributes.push((
+                    attributes.push(Attribute::String(
                         "padding".to_string(),
-                        Attribute::String(format!("{} {} {} {}", top, right, bottom, left)),
+                        format!("{} {} {} {}", top, right, bottom, left),
                     ));
                 }
             }
@@ -169,20 +169,17 @@ impl From<MockListView> for Element {
             MockListDirection::Vertical => "vertical",
             MockListDirection::Horizontal => "horizontal",
         };
-        attributes.push((
-            "layout".to_string(),
-            Attribute::String(direction_str.to_string()),
-        ));
+        attributes.push(Attribute::String("layout".to_string(), direction_str.to_string()));
 
         // Add gap if specified
         if let Some(gap) = list.item_gap {
-            attributes.push(("gap".to_string(), Attribute::Number(gap.into())));
+            attributes.push(Attribute::Number("gap".to_string(), gap.into()));
         }
 
         // Add style properties if specified
         if let Some(style) = list.style {
             for (name, value) in style.properties {
-                attributes.push((name, Attribute::String(value)));
+                attributes.push(Attribute::String(name, value));
             }
         }
 
@@ -193,10 +190,7 @@ impl From<MockListView> for Element {
                 MockListDirection::Vertical => "scroll-y",
                 MockListDirection::Horizontal => "scroll-x",
             };
-            attributes.push((
-                "overflow".to_string(),
-                Attribute::String(overflow.to_string()),
-            ));
+            attributes.push(Attribute::String("overflow".to_string(), overflow.to_string()));
 
             Element::Custom {
                 tag: "scroll-container".to_string(),

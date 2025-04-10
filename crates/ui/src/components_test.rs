@@ -513,14 +513,15 @@ mod test_listview {
         let list_view = ListView::new()
             .direction("vertical".to_string())
             .with_style(StyleProperties(
-                [(String::from("style"), Attribute::Style(style))].iter().cloned().collect()
+                [(String::from("style"), Attribute::Style(style))]
+                    .iter()
+                    .cloned()
+                    .collect(),
             ));
 
         let element: Element = list_view.into();
         match element {
-            Element::ListView {
-                attributes, ..
-            } => {
+            Element::ListView { attributes, .. } => {
                 let found_style_attr = attributes.iter().find_map(|a| match a {
                     Attribute::Style(s) => Some(s),
                     _ => None,

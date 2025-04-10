@@ -6,8 +6,8 @@ use crate::dsl;
 use crate::dsl::{Attribute, Element, Event};
 use crate::layout::{AlignItems, FlexDirection, JustifyContent, Layout};
 use crate::styling::{Border, Color, Dimension, Spacing, Style, StyleProperties};
-use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 /// Layout type for containers
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1480,7 +1480,11 @@ pub enum ListDirection {
     Horizontal,
 }
 
-impl Default for ListDirection { fn default() -> Self { ListDirection::Vertical } }
+impl Default for ListDirection {
+    fn default() -> Self {
+        ListDirection::Vertical
+    }
+}
 
 impl ListView {
     /// Create a new vertical list view
@@ -1618,7 +1622,8 @@ impl Modal {
     pub fn with_width(mut self, width: impl Into<Dimension>) -> Self {
         let dim = width.into();
         self.width = Some(dim);
-        self.attributes.push(Attribute::Style(Style::new().width_dim(dim))); // Example
+        self.attributes
+            .push(Attribute::Style(Style::new().width_dim(dim))); // Example
         self
     }
 
@@ -1626,7 +1631,8 @@ impl Modal {
     pub fn with_height(mut self, height: impl Into<Dimension>) -> Self {
         let dim = height.into();
         self.height = Some(dim);
-        self.attributes.push(Attribute::Style(Style::new().height_dim(dim))); // Example
+        self.attributes
+            .push(Attribute::Style(Style::new().height_dim(dim))); // Example
         self
     }
 
