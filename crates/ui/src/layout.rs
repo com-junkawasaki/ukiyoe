@@ -1,4 +1,6 @@
 use crate::styling::Dimension;
+use serde::{Deserialize, Serialize};
+use std::fmt;
 
 /// Flex direction enum
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -7,6 +9,17 @@ pub enum FlexDirection {
     Column,
     RowReverse,
     ColumnReverse,
+}
+
+impl fmt::Display for FlexDirection {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", match self {
+            FlexDirection::Row => "row",
+            FlexDirection::Column => "column",
+            FlexDirection::RowReverse => "row-reverse",
+            FlexDirection::ColumnReverse => "column-reverse",
+        })
+    }
 }
 
 /// Justify content enum
@@ -20,6 +33,19 @@ pub enum JustifyContent {
     SpaceEvenly,
 }
 
+impl fmt::Display for JustifyContent {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", match self {
+            JustifyContent::FlexStart => "flex-start",
+            JustifyContent::FlexEnd => "flex-end",
+            JustifyContent::Center => "center",
+            JustifyContent::SpaceBetween => "space-between",
+            JustifyContent::SpaceAround => "space-around",
+            JustifyContent::SpaceEvenly => "space-evenly",
+        })
+    }
+}
+
 /// Align items enum
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AlignItems {
@@ -30,8 +56,21 @@ pub enum AlignItems {
     Baseline,
 }
 
+impl fmt::Display for AlignItems {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", match self {
+            AlignItems::FlexStart => "flex-start",
+            AlignItems::FlexEnd => "flex-end",
+            AlignItems::Center => "center",
+            AlignItems::Stretch => "stretch",
+            AlignItems::Baseline => "baseline",
+        })
+    }
+}
+
 /// Layout struct for UI components
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Default)]
 pub struct Layout {
     /// Direction of the layout
     pub direction: Option<FlexDirection>,

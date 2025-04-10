@@ -1,5 +1,12 @@
+/// Styling primitives for UI components
+
+use std::fmt;
+use std::collections::HashMap;
+use crate::dsl::Attribute;
+use serde::{Deserialize, Serialize};
+
 /// Color represented as RGBA
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Color {
     pub r: f32,
     pub g: f32,
@@ -57,8 +64,40 @@ impl Color {
     }
 }
 
+/// Represents spacing for sides (e.g., padding, margin)
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Spacing {
+    pub top: Dimension,
+    pub right: Dimension,
+    pub bottom: Dimension,
+    pub left: Dimension,
+}
+
+impl Default for Spacing {
+    fn default() -> Self {
+        Self {
+            top: Dimension::Pixels(0.0),
+            right: Dimension::Pixels(0.0),
+            bottom: Dimension::Pixels(0.0),
+            left: Dimension::Pixels(0.0),
+        }
+    }
+}
+
+// Basic From implementations for Attribute compatibility (may need refinement)
+impl From<Spacing> for Attribute {
+    fn from(spacing: Spacing) -> Self {
+        // Placeholder: Convert to a string representation for now
+        let value = format!(
+            "{} {} {} {}",
+            spacing.top, spacing.right, spacing.bottom, spacing.left
+        );
+        Attribute::String("spacing".to_string(), value)
+    }
+}
+
 /// Dimension unit types for measurements
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum Dimension {
     /// Pixels (absolute)
     Pixels(f32),
@@ -110,8 +149,19 @@ impl Dimension {
     }
 }
 
+impl fmt::Display for Dimension {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Dimension::Pixels(val) => write!(f, "{}px", val),
+            Dimension::Percent(val) => write!(f, "{}%", val),
+            Dimension::Vw(val) => write!(f, "{}vw", val),
+            Dimension::Vh(val) => write!(f, "{}vh", val),
+        }
+    }
+}
+
 /// Border style enum
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum BorderStyle {
     None,
     Solid,
@@ -119,8 +169,57 @@ pub enum BorderStyle {
     Dotted,
 }
 
+/// Represents border properties
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Border {
+    pub width: f32,
+    pub color: Color,
+    pub style: BorderStyle,
+    pub radius: f32,
+}
+
+impl Default for Border {
+    fn default() -> Self {
+        Self {
+            width: 0.0,
+            color: Color::rgb(0.0, 0.0, 0.0),
+            style: BorderStyle::None,
+            radius: 0.0,
+        }
+    }
+}
+
+// Basic From implementation for Attribute compatibility
+impl From<Border> for Attribute {
+    fn from(border: Border) -> Self {
+        // Placeholder: Convert to a string or object attribute
+        let value = format!(
+            "{}px {} {:?}",
+            border.width,
+            border.color.to_string(),
+            border.style
+        );
+        Attribute::String("border".to_string(), value)
+    }
+}
+
 /// Style properties for UI components
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct StyleProperties(pub HashMap<String, Attribute>);
+
+impl StyleProperties {
+    pub fn new() -> Self {
+        Self(HashMap::new())
+    }
+
+    pub fn with_attr(mut self, key: impl Into<String>, value: Attribute) -> Self {
+        self.0.insert(key.into(), value);
+        self
+    }
+}
+
+/// Individual Style properties (consider merging with StyleProperties or renaming)
+#[derive(Debug, Clone, Default)]
 pub struct Style {
     /// Background color
     pub background_color: Option<Color>,
@@ -355,5 +454,19 @@ impl StyleSheet {
     /// Get a style by name
     pub fn get_style(&self, name: &str) -> Option<&Style> {
         self.styles.get(name)
+    }
+}
+
+impl fmt::Display for Color {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let r = (self.r * 255.0) as u8;
+        let g = (self.g * 255.0) as u8;
+        let b = (self.b * 255.0) as u8;
+        let a = (self.a * 255.0) as u8;
+        if self.a == 1.0 {
+            write!(f, "#{:02x}{:02x}{:02x}", r, g, b)
+        } else {
+            write!(f, "#{:02x}{:02x}{:02x}{:02x}", r, g, b, a)
+        }
     }
 }

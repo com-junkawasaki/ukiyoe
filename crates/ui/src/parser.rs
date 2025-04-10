@@ -35,10 +35,11 @@ impl Parser {
             log::debug!("Parsing DSL: {}", input);
         }
 
-        // For now, just create a simple container
+        // For now, just create a simple container (ensure events field is included)
         let element = Element::Container {
             attributes: vec![],
             children: vec![],
+            events: vec![], // Add missing events field
         };
 
         Ok(element)

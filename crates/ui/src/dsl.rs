@@ -202,7 +202,7 @@ impl ElementLegacy {
         let mut scene = Scene::new();
 
         // Create a node for this element
-        let root_id = scene.create_node();
+        let root_id = scene.create_node(NodeId::ROOT);
 
         // Set the node properties
         if let Some(node) = scene.get_node_mut(root_id) {
@@ -304,7 +304,7 @@ impl ElementLegacy {
                 }
                 _ => {
                     // Default to no visual data for container elements
-                    node.visual = VisualData::None;
+                    node.visual = VisualData::Primitive { color: [0.8, 0.8, 0.8, 1.0] };
                 }
             }
 
@@ -445,11 +445,13 @@ impl Element {
             Element::Container {
                 mut attributes,
                 children,
+                events: _, // Ignore events in this pattern
             } => {
                 attributes.push(attr);
                 Element::Container {
                     attributes,
                     children,
+                    events: Vec::new(), // Add default empty events
                 }
             }
             Element::Text {
@@ -689,11 +691,13 @@ impl Element {
             Element::Container {
                 attributes,
                 mut children,
+                events: _, // Ignore events in this pattern
             } => {
                 children.push(child.into());
                 Element::Container {
                     attributes,
                     children,
+                    events: Vec::new(), // Add default empty events
                 }
             }
             Element::GridContainer {
@@ -734,11 +738,13 @@ impl Element {
             Element::Container {
                 attributes,
                 mut children,
+                events: _, // Ignore events in this pattern
             } => {
                 children.append(&mut new_children);
                 Element::Container {
                     attributes,
                     children,
+                    events: Vec::new(), // Add default empty events
                 }
             }
             Element::GridContainer {
