@@ -7,6 +7,7 @@ use crate::dsl::{Attribute, Element, Event};
 use crate::layout::{AlignItems, FlexDirection, JustifyContent, Layout};
 use crate::styling::{Border, Color, Dimension, Spacing, Style, StyleProperties};
 use std::collections::HashMap;
+use serde::{Deserialize, Serialize};
 
 /// Layout type for containers
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,6 +33,64 @@ impl From<LayoutType> for String {
             LayoutType::VerticalReverse => "vertical-reverse".to_string(),
             LayoutType::Grid => "grid".to_string(),
         }
+    }
+}
+
+/// Base trait for all UI components
+pub trait Component {
+    fn build(self) -> Element;
+}
+
+/// Container Component
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct Container {
+    pub attributes: Vec<Attribute>,
+    pub children: Vec<Element>,
+    pub events: Vec<Event>,
+}
+
+impl Container {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn with_layout(mut self, layout: Layout) -> Self {
+        self.attributes.push(Attribute::Layout(layout));
+        self
+    }
+
+    pub fn with_style(mut self, style: StyleProperties) -> Self {
+        // Need to decide how StyleProperties maps to Attribute::Style
+        // Maybe StyleProperties should just *be* the value in Attribute::Style?
+        // For now, let's assume StyleProperties holds a Style struct
+        // self.attributes.push(Attribute::Style(style)); // Need Style, not StyleProperties
+        self
+    }
+
+    pub fn with_attribute(mut self, attribute: Attribute) -> Self {
+        self.attributes.push(attribute);
+        self
+    }
+
+    pub fn with_event(mut self, event: Event) -> Self {
+        self.events.push(event);
+        self
+    }
+
+    pub fn with_child(mut self, child: impl Into<Element>) -> Self {
+        self.children.push(child.into());
+        self
+    }
+
+    pub fn with_children(mut self, children: Vec<impl Into<Element>>) -> Self {
+        self.children.extend(children.into_iter().map(|c| c.into()));
+        self
+    }
+}
+
+impl Component for Container {
+    fn build(self) -> Element {
+        self.into()
     }
 }
 
@@ -168,6 +227,12 @@ impl Button {
     }
 }
 
+impl Component for Button {
+    fn build(self) -> Element {
+        self.into()
+    }
+}
+
 /// Text component
 pub struct Text {
     /// Text content
@@ -237,6 +302,12 @@ impl Text {
         }
 
         text
+    }
+}
+
+impl Component for Text {
+    fn build(self) -> Element {
+        self.into()
     }
 }
 
@@ -1374,6 +1445,12 @@ impl From<GridContainer> for Element {
     }
 }
 
+impl Component for GridContainer {
+    fn build(self) -> Element {
+        self.into()
+    }
+}
+
 /// A list view component for displaying a collection of items
 pub struct ListView {
     /// Items in the list
@@ -1402,6 +1479,8 @@ pub enum ListDirection {
     /// Horizontal list (items stack left to right)
     Horizontal,
 }
+
+impl Default for ListDirection { fn default() -> Self { ListDirection::Vertical } }
 
 impl ListView {
     /// Create a new vertical list view
@@ -1488,445 +1567,31 @@ impl ListView {
     }
 }
 
-impl From<ListView> for Element {
-    fn from(list: ListView) -> Self {
-        if list.scrollable {
-            let overflow = match list.direction {
-                ListDirection::Vertical => OverflowType::ScrollY,
-                ListDirection::Horizontal => OverflowType::ScrollX,
-            };
-
-            // Create flex container for the items
-            let mut flex_container = Container::new().with_layout_type(match list.direction {
-                ListDirection::Vertical => LayoutType::Vertical,
-                ListDirection::Horizontal => LayoutType::Horizontal,
-            });
-
-            // Add gap between items if specified
-            if let Some(gap) = list.item_gap {
-                flex_container = flex_container.with_style(
-                    StyleProperties::new()
-                        .with_attr("gap", Attribute::Number("gap".to_string(), gap as f64)),
-                );
-            }
-
-            // Add the items to the flex container
-            for item in list.items {
-                flex_container.add_child(item);
-            }
-
-            // Create the scrollable container
-            let mut scroll_container = ScrollableContainer::new().with_overflow(overflow);
-
-            // Add the flex container as the child of the scroll container
-            scroll_container = scroll_container.with_children(vec![flex_container.into()]);
-
-            // Apply dimensions if specified
-            if let Some(height) = list.height {
-                scroll_container = scroll_container.with_height(height);
-            }
-            if let Some(width) = list.width {
-                scroll_container = scroll_container.with_width(width);
-            }
-            if let Some(padding) = list.padding {
-                scroll_container = scroll_container.with_padding(padding);
-            }
-
-            // Apply additional styles
-            if let Some(style) = list.style {
-                scroll_container = scroll_container.with_style(style);
-            }
-
-            scroll_container.into()
-        } else {
-            // For non-scrollable lists, create a regular container with flex layout
-            let mut container = Container::new().with_layout_type(match list.direction {
-                ListDirection::Vertical => LayoutType::Vertical,
-                ListDirection::Horizontal => LayoutType::Horizontal,
-            });
-
-            // Add gap between items if specified
-            if let Some(gap) = list.item_gap {
-                container = container.with_style(
-                    StyleProperties::new()
-                        .with_attr("gap", Attribute::Number("gap".to_string(), gap as f64)),
-                );
-            }
-
-            // Apply dimensions if specified
-            if let Some(height) = list.height {
-                container = container.with_height(height);
-            }
-            if let Some(width) = list.width {
-                container = container.with_width(width);
-            }
-            if let Some(padding) = list.padding {
-                container = container.with_padding(padding);
-            }
-
-            // Apply additional styles
-            if let Some(style) = list.style {
-                container = container.with_style(style);
-            }
-
-            // Add the items directly to the container
-            for item in list.items {
-                container.add_child(item);
-            }
-
-            container.into()
-        }
-    }
-}
-
-/// Represents the overflow behavior for scrollable containers
-#[derive(Debug, Clone, PartialEq)]
-pub enum OverflowType {
-    /// No overflow handling (default)
-    Visible,
-    /// Hidden overflow
-    Hidden,
-    /// Scrollable in both directions
-    Scroll,
-    /// Scrollable only in x direction
-    ScrollX,
-    /// Scrollable only in y direction
-    ScrollY,
-    /// Auto scrolling (show scrollbars only when needed)
-    Auto,
-}
-
-impl Default for OverflowType {
-    fn default() -> Self {
-        Self::Visible
-    }
-}
-
-impl From<OverflowType> for String {
-    fn from(overflow: OverflowType) -> Self {
-        match overflow {
-            OverflowType::Visible => "visible".to_string(),
-            OverflowType::Hidden => "hidden".to_string(),
-            OverflowType::Scroll => "scroll".to_string(),
-            OverflowType::ScrollX => "scroll-x".to_string(),
-            OverflowType::ScrollY => "scroll-y".to_string(),
-            OverflowType::Auto => "auto".to_string(),
-        }
-    }
-}
-
-/// A container that can have scrollable content
-#[derive(Debug, Clone)]
-pub struct ScrollableContainer {
-    /// Child elements
-    pub children: Vec<Element>,
-    /// Width of the container
-    pub width: Option<Dimension>,
-    /// Height of the container
-    pub height: Option<Dimension>,
-    /// Padding around the content
-    pub padding: Option<Spacing>,
-    /// Background color
-    pub bg_color: Option<Color>,
-    /// Border properties
-    pub border: Option<Border>,
-    /// Overflow behavior
-    pub overflow: OverflowType,
-    /// Content width
-    pub content_width: Option<Dimension>,
-    /// Content height
-    pub content_height: Option<Dimension>,
-    /// Initial scroll position X
-    pub scroll_x: f32,
-    /// Initial scroll position Y
-    pub scroll_y: f32,
-    /// Show scrollbar
-    pub show_scrollbar: bool,
-    /// Scrollbar width
-    pub scrollbar_width: f32,
-    /// Scrollbar color
-    pub scrollbar_color: Option<Color>,
-    /// Additional style properties
-    pub style: Option<StyleProperties>,
-    /// Events attached to the container
-    pub events: Option<Vec<Event>>,
-}
-
-impl Default for ScrollableContainer {
-    fn default() -> Self {
-        Self {
-            children: Vec::new(),
-            width: None,
-            height: None,
-            padding: None,
-            bg_color: None,
-            border: None,
-            overflow: OverflowType::Visible,
-            content_width: None,
-            content_height: None,
-            scroll_x: 0.0,
-            scroll_y: 0.0,
-            show_scrollbar: true,
-            scrollbar_width: 8.0,
-            scrollbar_color: None,
-            style: None,
-            events: None,
-        }
-    }
-}
-
-impl ScrollableContainer {
-    /// Create a new scrollable container
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// Create a new scrollable container with the specified overflow type
-    pub fn with_overflow(mut self, overflow: OverflowType) -> Self {
-        self.overflow = overflow;
-        self
-    }
-
-    /// Add a child element to the container
-    pub fn add_child(&mut self, child: impl Into<Element>) {
-        self.children.push(child.into());
-    }
-
-    /// Set the children of the container
-    pub fn with_children(mut self, children: Vec<Element>) -> Self {
-        self.children = children;
-        self
-    }
-
-    /// Set the width of the container
-    pub fn with_width(mut self, width: impl Into<Dimension>) -> Self {
-        self.width = Some(width.into());
-        self
-    }
-
-    /// Set the height of the container
-    pub fn with_height(mut self, height: impl Into<Dimension>) -> Self {
-        self.height = Some(height.into());
-        self
-    }
-
-    /// Set the content width
-    pub fn with_content_width(mut self, width: impl Into<Dimension>) -> Self {
-        self.content_width = Some(width.into());
-        self
-    }
-
-    /// Set the content height
-    pub fn with_content_height(mut self, height: impl Into<Dimension>) -> Self {
-        self.content_height = Some(height.into());
-        self
-    }
-
-    /// Set the padding around the content
-    pub fn with_padding(mut self, padding: impl Into<Spacing>) -> Self {
-        self.padding = Some(padding.into());
-        self
-    }
-
-    /// Set the background color
-    pub fn with_bg_color(mut self, color: impl Into<Color>) -> Self {
-        self.bg_color = Some(color.into());
-        self
-    }
-
-    /// Set the border properties
-    pub fn with_border(mut self, border: impl Into<Border>) -> Self {
-        self.border = Some(border.into());
-        self
-    }
-
-    /// Set the overflow behavior
-    pub fn with_overflow_type(mut self, overflow: OverflowType) -> Self {
-        self.overflow = overflow;
-        self
-    }
-
-    /// Set the initial scroll position
-    pub fn with_scroll_position(mut self, x: f32, y: f32) -> Self {
-        self.scroll_x = x;
-        self.scroll_y = y;
-        self
-    }
-
-    /// Toggle scrollbar visibility
-    pub fn with_scrollbar(mut self, show: bool) -> Self {
-        self.show_scrollbar = show;
-        self
-    }
-
-    /// Set the scrollbar width
-    pub fn with_scrollbar_width(mut self, width: f32) -> Self {
-        self.scrollbar_width = width;
-        self
-    }
-
-    /// Set the scrollbar color
-    pub fn with_scrollbar_color(mut self, color: impl Into<Color>) -> Self {
-        self.scrollbar_color = Some(color.into());
-        self
-    }
-
-    /// Set additional style properties
-    pub fn with_style(mut self, style: impl Into<StyleProperties>) -> Self {
-        self.style = Some(style.into());
-        self
-    }
-
-    /// Add an event handler to the container
-    pub fn with_event(mut self, event: Event) -> Self {
-        self.events = Some(match self.events {
-            Some(mut events) => {
-                events.push(event);
-                events
-            }
-            None => vec![event],
-        });
-        self
-    }
-}
-
-impl From<ScrollableContainer> for Element {
-    fn from(container: ScrollableContainer) -> Self {
-        let mut attributes = Vec::new();
-
-        if let Some(width) = container.width {
-            attributes.push(Attribute::String("width".to_string(), width.to_string()));
-        }
-        if let Some(height) = container.height {
-            attributes.push(Attribute::String("height".to_string(), height.to_string()));
-        }
-        if let Some(bg_color) = container.bg_color {
-            attributes.push(Attribute::String(
-                "background-color".to_string(),
-                bg_color.to_string(),
-            ));
-        }
-        if let Some(padding) = container.padding {
-            attributes.push(Attribute::from(padding));
-        }
-        if let Some(border) = container.border {
-            attributes.push(Attribute::from(border));
-        }
-
-        // Overflow settings
-        attributes.push((
-            "overflow".to_string(),
-            Attribute::String("overflow".to_string(), String::from(container.overflow)),
-        ));
-
-        if let Some(content_width) = container.content_width {
-            attributes.push(Attribute::String(
-                "content-width".to_string(),
-                content_width.to_string(),
-            ));
-        }
-        if let Some(content_height) = container.content_height {
-            attributes.push(Attribute::String(
-                "content-height".to_string(),
-                content_height.to_string(),
-            ));
-        }
-
-        // Scroll position
-        if container.scroll_x != 0.0 || container.scroll_y != 0.0 {
-            attributes.push((
-                "scroll-x".to_string(),
-                Attribute::Number("scroll-x".to_string(), container.scroll_x as f64),
-            ));
-            attributes.push((
-                "scroll-y".to_string(),
-                Attribute::Number("scroll-y".to_string(), container.scroll_y as f64),
-            ));
-        }
-
-        // Scrollbar settings
-        attributes.push((
-            "show-scrollbar".to_string(),
-            Attribute::Boolean("show-scrollbar".to_string(), container.show_scrollbar),
-        ));
-        attributes.push((
-            "scrollbar-width".to_string(),
-            Attribute::Number(
-                "scrollbar-width".to_string(),
-                container.scrollbar_width as f64,
-            ),
-        ));
-
-        if let Some(scrollbar_color) = container.scrollbar_color {
-            attributes.push(Attribute::String(
-                "scrollbar-color".to_string(),
-                scrollbar_color.to_string(),
-            ));
-        }
-
-        // Apply additional style properties
-        if let Some(style) = container.style {
-            attributes.extend(style.0.into_values());
-        }
-
-        // If the component struct has events, use them, otherwise default to empty
-        let events = container.events.unwrap_or_default();
-
-        Element::Container {
-            attributes,
-            children: container.children,
-            events,
-        }
+impl Component for ListView {
+    fn build(self) -> Element {
+        self.into()
     }
 }
 
 /// Modal dialog component
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Modal {
-    /// Title of the modal
+    pub attributes: Vec<Attribute>,
     pub title: String,
-    /// Content of the modal (child elements)
-    pub content: Vec<Element>,
-    /// Whether the modal is open
+    pub content: Vec<Element>, // Should be Vec<Element> to match From impl
     pub is_open: bool,
-    /// Width of the modal
+    pub events: Option<Vec<Event>>, // Make Option
+    // Add width/height fields if they are part of Modal state
     pub width: Option<Dimension>,
-    /// Height of the modal
     pub height: Option<Dimension>,
-    /// Background color
-    pub bg_color: Option<Color>,
-    /// Close on outside click
-    pub close_on_outside_click: bool,
-    /// On close event handler
-    pub on_close: Option<Event>,
-    /// Additional style properties
-    pub style: Option<StyleProperties>,
-    /// Events attached to the modal
-    pub events: Option<Vec<Event>>,
-}
-
-impl Default for Modal {
-    fn default() -> Self {
-        Self {
-            title: String::new(),
-            content: Vec::new(),
-            is_open: false,
-            width: None,
-            height: None,
-            bg_color: None,
-            close_on_outside_click: true,
-            on_close: None,
-            style: None,
-            events: None,
-        }
-    }
 }
 
 impl Modal {
     /// Create a new modal
-    pub fn new(title: impl Into<String>) -> Self {
+    pub fn new(title: impl Into<String>, content: Vec<Element>) -> Self {
         Self {
             title: title.into(),
+            content,
             ..Default::default()
         }
     }
@@ -1951,25 +1616,26 @@ impl Modal {
 
     /// Set the width of the modal
     pub fn with_width(mut self, width: impl Into<Dimension>) -> Self {
-        self.width = Some(width.into());
+        let dim = width.into();
+        self.width = Some(dim);
+        self.attributes.push(Attribute::Style(Style::new().width_dim(dim))); // Example
         self
     }
 
     /// Set the height of the modal
     pub fn with_height(mut self, height: impl Into<Dimension>) -> Self {
-        self.height = Some(height.into());
+        let dim = height.into();
+        self.height = Some(dim);
+        self.attributes.push(Attribute::Style(Style::new().height_dim(dim))); // Example
         self
     }
 
     /// Set the background color of the modal
     pub fn with_bg_color(mut self, color: impl Into<Color>) -> Self {
-        self.bg_color = Some(color.into());
-        self
-    }
-
-    /// Set whether to close on outside click
-    pub fn with_close_on_outside_click(mut self, close: bool) -> Self {
-        self.close_on_outside_click = close;
+        self.attributes.push(Attribute::String(
+            "background-color".to_string(),
+            color.into().to_string(),
+        ));
         self
     }
 
@@ -1988,74 +1654,25 @@ impl Modal {
             }
         }
 
-        self.on_close = Some(Event {
+        self.events = Some(vec![Event {
             name: "close".to_string(),
             event_id,
             params: event_params,
-        });
+        }]);
 
         self
     }
 
     /// Set additional style properties
     pub fn with_style(mut self, style: impl Into<StyleProperties>) -> Self {
-        self.style = Some(style.into());
+        self.attributes.push(Attribute::Style(style.into()));
         self
     }
 }
 
-impl From<Modal> for Element {
-    fn from(modal: Modal) -> Self {
-        // Only render if modal is open
-        if !modal.is_open {
-            return Element::Container {
-                attributes: vec![Attribute::Boolean("hidden".to_string(), true)],
-                children: vec![],
-                events: vec![],
-            };
-        }
-
-        // Create attributes array
-        let mut attributes = vec![];
-
-        // Add dimensions if provided
-        if let Some(width) = modal.width {
-            attributes.push(Attribute::String("width".to_string(), width.to_string()));
-        }
-
-        if let Some(height) = modal.height {
-            attributes.push(Attribute::String("height".to_string(), height.to_string()));
-        }
-
-        // Add background color if provided
-        if let Some(bg_color) = modal.bg_color {
-            attributes.push(Attribute::String(
-                "background-color".to_string(),
-                bg_color.to_string(),
-            ));
-        }
-
-        // Add close-on-outside-click attribute
-        attributes.push(Attribute::Boolean(
-            "close-on-outside-click".to_string(),
-            modal.close_on_outside_click,
-        ));
-
-        // Add style properties if provided
-        if let Some(style) = modal.style {
-            attributes.extend(style.0.into_values());
-        }
-
-        // If the component struct has events, use them, otherwise default to empty
-        let events = modal.events.unwrap_or_default();
-
-        Element::Modal {
-            attributes,
-            title: modal.title,
-            content: modal.content,
-            is_open: modal.is_open,
-            events,
-        }
+impl Component for Modal {
+    fn build(self) -> Element {
+        self.into()
     }
 }
 

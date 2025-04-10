@@ -55,15 +55,15 @@ mod tests {
         fn test_parse_nested_elements() {
             let input = r#"
                 Container {
-                    layout: vertical,
-                    gap: 10,
+                    layout: { direction: vertical, gap: 10 },
                     children: [
                         Text {
                             text: "Header",
                             fontSize: 24
                         },
                         Button {
-                            text: "Click me"
+                            text: "Click me",
+                            onClick: "button_click"
                         }
                     ]
                 }
@@ -82,7 +82,7 @@ mod tests {
                     // Verify layout
                     assert!(attributes.iter().any(|attr| matches!(
                         attr,
-                        Attribute::Layout(l) if l.direction == Direction::Vertical && l.gap == Some(10.0)
+                        Attribute::Layout(l) if l.direction == Some(FlexDirection::Column) && l.gap == Some(Dimension::Pixels(10.0))
                     )));
 
                     // Verify children

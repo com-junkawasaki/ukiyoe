@@ -219,7 +219,7 @@ impl StyleProperties {
 }
 
 /// Individual Style properties (consider merging with StyleProperties or renaming)
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Style {
     /// Background color
     pub background_color: Option<Color>,

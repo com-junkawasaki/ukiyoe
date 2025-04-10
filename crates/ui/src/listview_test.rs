@@ -1,5 +1,5 @@
-use crate::components::{Attribute, Container, Element};
-use crate::dsl::Event;
+use crate::components::{Container};
+use crate::dsl::{Attribute, Element, Event};
 use crate::styling::Style;
 
 // Define test-specific mock types for ListView testing

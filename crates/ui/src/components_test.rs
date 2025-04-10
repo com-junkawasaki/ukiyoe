@@ -161,23 +161,35 @@ mod tests {
         /// 重要度: 5 - 子要素の管理は重要な機能
         fn test_container_with_children() {
             let container = Container::new()
+                .with_layout(Layout::new().direction(FlexDirection::Column))
                 .with_child(Text::new("Child 1"))
                 .with_child(Text::new("Child 2"));
 
             let element: Element = container.into();
 
             match element {
-                Element::Container { children, .. } => {
+                Element::Container {
+                    attributes,
+                    children,
+                    ..
+                } => {
                     assert_eq!(children.len(), 2);
-                    // Verify children are text elements
-                    for child in children {
-                        match child {
-                            Element::Text { .. } => (),
-                            _ => panic!("Children should be text elements"),
-                        }
+                    assert!(attributes.iter().any(|a| matches!(
+                        a,
+                        Attribute::Layout(l) if l.direction == Some(FlexDirection::Column)
+                    )));
+                    if let Element::Text { text, .. } = &children[0] {
+                        assert_eq!(text, "Child 1");
+                    } else {
+                        panic!("First child not Text");
+                    }
+                    if let Element::Text { text, .. } = &children[1] {
+                        assert_eq!(text, "Child 2");
+                    } else {
+                        panic!("Second child not Text");
                     }
                 }
-                _ => panic!("Container should create a container element"),
+                _ => panic!("Expected Container element"),
             }
         }
 
@@ -202,6 +214,29 @@ mod tests {
                     )));
                 }
                 _ => panic!("Container should create a container element"),
+            }
+        }
+
+        #[test]
+        fn test_complex_layout_attribute_parsing() {
+            // Example structure with nested layout attributes
+            let container = Container::new().with_layout(
+                Layout::new()
+                    .direction(FlexDirection::Column)
+                    .gap_dim(Dimension::Pixels(10.0))
+                    .align_items(AlignItems::Center),
+            );
+
+            let element: Element = container.into();
+
+            match element {
+                Element::Container { attributes, .. } => {
+                    assert!(attributes.iter().any(|attr| matches!(
+                        attr,
+                        Attribute::Layout(l) if l.direction == Some(FlexDirection::Column) && l.gap == Some(Dimension::Pixels(10.0)) && l.align_items == Some(AlignItems::Center)
+                    )));
+                }
+                _ => panic!("Expected Container element"),
             }
         }
     }
@@ -408,9 +443,9 @@ mod test_listview {
                     text: "Item 3".to_string(),
                 },
             ])
-            .with_height(200.0)
-            .with_width(300.0)
-            .with_item_gap(10.0)
+            .with_height(Dimension::Pixels(200.0))
+            .with_width(Dimension::Pixels(300.0))
+            .with_item_gap(Dimension::Pixels(10.0))
             .scrollable(true);
 
         // Convert to Element enum
@@ -454,7 +489,7 @@ mod test_listview {
                     text: "Item 2".to_string(),
                 },
             ])
-            .with_width(500.0);
+            .with_width(Dimension::Pixels(500.0));
 
         // Convert to Element enum
         let element: Element = list.into();
@@ -464,6 +499,37 @@ mod test_listview {
             Element::ListView { direction, .. } => {
                 // Verify direction
                 assert_eq!(direction, "horizontal");
+            }
+            _ => panic!("Expected ListView element"),
+        }
+    }
+
+    #[test]
+    fn test_list_view_styling() {
+        let mut style = Style::new();
+        style = style.background_color(Color::rgba(0.9, 0.9, 0.9, 1.0));
+        style = style.border_width(1.0);
+
+        let list_view = ListView::new()
+            .direction("vertical".to_string())
+            .with_style(StyleProperties(
+                [(String::from("style"), Attribute::Style(style))].iter().cloned().collect()
+            ));
+
+        let element: Element = list_view.into();
+        match element {
+            Element::ListView {
+                attributes, ..
+            } => {
+                let found_style_attr = attributes.iter().find_map(|a| match a {
+                    Attribute::Style(s) => Some(s),
+                    _ => None,
+                });
+                assert!(found_style_attr.is_some(), "Style attribute not found");
+                if let Some(s) = found_style_attr {
+                    assert_eq!(s.background_color, Some(Color::rgba(0.9, 0.9, 0.9, 1.0)));
+                    assert_eq!(s.border_width, Some(1.0));
+                }
             }
             _ => panic!("Expected ListView element"),
         }
@@ -483,8 +549,8 @@ mod test_modal {
         let modal = Modal::new("Test Modal")
             .with_is_open(true)
             .with_content(Text::new("Modal content").build())
-            .with_width(400.0)
-            .with_height(300.0);
+            .with_width(Dimension::Pixels(400.0))
+            .with_height(Dimension::Pixels(300.0));
 
         // Convert to Element
         let element: Element = modal.into();

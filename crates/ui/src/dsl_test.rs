@@ -175,11 +175,12 @@ mod tests {
                     assert_eq!(attributes.len(), 1);
 
                     // Check layout attribute
-                    if let Attribute::Layout(layout) = &attributes[0] {
-                        assert_eq!(layout.direction, FlexDirection::Column);
-                        assert_eq!(layout.gap, 10.0);
-                    } else {
-                        panic!("Expected a Layout attribute");
+                    match &attributes[0] {
+                        Attribute::Layout(layout) => {
+                            assert_eq!(layout.direction, Some(FlexDirection::Column));
+                            assert_eq!(layout.gap, Some(Dimension::Pixels(10.0)));
+                        }
+                        _ => panic!("Expected Layout attribute"),
                     }
                 }
                 _ => panic!("Expected a Custom element"),
@@ -189,27 +190,25 @@ mod tests {
         #[test]
         /// 重要度: 4 - スタイル属性の追加
         fn test_style_attribute() {
-            let mut style = Style::default();
-            style.set_width(200.0);
-            style.set_height(100.0);
-            style.set_background_color([0.2, 0.3, 0.4, 1.0]);
+            let mut style = Style::new();
+            style = style.width(200.0);
+            style = style.height(100.0);
+            style = style.background_color(Color::rgba(0.2, 0.3, 0.4, 1.0));
 
-            let element = Element::new("div").with_attribute(Attribute::Style(style));
+            let element = Element::Container {
+                attributes: vec![Attribute::Style(style.clone())],
+                children: vec![],
+                events: vec![],
+            };
 
-            match element {
-                Element::Custom { attributes, .. } => {
-                    assert_eq!(attributes.len(), 1);
-
-                    // Check style attribute
-                    if let Attribute::Style(style) = &attributes[0] {
-                        assert_eq!(style.width(), 200.0);
-                        assert_eq!(style.height(), 100.0);
-                        assert_eq!(style.background_color(), [0.2, 0.3, 0.4, 1.0]);
-                    } else {
-                        panic!("Expected a Style attribute");
-                    }
+            assert_eq!(element.attributes.len(), 1);
+            match &element.attributes[0] {
+                Attribute::Style(s) => {
+                    assert_eq!(s.width, Some(Dimension::Pixels(200.0)));
+                    assert_eq!(s.height, Some(Dimension::Pixels(100.0)));
+                    assert_eq!(s.background_color, Some(Color::rgba(0.2, 0.3, 0.4, 1.0)));
                 }
-                _ => panic!("Expected a Custom element"),
+                _ => panic!("Expected Style attribute"),
             }
         }
     }
