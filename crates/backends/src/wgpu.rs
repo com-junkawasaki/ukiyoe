@@ -123,7 +123,7 @@ pub struct WgpuBackend {
     device: Option<wgpu::Device>,
     queue: Option<wgpu::Queue>,
     current_encoder: Option<wgpu::CommandEncoder>,
-    current_render_pass: Option<Box<wgpu::RenderPass<'static>>>,
+    current_render_pass_active: bool,
     shaders: HashMap<u64, wgpu::ShaderModule>,
     next_shader_id: u64,
     textures: HashMap<u64, TextureResource>,
@@ -133,12 +133,14 @@ pub struct WgpuBackend {
     bound_textures: HashMap<u32, u64>, // slot -> texture_id
     surfaces: HashMap<u64, (wgpu::Surface<'static>, wgpu::SurfaceConfiguration)>,
     next_target_id: u64,
-    // Added fields for WebAssembly compatibility
     width: u32,
     height: u32,
     pipelines: HashMap<u64, wgpu::RenderPipeline>,
     buffers: HashMap<u64, wgpu::Buffer>,
     bind_groups: HashMap<u64, wgpu::BindGroup>,
+    current_target_id: Option<u64>,
+    current_frame: Option<wgpu::SurfaceTexture>,
+    current_view: Option<wgpu::TextureView>,
 }
 
 impl WgpuBackend {
@@ -157,7 +159,7 @@ impl WgpuBackend {
             device: None,
             queue: None,
             current_encoder: None,
-            current_render_pass: None,
+            current_render_pass_active: false,
             shaders: HashMap::new(),
             next_shader_id: 1,
             textures: HashMap::new(),
@@ -167,12 +169,14 @@ impl WgpuBackend {
             bound_textures: HashMap::new(),
             surfaces: HashMap::new(),
             next_target_id: 1,
-            // Initialize new fields
             width: 800,
             height: 600,
             pipelines: HashMap::new(),
             buffers: HashMap::new(),
             bind_groups: HashMap::new(),
+            current_target_id: None,
+            current_frame: None,
+            current_view: None,
         })
     }
 
@@ -368,7 +372,7 @@ impl RenderBackend for WgpuBackend {
     }
 
     fn begin_pass(&mut self, target: &dyn RenderTarget) -> Result<()> {
-        if self.current_render_pass.is_some() {
+        if self.current_render_pass_active {
             return Err(anyhow!("A render pass is already in progress"));
         }
 
@@ -407,122 +411,158 @@ impl RenderBackend for WgpuBackend {
         });
 
         self.current_encoder = Some(encoder);
-
-        // Using this unsafe block to create a static lifetime for render_pass
-        // In a real implementation, this would require more careful handling
-        unsafe {
-            let render_pass = std::mem::transmute::<_, wgpu::RenderPass<'static>>(
-                self.current_encoder.as_mut().unwrap().begin_render_pass(
-                    &wgpu::RenderPassDescriptor {
-                        label: Some("Main Render Pass"),
-                        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                            view: &view,
-                            resolve_target: None,
-                            ops: wgpu::Operations {
-                                load: wgpu::LoadOp::Clear(wgpu::Color {
-                                    r: 0.1,
-                                    g: 0.2,
-                                    b: 0.3,
-                                    a: 1.0,
-                                }),
-                                store: wgpu::StoreOp::Store,
-                            },
-                        })],
-                        depth_stencil_attachment: None,
-                        occlusion_query_set: None,
-                        timestamp_writes: None,
-                    },
-                ),
-            );
-
-            // Boxで包んで'staticライフタイムの問題を回避
-            self.current_render_pass = Some(Box::new(render_pass));
-        }
+        
+        // Store the current state instead of the render pass itself
+        self.current_render_pass_active = true;
+        self.current_target_id = Some(target_id);
+        self.current_frame = Some(frame);
+        self.current_view = Some(view);
 
         Ok(())
     }
 
     fn end_pass(&mut self) -> Result<()> {
-        if self.current_render_pass.is_none() {
+        if !self.current_render_pass_active {
             return Err(anyhow!("No render pass is in progress"));
         }
 
-        // Drop the render pass
-        self.current_render_pass = None;
-
-        // Now if there's an encoder, commit it
+        // We don't need to drop the render pass directly since we drop it after each command
+        // Just clean up the state
+        self.current_render_pass_active = false;
+        
+        // Get the queue
+        let queue = self.queue.as_ref()
+            .ok_or_else(|| anyhow!("Queue not initialized"))?;
+            
+        // Take the encoder and submit it
         if let Some(encoder) = self.current_encoder.take() {
-            let queue = self
-                .queue
-                .as_ref()
-                .ok_or_else(|| anyhow!("Queue not initialized"))?;
-
-            // Submit the encoder
             queue.submit(std::iter::once(encoder.finish()));
         }
+        
+        // Present the frame
+        if let Some(frame) = self.current_frame.take() {
+            frame.present();
+        }
+        
+        // Clear the other state
+        self.current_target_id = None;
+        self.current_view = None;
 
         Ok(())
     }
 
     fn submit_command(&mut self, command: RenderCommand) -> Result<()> {
-        // We'll handle the command without keeping a long-lived render pass
+        // Get the encoder if we're in a render pass
+        if !self.current_render_pass_active {
+            // For commands that don't need a render pass
+            match command {
+                RenderCommand::BindTexture { texture_id, slot } => {
+                    self.bound_textures.insert(slot, texture_id);
+                    return Ok(());
+                },
+                RenderCommand::UnbindTexture { slot } => {
+                    self.bound_textures.remove(&slot);
+                    return Ok(());
+                },
+                _ => return Err(anyhow!("No render pass is in progress")),
+            }
+        }
+        
+        // At this point we know we have an active render pass
+        // Get the encoder
+        let encoder = self.current_encoder.as_mut()
+            .ok_or_else(|| anyhow!("Encoder not initialized"))?;
+        
+        // Get the view
+        let view = self.current_view.as_ref()
+            .ok_or_else(|| anyhow!("View not initialized"))?;
+            
+        // Create a new render pass for this command
+        let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("Command Render Pass"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Load, // Important: Load instead of Clear to preserve previous work
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            depth_stencil_attachment: None,
+            occlusion_query_set: None,
+            timestamp_writes: None,
+        });
+        
+        // Execute the command on the render pass
         match command {
             RenderCommand::DrawTriangles {
                 vertex_start,
                 vertex_count,
                 instance_count,
             } => {
-                // When we need to access the render pass, just check if it exists
-                if self.current_render_pass.is_some() {
-                    // End the current pass
-                    let render_pass = self.current_render_pass.take().unwrap();
-                    drop(render_pass);
-                    
-                    // Create a new one that has a fresh lifetime
-                    let device = self.device.as_ref().ok_or_else(|| anyhow!("Device not initialized"))?;
-                    let encoder = self.current_encoder.as_mut().ok_or_else(|| anyhow!("Encoder not initialized"))?;
-                    
-                    // Store the command we want to execute
-                    let vertices = vertex_start..(vertex_start + vertex_count);
-                    let instances = 0..instance_count;
-                    
-                    // Create a new render pass with a fresh lifetime
-                    let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                        label: Some("Continued Render Pass"),
-                        color_attachments: &[], // This is just a placeholder
-                        depth_stencil_attachment: None,
-                        occlusion_query_set: None,
-                        timestamp_writes: None,
-                    });
-                    
-                    // Execute our command
-                    render_pass.draw(vertices, instances);
-                    
-                    // Store the new render pass
-                    self.current_render_pass = Some(Box::new(render_pass));
-                    Ok(())
-                } else {
-                    Err(anyhow!("No render pass is in progress"))
+                render_pass.draw(
+                    vertex_start..(vertex_start + vertex_count), 
+                    0..instance_count
+                );
+            },
+            RenderCommand::DrawIndexed {
+                index_count,
+                instance_count,
+                first_index,
+                base_vertex,
+                first_instance,
+            } => {
+                render_pass.draw_indexed(
+                    first_index..(first_index + index_count),
+                    base_vertex,
+                    first_instance..(first_instance + instance_count),
+                );
+            },
+            RenderCommand::BindPipeline(pipeline_id) => {
+                if let Some(pipeline) = self.pipelines.get(&pipeline_id) {
+                    render_pass.set_pipeline(pipeline);
                 }
             },
-            
-            // Repeat the pattern for other commands that need render_pass
-            // Each command will drop and recreate the render pass with a fresh lifetime
-            
-            // For commands that don't need the render pass
-            RenderCommand::BindTexture { texture_id, slot } => {
-                self.bound_textures.insert(slot, texture_id);
-                Ok(())
+            RenderCommand::BindVertexBuffer(buffer_id, slot) => {
+                if let Some(buffer) = self.buffers.get(&buffer_id) {
+                    render_pass.set_vertex_buffer(slot, buffer.slice(..));
+                }
             },
-            
-            RenderCommand::UnbindTexture { slot } => {
-                self.bound_textures.remove(&slot);
-                Ok(())
+            RenderCommand::BindBindGroup(index, bind_group_id) => {
+                if let Some(bind_group) = self.bind_groups.get(&bind_group_id) {
+                    render_pass.set_bind_group(index, bind_group, &[]);
+                }
             },
-            
-            // Simplified implementations for other commands
-            _ => Ok(()) // Handle other commands as needed
+            RenderCommand::SetScissor { x, y, width, height } => {
+                render_pass.set_scissor_rect(x, y, width, height);
+            },
+            RenderCommand::PushDebugGroup { name } => {
+                render_pass.push_debug_group(&name);
+            },
+            RenderCommand::PopDebugGroup => {
+                render_pass.pop_debug_group();
+            },
+            RenderCommand::DrawInstanced(first_vertex, vertex_count, first_instance, instance_count) => {
+                render_pass.draw(
+                    first_vertex..(first_vertex + vertex_count), 
+                    first_instance..(first_instance + instance_count)
+                );
+            },
+            // These commands are handled outside the render pass or don't need it
+            RenderCommand::BindTexture { .. } | RenderCommand::UnbindTexture { .. } | RenderCommand::ClearColor(..) => {
+                // Already handled or not applicable
+            },
+            RenderCommand::Clear { color, depth: _, stencil: _ } => {
+                if let Some(color) = color {
+                    render_pass.set_viewport(0.0, 0.0, self.width as f32, self.height as f32, 0.0, 1.0);
+                }
+            },
         }
+        
+        // The render_pass will be dropped here, ending the pass
+        // But we still consider the overall render pass active
+        
+        Ok(())
     }
 
     fn flush(&mut self) -> Result<()> {
