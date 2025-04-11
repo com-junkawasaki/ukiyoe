@@ -6,7 +6,7 @@ use gftd_core::elm::{ElmApp, Update, View};
 use gftd_core::model::Model;
 #[cfg(feature = "core")]
 use gftd_core::message::Message;
-#[cfg(feature = "core")]
+#[cfg(all(feature = "core", feature = "pal"))]
 use gftd_pal::{Event, EventLoop, InputState, VirtualKeyCode, Window, WindowEvent};
 
 #[cfg(not(feature = "core"))]
@@ -41,7 +41,7 @@ pub fn create_basic_list_view() -> Element {
 /// Example function showing how to create a horizontal ListView
 pub fn create_horizontal_list_view() -> Element {
     // Create a horizontal list
-    let mut list_view = ListView::horizontal();
+    let mut list_view = ListView::new().horizontal();
 
     // Add some image items (just as example)
     for i in 1..=3 {
@@ -111,7 +111,7 @@ pub fn create_nested_list_view() -> Element {
     parent_list.add_item(header);
 
     // Create a nested horizontal list
-    let mut nested_list = ListView::horizontal()
+    let mut nested_list = ListView::new().horizontal()
         .with_height(Dimension::Pixels(120.0))
         .with_width(Dimension::Pixels(280.0))
         .with_item_gap(10.0)

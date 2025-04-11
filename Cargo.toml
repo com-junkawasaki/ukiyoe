@@ -41,6 +41,8 @@ features = [
     "Window",
     "Element",
     "HtmlCanvasElement",
+    "Performance",
+    "PerformanceTiming"
 ]
 
 [profile.dev]

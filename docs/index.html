@@ -3,41 +3,58 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GFTD Renderer Demo</title>
+    <title>Ukiyoe - Modern UI Rendering Engine</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
     <header>
-        <h1>GFTD Renderer Demo</h1>
-        <p>A showcase of UI components rendered using the GFTD UI framework</p>
+        <div class="container">
+            <h1>Ukiyoe</h1>
+            <p class="subtitle">ELM-based declarative UI rendering engine for cross-platform apps</p>
+        </div>
     </header>
 
-    <main>
-        <section id="demo-container">
-            <h2>Interactive UI Demo</h2>
-            <div id="ui-canvas">
-                <!-- The UI components will be rendered here -->
-                <div class="loading">Loading UI components...</div>
+    <section class="features">
+        <div class="container">
+            <h2>Features</h2>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h3>Cross-Platform</h3>
+                    <p>Build once, run anywhere with the same codebase.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>Declarative UI</h3>
+                    <p>Define your UI with a simple, declarative API.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>ELM Architecture</h3>
+                    <p>Predictable state management based on the ELM pattern.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>High Performance</h3>
+                    <p>Rust-powered, optimized rendering pipeline.</p>
+                </div>
             </div>
-            <div class="controls">
-                <button id="btn-listview">ListView Demo</button>
-                <button id="btn-container">Container Demo</button>
-                <button id="btn-text">Text Demo</button>
-                <button id="btn-modal">Modal Demo</button>
-            </div>
-        </section>
+        </div>
+    </section>
 
-        <section id="code-preview">
-            <h2>DSL Preview</h2>
-            <pre id="dsl-code"><code>// The DSL code will appear here when a demo is selected</code></pre>
-        </section>
-    </main>
+    <section class="demo">
+        <div class="container">
+            <h2>Demo</h2>
+            <p>Interactive demos coming soon!</p>
+            <div id="demo-placeholder" class="demo-placeholder">
+                <p>This project is currently under development. Check back soon for interactive demos!</p>
+            </div>
+        </div>
+    </section>
 
     <footer>
-        <p>GFTD UI Framework | <a href="https://github.com/yourusername/render.gftd.co.jp">GitHub Repository</a></p>
+        <div class="container">
+            <p>&copy; 2024 Ukiyoe Project. All rights reserved.</p>
+            <p>Built with <a href="https://www.rust-lang.org/">Rust</a> and deployed on <a href="https://pages.github.com/">GitHub Pages</a>.</p>
+        </div>
     </footer>
 
-    <script src="wasm/gftd_ui.js"></script>
     <script src="script.js"></script>
 </body>
 </html> 
