@@ -120,6 +120,20 @@ pub enum Element {
         is_open: bool,
         events: Vec<Event>,
     },
+    /// Tab container element
+    TabContainer {
+        attributes: Vec<Attribute>,
+        tabs: Vec<(String, Element)>, // (label, content) pairs
+        active_tab: usize,
+        events: Vec<Event>,
+    },
+    /// Accordion element
+    Accordion {
+        attributes: Vec<Attribute>,
+        items: Vec<(String, Element, bool)>, // (label, content, is_expanded) tuples
+        allow_multiple: bool,
+        events: Vec<Event>,
+    },
     /// Custom element
     Custom {
         tag: String,

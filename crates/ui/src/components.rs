@@ -1899,3 +1899,326 @@ impl From<Modal> for Element {
 pub fn flex_container() -> Container {
     Container::new()
 }
+
+/// Tab container component
+#[derive(Debug, Clone, Default)]
+pub struct TabContainer {
+    /// Tab items (label, content) pairs
+    pub tabs: Vec<(String, Element)>,
+    /// Currently active tab index
+    pub active_tab: usize,
+    /// Style for the tab container
+    pub style: Option<StyleProperties>,
+    /// Width of the tab container
+    pub width: Option<Dimension>,
+    /// Height of the tab container
+    pub height: Option<Dimension>,
+    /// Event for tab change
+    pub on_tab_change: Option<Event>,
+    /// Additional attributes
+    pub attributes: Vec<Attribute>,
+}
+
+impl TabContainer {
+    /// Create a new tab container
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Add a tab to the container
+    pub fn add_tab(&mut self, label: impl Into<String>, content: impl Into<Element>) {
+        self.tabs.push((label.into(), content.into()));
+    }
+
+    /// Add a tab to the container (builder pattern)
+    pub fn with_tab(mut self, label: impl Into<String>, content: impl Into<Element>) -> Self {
+        self.tabs.push((label.into(), content.into()));
+        self
+    }
+
+    /// Set the active tab index
+    pub fn with_active_tab(mut self, index: usize) -> Self {
+        self.active_tab = index;
+        self
+    }
+
+    /// Set the style for the tab container
+    pub fn with_style(mut self, style: impl Into<StyleProperties>) -> Self {
+        self.style = Some(style.into());
+        self
+    }
+
+    /// Set the width of the tab container
+    pub fn with_width(mut self, width: impl Into<Dimension>) -> Self {
+        self.width = Some(width.into());
+        self
+    }
+
+    /// Set the height of the tab container
+    pub fn with_height(mut self, height: impl Into<Dimension>) -> Self {
+        self.height = Some(height.into());
+        self
+    }
+
+    /// Set the event handler for tab changes
+    pub fn with_on_tab_change(
+        mut self,
+        event_id: impl Into<String>,
+        params: Option<Vec<(String, String)>>,
+    ) -> Self {
+        let event_id = event_id.into();
+        let mut event_params = std::collections::HashMap::new();
+
+        if let Some(params) = params {
+            for (key, value) in params {
+                event_params.insert(key, value);
+            }
+        }
+
+        self.on_tab_change = Some(Event {
+            name: "tabchange".to_string(),
+            event_id,
+            params: event_params,
+        });
+
+        self
+    }
+}
+
+impl Component for TabContainer {
+    fn build(self) -> Element {
+        self.into()
+    }
+}
+
+impl From<TabContainer> for Element {
+    fn from(tabs: TabContainer) -> Self {
+        // Create the main container
+        let mut container = Container::new()
+            .with_style(
+                Style::new()
+                    .flex_direction(FlexDirection::Column)
+                    .width_dim(tabs.width.unwrap_or(Dimension::Percent(100.0)))
+                    .height_dim(tabs.height.unwrap_or(Dimension::Auto))
+            );
+
+        // Add any custom styles
+        if let Some(style) = tabs.style {
+            container = container.with_style(style);
+        }
+
+        // Create tab headers
+        let mut tab_headers = Container::new()
+            .with_style(
+                Style::new()
+                    .flex_direction(FlexDirection::Row)
+                    .border_bottom(1.0, Color::rgba(0.8, 0.8, 0.8, 1.0))
+            );
+
+        // Create tab content container
+        let mut content_container = Container::new()
+            .with_style(
+                Style::new()
+                    .padding(10.0)
+                    .flex_grow(1.0)
+            );
+
+        // Add each tab
+        for (index, (label, content)) in tabs.tabs.into_iter().enumerate() {
+            let is_active = index == tabs.active_tab;
+            
+            // Create tab header
+            let tab_header = Container::new()
+                .with_style(
+                    Style::new()
+                        .padding(10.0)
+                        .background_color(if is_active {
+                            Color::rgba(1.0, 1.0, 1.0, 1.0)
+                        } else {
+                            Color::rgba(0.9, 0.9, 0.9, 1.0)
+                        })
+                        .border_bottom(if is_active { 2.0 } else { 0.0 }, Color::rgba(0.4, 0.6, 1.0, 1.0))
+                )
+                .with_child(Text::new(label));
+
+                // Add event for tab switching if provided
+                if let Some(ref event) = tabs.on_tab_change {
+                    let mut tab_event = event.clone();
+                    tab_event.params.insert("tabIndex".to_string(), index.to_string());
+                    tab_headers = tab_headers.with_child(
+                        Container::new()
+                            .with_child(tab_header)
+                            .with_event(tab_event)
+                    );
+                } else {
+                    tab_headers = tab_headers.with_child(tab_header);
+                }
+
+                // Only add the active tab content
+                if is_active {
+                    content_container = content_container.with_child(content);
+                }
+        }
+
+        // Assemble the final container
+        container = container
+            .with_child(tab_headers)
+            .with_child(content_container);
+
+        container.into()
+    }
+}
+
+/// Accordion component
+#[derive(Debug, Clone, Default)]
+pub struct Accordion {
+    /// Accordion items (label, content, is_expanded) tuples
+    pub items: Vec<(String, Element, bool)>,
+    /// Whether multiple items can be expanded at once
+    pub allow_multiple: bool,
+    /// Style for the accordion
+    pub style: Option<StyleProperties>,
+    /// Width of the accordion
+    pub width: Option<Dimension>,
+    /// Event for item expansion/collapse
+    pub on_toggle: Option<Event>,
+    /// Additional attributes
+    pub attributes: Vec<Attribute>,
+}
+
+impl Accordion {
+    /// Create a new accordion
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Add an item to the accordion
+    pub fn add_item(&mut self, label: impl Into<String>, content: impl Into<Element>, expanded: bool) {
+        self.items.push((label.into(), content.into(), expanded));
+    }
+
+    /// Add an item to the accordion (builder pattern)
+    pub fn with_item(mut self, label: impl Into<String>, content: impl Into<Element>, expanded: bool) -> Self {
+        self.items.push((label.into(), content.into(), expanded));
+        self
+    }
+
+    /// Set whether multiple items can be expanded at once
+    pub fn with_allow_multiple(mut self, allow: bool) -> Self {
+        self.allow_multiple = allow;
+        self
+    }
+
+    /// Set the style for the accordion
+    pub fn with_style(mut self, style: impl Into<StyleProperties>) -> Self {
+        self.style = Some(style.into());
+        self
+    }
+
+    /// Set the width of the accordion
+    pub fn with_width(mut self, width: impl Into<Dimension>) -> Self {
+        self.width = Some(width.into());
+        self
+    }
+
+    /// Set the event handler for item toggle
+    pub fn with_on_toggle(
+        mut self,
+        event_id: impl Into<String>,
+        params: Option<Vec<(String, String)>>,
+    ) -> Self {
+        let event_id = event_id.into();
+        let mut event_params = std::collections::HashMap::new();
+
+        if let Some(params) = params {
+            for (key, value) in params {
+                event_params.insert(key, value);
+            }
+        }
+
+        self.on_toggle = Some(Event {
+            name: "toggle".to_string(),
+            event_id,
+            params: event_params,
+        });
+
+        self
+    }
+}
+
+impl Component for Accordion {
+    fn build(self) -> Element {
+        self.into()
+    }
+}
+
+impl From<Accordion> for Element {
+    fn from(accordion: Accordion) -> Self {
+        // Create the main container
+        let mut container = Container::new()
+            .with_style(
+                Style::new()
+                    .flex_direction(FlexDirection::Column)
+                    .width_dim(accordion.width.unwrap_or(Dimension::Percent(100.0)))
+                    .border(1.0, Color::rgba(0.8, 0.8, 0.8, 1.0))
+                    .border_radius(4.0)
+            );
+
+        // Add any custom styles
+        if let Some(style) = accordion.style {
+            container = container.with_style(style);
+        }
+
+        // Add each accordion item
+        for (index, (label, content, is_expanded)) in accordion.items.into_iter().enumerate() {
+            // Create header
+            let header = Container::new()
+                .with_style(
+                    Style::new()
+                        .padding(10.0)
+                        .background_color(Color::rgba(0.95, 0.95, 0.95, 1.0))
+                        .cursor("pointer")
+                )
+                .with_child(
+                    Container::new()
+                        .with_style(
+                            Style::new()
+                                .flex_direction(FlexDirection::Row)
+                                .align_items(AlignItems::Center)
+                                .justify_content(JustifyContent::SpaceBetween)
+                        )
+                        .with_child(Text::new(label))
+                        .with_child(
+                            Text::new(if is_expanded { "▼" } else { "▶" })
+                                .with_style(Style::new().font_size(12.0))
+                        )
+                );
+
+                // Add event for toggling if provided
+                let mut header_container = Container::new().with_child(header);
+                if let Some(ref event) = accordion.on_toggle {
+                    let mut toggle_event = event.clone();
+                    toggle_event.params.insert("itemIndex".to_string(), index.to_string());
+                    toggle_event.params.insert("expanded".to_string(), (!is_expanded).to_string());
+                    header_container = header_container.with_event(toggle_event);
+                }
+
+                // Create content container (only visible if expanded)
+                let content_container = Container::new()
+                    .with_style(
+                        Style::new()
+                            .padding(10.0)
+                            .border_top(1.0, Color::rgba(0.8, 0.8, 0.8, 1.0))
+                            .display(if is_expanded { "flex" } else { "none" })
+                    )
+                    .with_child(content);
+
+                // Add item to the accordion
+                container = container
+                    .with_child(header_container)
+                    .with_child(content_container);
+        }
+
+        container.into()
+    }
+}

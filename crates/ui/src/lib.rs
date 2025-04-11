@@ -6,6 +6,7 @@ pub mod components;
 pub mod dsl;
 pub mod layout;
 pub mod listview_example;
+pub mod tab_accordion_example;
 pub mod parser;
 pub mod styling;
 
@@ -33,7 +34,7 @@ pub use components::{
     Accordion, AccordionItem, Attribute, Avatar, Button, Card, Checkbox, Container, Dropdown, FlexItem, Grid,
     GridArea, GridContainer, GridItem, GridSize, GridTrack, Icon, Image, Input, Label, LayoutType,
     Link, ListView, OverflowType, Panel, Radio, ScrollableContainer, Select,
-    SelectOption, Shadow, Slider, Switch, Text, TextStyle,
+    SelectOption, Shadow, Slider, Switch, TabContainer, Text, TextStyle,
 };
 pub use dsl::{Attribute, Element, Event};
 pub use layout::{AlignItems, FlexDirection, JustifyContent, Layout};
@@ -41,14 +42,20 @@ pub use listview_example::{
     create_basic_list_view, create_horizontal_list_view, create_nested_list_view,
     create_styled_list_view, list_view_demo_app,
 };
+pub use tab_accordion_example::{
+    create_basic_tab_container, create_styled_tab_container,
+    create_basic_accordion, create_styled_accordion,
+    create_combined_example, tab_accordion_demo_app, TabAccordionModel, TabAccordionMessage,
+    update_tab_accordion,
+};
 pub use styling::{
     Border, BorderStyle, Color, Dimension, Spacing, Style, StyleProperties, TextAlign,
 };
 
 pub mod prelude {
     pub use crate::components::{
-        Button, Checkbox, Container, GridContainer, Image, ListView,
-        RadioButton, Select, Text, TextField, BasicContainer,
+        Accordion, Button, Checkbox, Container, GridContainer, Image, ListView,
+        RadioButton, Select, TabContainer, Text, TextField, BasicContainer,
     };
     pub use crate::dsl::{Attribute, Element, Event};
     pub use crate::layout::{AlignItems, FlexDirection, JustifyContent, Layout};
@@ -57,27 +64,9 @@ pub mod prelude {
     };
 }
 
-// #[cfg(feature = "test_helpers")]
-// pub mod components;
-// pub mod dsl;
-// pub mod layout;
-// pub mod listview_example;
-// pub mod parser;
-// pub mod styling;
-
-// Re-export key types at the top level for easier use
-// pub use components::*;
-// pub use dsl::{Attribute, Element, Event};
-// pub use layout::{AlignItems, FlexDirection, JustifyContent, Layout};
-// pub use styling::{
-//     Border, BorderStyle, Color, Dimension, Spacing, Style, StyleProperties, TextAlign,
-// };
-
 // Re-export components for easy use
 pub use components::BasicContainer;
 pub use components::Button;
 pub use components::Text;
-// Add more exports as they're implemented properly
-
-// Re-exports for types are already handled in the main exports above
-// No need to re-export these again
+pub use components::TabContainer;
+pub use components::Accordion;

@@ -782,3 +782,198 @@ mod test_modal {
         }
     }
 }
+
+#[cfg(test)]
+mod tab_container_tests {
+    use super::*;
+    use crate::components::{TabContainer, Text};
+    use crate::dsl::Element;
+    use crate::styling::{Style, StyleProperties};
+
+    #[test]
+    fn test_tab_container_creation() {
+        let tab_container = TabContainer::new();
+        assert_eq!(tab_container.tabs.len(), 0);
+        assert_eq!(tab_container.active_tab, 0);
+    }
+
+    #[test]
+    fn test_tab_container_with_tabs() {
+        let tab1_content = Text::new("Tab 1 Content").into();
+        let tab2_content = Text::new("Tab 2 Content").into();
+        
+        let tab_container = TabContainer::new()
+            .with_tab("Tab 1", tab1_content.clone())
+            .with_tab("Tab 2", tab2_content.clone());
+        
+        assert_eq!(tab_container.tabs.len(), 2);
+        assert_eq!(tab_container.tabs[0].0, "Tab 1");
+        assert_eq!(tab_container.tabs[1].0, "Tab 2");
+        assert_eq!(tab_container.active_tab, 0); // Default is first tab
+    }
+
+    #[test]
+    fn test_tab_container_with_active_tab() {
+        let tab1_content = Text::new("Tab 1 Content").into();
+        let tab2_content = Text::new("Tab 2 Content").into();
+        
+        let tab_container = TabContainer::new()
+            .with_tab("Tab 1", tab1_content.clone())
+            .with_tab("Tab 2", tab2_content.clone())
+            .with_active_tab(1);
+        
+        assert_eq!(tab_container.active_tab, 1);
+    }
+
+    #[test]
+    fn test_tab_container_to_element_conversion() {
+        let tab1_content = Text::new("Tab 1 Content").into();
+        let tab2_content = Text::new("Tab 2 Content").into();
+        
+        let tab_container = TabContainer::new()
+            .with_tab("Tab 1", tab1_content.clone())
+            .with_tab("Tab 2", tab2_content.clone());
+        
+        let element: Element = tab_container.into();
+        match element {
+            Element::Container { children, .. } => {
+                // We expect 2 children: tab header container and content container
+                assert_eq!(children.len(), 2);
+            },
+            _ => panic!("Expected Container element")
+        }
+    }
+
+    #[test]
+    fn test_tab_container_with_style() {
+        let style = StyleProperties::new()
+            .with_attr("background-color", "#f0f0f0")
+            .with_attr("border-radius", "4px");
+        
+        let tab_container = TabContainer::new()
+            .with_tab("Tab 1", Text::new("Content").into())
+            .with_style(style);
+        
+        assert!(tab_container.style.is_some());
+    }
+
+    #[test]
+    fn test_tab_container_with_dimensions() {
+        use crate::styling::Dimension;
+        
+        let tab_container = TabContainer::new()
+            .with_width(Dimension::Percent(100.0))
+            .with_height(Dimension::Pixels(300.0));
+        
+        assert!(tab_container.width.is_some());
+        assert!(tab_container.height.is_some());
+        assert_eq!(tab_container.width.unwrap(), Dimension::Percent(100.0));
+        assert_eq!(tab_container.height.unwrap(), Dimension::Pixels(300.0));
+    }
+
+    #[test]
+    fn test_tab_container_on_tab_change() {
+        let tab_container = TabContainer::new()
+            .with_tab("Tab 1", Text::new("Content").into())
+            .with_on_tab_change("TAB_CHANGED", None);
+        
+        assert!(tab_container.on_tab_change.is_some());
+        let event = tab_container.on_tab_change.unwrap();
+        assert_eq!(event.name, "tabchange");
+        assert_eq!(event.event_id, "TAB_CHANGED");
+    }
+}
+
+#[cfg(test)]
+mod accordion_tests {
+    use super::*;
+    use crate::components::{Accordion, Text};
+    use crate::dsl::Element;
+    use crate::styling::{Style, StyleProperties};
+
+    #[test]
+    fn test_accordion_creation() {
+        let accordion = Accordion::new();
+        assert_eq!(accordion.items.len(), 0);
+        assert_eq!(accordion.allow_multiple, false);
+    }
+
+    #[test]
+    fn test_accordion_with_items() {
+        let item1_content = Text::new("Item 1 Content").into();
+        let item2_content = Text::new("Item 2 Content").into();
+        
+        let accordion = Accordion::new()
+            .with_item("Item 1", item1_content, true)
+            .with_item("Item 2", item2_content, false);
+        
+        assert_eq!(accordion.items.len(), 2);
+        assert_eq!(accordion.items[0].0, "Item 1");
+        assert_eq!(accordion.items[1].0, "Item 2");
+        assert_eq!(accordion.items[0].2, true);   // First item expanded
+        assert_eq!(accordion.items[1].2, false);  // Second item collapsed
+    }
+
+    #[test]
+    fn test_accordion_allow_multiple() {
+        let accordion = Accordion::new()
+            .with_allow_multiple(true);
+        
+        assert_eq!(accordion.allow_multiple, true);
+    }
+
+    #[test]
+    fn test_accordion_to_element_conversion() {
+        let item1_content = Text::new("Item 1 Content").into();
+        let item2_content = Text::new("Item 2 Content").into();
+        
+        let accordion = Accordion::new()
+            .with_item("Item 1", item1_content, true)
+            .with_item("Item 2", item2_content, false);
+        
+        let element: Element = accordion.into();
+        match element {
+            Element::Container { children, .. } => {
+                // We expect 4 children: 2 items * (header + content)
+                assert_eq!(children.len(), 4);
+            },
+            _ => panic!("Expected Container element")
+        }
+    }
+
+    #[test]
+    fn test_accordion_with_style() {
+        let style = StyleProperties::new()
+            .with_attr("background-color", "#f8f8f8")
+            .with_attr("box-shadow", "0 2px 4px rgba(0,0,0,0.1)");
+        
+        let accordion = Accordion::new()
+            .with_item("Item 1", Text::new("Content").into(), false)
+            .with_style(style);
+        
+        assert!(accordion.style.is_some());
+    }
+
+    #[test]
+    fn test_accordion_with_width() {
+        use crate::styling::Dimension;
+        
+        let accordion = Accordion::new()
+            .with_width(Dimension::Percent(90.0));
+        
+        assert!(accordion.width.is_some());
+        assert_eq!(accordion.width.unwrap(), Dimension::Percent(90.0));
+    }
+
+    #[test]
+    fn test_accordion_on_toggle() {
+        let accordion = Accordion::new()
+            .with_item("Item 1", Text::new("Content").into(), false)
+            .with_on_toggle("ITEM_TOGGLED", None);
+        
+        assert!(accordion.on_toggle.is_some());
+        let event = accordion.on_toggle.unwrap();
+        assert_eq!(event.name, "toggle");
+        assert_eq!(event.event_id, "ITEM_TOGGLED");
+    }
+}
