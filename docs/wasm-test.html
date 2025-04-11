@@ -45,11 +45,23 @@
             border: 1px solid #ddd;
             background-color: #f5f5f5;
             margin-top: 10px;
+            width: 100%;
+            max-width: 600px;
+            height: auto;
+            aspect-ratio: 3/2;
         }
         .render-info {
             margin-top: 10px;
             font-style: italic;
             color: #666;
+        }
+        .webgpu-stats {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+        .webgpu-controls {
+            margin-top: 15px;
         }
     </style>
 </head>
@@ -64,7 +76,10 @@
     <div class="controls">
         <button id="add-button">Add Button</button>
         <button id="reset">Reset Demo</button>
+        <button id="resize-test">Test Resize</button>
     </div>
+    
+    <div id="webgpu-stats" class="webgpu-stats"></div>
 
     <div class="nav">
         <a href="./">← Back to main page</a> | 
@@ -75,6 +90,10 @@
         import init, { UkiyoeApp } from './wasm/ukiyoe_web.js';
 
         let animationFrameId = null;
+        let frameCount = 0;
+        let lastFrameTime = 0;
+        let fps = 0;
+        let statsInterval;
         
         // Check WebGPU support
         function checkWebGPUSupport() {
@@ -82,8 +101,17 @@
         }
         
         // Function to update animation frames for WebGPU rendering
-        function updateAnimationFrame() {
+        function updateAnimationFrame(timestamp) {
             try {
+                // Calculate FPS
+                if (lastFrameTime) {
+                    // Exponential moving average for smoother FPS display
+                    const instantFps = 1000 / (timestamp - lastFrameTime);
+                    fps = fps * 0.9 + instantFps * 0.1;
+                }
+                lastFrameTime = timestamp;
+                frameCount++;
+                
                 window.app.render_wgpu_frame();
                 animationFrameId = requestAnimationFrame(updateAnimationFrame);
             } catch (error) {
@@ -97,6 +125,14 @@
                         <p>${error.message}</p>
                     </div>
                 `;
+            }
+        }
+        
+        // Function to update statistics
+        function updateStats() {
+            const statsElement = document.getElementById('webgpu-stats');
+            if (statsElement && fps > 0) {
+                statsElement.textContent = `WebGPU Stats: ${fps.toFixed(1)} FPS, ${frameCount} frames rendered`;
             }
         }
 
@@ -122,8 +158,17 @@
                     // Start the animation frame after a short delay to ensure everything is initialized
                     setTimeout(() => {
                         console.log("Starting WebGPU animation loop");
-                        updateAnimationFrame();
+                        animationFrameId = requestAnimationFrame(updateAnimationFrame);
+                        
+                        // Set up stats update interval
+                        statsInterval = setInterval(updateStats, 1000);
                     }, 500);
+                    
+                    // Set up window resize handling
+                    window.addEventListener('resize', handleResize);
+                    
+                    // Set up cleanup on page unload
+                    window.addEventListener('unload', cleanup);
                 }
                 
                 document.getElementById('add-button').addEventListener('click', () => {
@@ -144,21 +189,19 @@
                 });
                 
                 document.getElementById('reset').addEventListener('click', () => {
-                    // Cancel any existing animation frame
-                    if (animationFrameId) {
-                        cancelAnimationFrame(animationFrameId);
-                        animationFrameId = null;
-                    }
-                    
-                    window.app = new UkiyoeApp('wasm-demo');
-                    window.app.init();
-                    renderApp();
-                    
-                    // Restart animation if WebGPU is supported
-                    if (isWebGPUSupported) {
-                        setTimeout(() => {
-                            updateAnimationFrame();
-                        }, 500);
+                    resetDemo();
+                });
+                
+                document.getElementById('resize-test').addEventListener('click', () => {
+                    const canvas = document.getElementById('ukiyoe-canvas');
+                    if (canvas) {
+                        // Toggle between two sizes
+                        if (canvas.style.maxWidth === '600px' || canvas.style.maxWidth === '') {
+                            canvas.style.maxWidth = '400px';
+                        } else {
+                            canvas.style.maxWidth = '600px';
+                        }
+                        handleResize();
                     }
                 });
             } catch (error) {
@@ -185,11 +228,109 @@
                 : 'Rendering mode: HTML (fallback)';
             demoContainer.appendChild(renderInfo);
             
+            // Add WebGPU controls if supported
+            if (isWebGPUSupported) {
+                const controlsDiv = document.createElement('div');
+                controlsDiv.className = 'webgpu-controls';
+                controlsDiv.innerHTML = `
+                    <button id="webgpu-toggle">Pause/Resume Rendering</button>
+                `;
+                demoContainer.appendChild(controlsDiv);
+                
+                document.getElementById('webgpu-toggle').addEventListener('click', toggleRendering);
+            }
+            
             document.querySelectorAll('.ukiyoe-button').forEach(button => {
                 button.addEventListener('click', () => {
                     alert(`Button clicked: ${button.textContent}`);
                 });
             });
+        }
+        
+        function handleResize() {
+            if (!window.app) return;
+            
+            const canvas = document.getElementById('ukiyoe-canvas');
+            if (canvas) {
+                console.log("Canvas resized:", canvas.offsetWidth, canvas.offsetHeight);
+                
+                // Update the actual canvas dimensions to match its displayed size
+                canvas.width = canvas.offsetWidth;
+                canvas.height = canvas.offsetHeight;
+                
+                // Notify the WebGPU renderer of the size change
+                window.app.resize(canvas.width, canvas.height);
+            }
+        }
+        
+        function cleanup() {
+            console.log("Cleaning up resources...");
+            
+            // Cancel animation frame
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+            }
+            
+            // Clear stats interval
+            if (statsInterval) {
+                clearInterval(statsInterval);
+                statsInterval = null;
+            }
+            
+            // Clean up WebGPU resources
+            if (window.app) {
+                try {
+                    window.app.cleanup();
+                } catch (e) {
+                    console.error("Error during cleanup:", e);
+                }
+            }
+        }
+        
+        function resetDemo() {
+            // Cancel any existing animation frame
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+            }
+            
+            // Clear stats
+            frameCount = 0;
+            lastFrameTime = 0;
+            fps = 0;
+            
+            // Clean up existing resources
+            if (window.app) {
+                try {
+                    window.app.cleanup();
+                } catch (e) {
+                    console.error("Error during cleanup:", e);
+                }
+            }
+            
+            // Reinitialize
+            window.app = new UkiyoeApp('wasm-demo');
+            window.app.init();
+            renderApp();
+            
+            // Restart animation if WebGPU is supported
+            if (checkWebGPUSupport()) {
+                setTimeout(() => {
+                    animationFrameId = requestAnimationFrame(updateAnimationFrame);
+                }, 500);
+            }
+        }
+        
+        function toggleRendering() {
+            if (animationFrameId) {
+                console.log("Pausing rendering...");
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+            } else {
+                console.log("Resuming rendering...");
+                animationFrameId = requestAnimationFrame(updateAnimationFrame);
+            }
         }
 
         run();
