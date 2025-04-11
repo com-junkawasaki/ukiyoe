@@ -28,13 +28,10 @@ pub fn create_backend() -> anyhow::Result<Box<dyn RenderBackend>> {
         if #[cfg(not(target_arch = "wasm32"))] {
             // Use wgpu on desktop platforms
             Ok(Box::new(wgpu::WgpuBackend::new()?))
-        } else if #[cfg(all(target_arch = "wasm32", target_feature = "webgpu"))] {
-            // Use wgpu on WebAssembly if WebGPU is available
-            let backend = wgpu::WgpuBackend::new()?;
-            Ok(Box::new(backend))
         } else if #[cfg(target_arch = "wasm32")] {
-            // Fallback to simplified WasmBackend when WebGPU is not available
-            log::info!("WebGPU not available, using simplified WasmBackend");
+            // For WebAssembly, check if WebGPU is available at runtime
+            // We'll use the simplified WasmBackend for now
+            log::info!("Creating backend for WebAssembly");
             Ok(Box::new(wasm_backend::WasmBackend::new()?))
         } else {
             // Unsupported platform

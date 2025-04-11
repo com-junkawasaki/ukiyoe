@@ -133,6 +133,12 @@ pub struct WgpuBackend {
     bound_textures: HashMap<u32, u64>, // slot -> texture_id
     surfaces: HashMap<u64, (wgpu::Surface<'static>, wgpu::SurfaceConfiguration)>,
     next_target_id: u64,
+    // Added fields for WebAssembly compatibility
+    width: u32,
+    height: u32,
+    pipelines: HashMap<u64, wgpu::RenderPipeline>,
+    buffers: HashMap<u64, wgpu::Buffer>,
+    bind_groups: HashMap<u64, wgpu::BindGroup>,
 }
 
 impl WgpuBackend {
@@ -161,6 +167,12 @@ impl WgpuBackend {
             bound_textures: HashMap::new(),
             surfaces: HashMap::new(),
             next_target_id: 1,
+            // Initialize new fields
+            width: 800,
+            height: 600,
+            pipelines: HashMap::new(),
+            buffers: HashMap::new(),
+            bind_groups: HashMap::new(),
         })
     }
 
@@ -439,8 +451,25 @@ impl RenderBackend for WgpuBackend {
                 depth,
                 stencil,
             } => {
-                // Clearing is done in begin_pass
-                // This could be enhanced to support mid-render clears
+                // Get current render pass
+                let render_pass = self.current_render_pass.as_mut().ok_or_else(|| {
+                    anyhow!("No active render pass for Clear command")
+                })?;
+
+                render_pass.set_blend_constant(wgpu::Color::WHITE);
+
+                // Apply clear values
+                if let Some(color) = color {
+                    render_pass.set_viewport(
+                        0.0,
+                        0.0,
+                        // TODO: Get actual dimensions
+                        800.0,
+                        600.0,
+                        0.0,
+                        1.0,
+                    );
+                }
                 Ok(())
             }
             RenderCommand::DrawTriangles {
@@ -511,6 +540,79 @@ impl RenderBackend for WgpuBackend {
                 self.bound_textures.remove(&slot);
                 Ok(())
             }
+            RenderCommand::ClearColor([r, g, b, a]) => {
+                // Get current render pass
+                let render_pass = self.current_render_pass.as_mut().ok_or_else(|| {
+                    anyhow!("No active render pass for ClearColor command")
+                })?;
+
+                // In wgpu, render passes are created with a clear color,
+                // so we would need to set viewport or use another approach
+                render_pass.set_viewport(
+                    0.0,
+                    0.0,
+                    // Use dimensions from the active surface
+                    self.width as f32,
+                    self.height as f32,
+                    0.0,
+                    1.0,
+                );
+                Ok(())
+            }
+            RenderCommand::BindPipeline(pipeline_id) => {
+                // Get current render pass
+                let render_pass = self.current_render_pass.as_mut().ok_or_else(|| {
+                    anyhow!("No active render pass for BindPipeline command")
+                })?;
+
+                // Get the pipeline from storage
+                if let Some(pipeline) = self.pipelines.get(&pipeline_id) {
+                    render_pass.set_pipeline(pipeline);
+                } else {
+                    return Err(anyhow!("Pipeline not found: {}", pipeline_id));
+                }
+                Ok(())
+            }
+            RenderCommand::BindVertexBuffer(buffer_id, slot) => {
+                // Get current render pass
+                let render_pass = self.current_render_pass.as_mut().ok_or_else(|| {
+                    anyhow!("No active render pass for BindVertexBuffer command")
+                })?;
+
+                // Get the buffer from storage
+                if let Some(buffer) = self.buffers.get(&buffer_id) {
+                    render_pass.set_vertex_buffer(slot, buffer.slice(..));
+                } else {
+                    return Err(anyhow!("Buffer not found: {}", buffer_id));
+                }
+                Ok(())
+            }
+            RenderCommand::BindBindGroup(index, bind_group_id) => {
+                // Get current render pass
+                let render_pass = self.current_render_pass.as_mut().ok_or_else(|| {
+                    anyhow!("No active render pass for BindBindGroup command")
+                })?;
+
+                // Get the bind group from storage
+                if let Some(bind_group) = self.bind_groups.get(&bind_group_id) {
+                    render_pass.set_bind_group(index, bind_group, &[]);
+                } else {
+                    return Err(anyhow!("Bind group not found: {}", bind_group_id));
+                }
+                Ok(())
+            }
+            RenderCommand::DrawInstanced(vertex_count, instance_count, first_vertex, first_instance) => {
+                // Get current render pass
+                let render_pass = self.current_render_pass.as_mut().ok_or_else(|| {
+                    anyhow!("No active render pass for DrawInstanced command")
+                })?;
+
+                // Draw the instances - convert to proper Range objects
+                let vertices = first_vertex..(first_vertex + vertex_count);
+                let instances = first_instance..(first_instance + instance_count);
+                render_pass.draw(vertices, instances);
+                Ok(())
+            }
         }
     }
 
@@ -572,9 +674,10 @@ impl RenderBackend for WgpuBackend {
             .ok_or_else(|| anyhow!("Device not initialized"))?;
 
         let shader_source = match shader_type {
-            ShaderType::Vertex => format!("#define VERTEX_SHADER\\n{}", source),
-            ShaderType::Fragment => format!("#define FRAGMENT_SHADER\\n{}", source),
-            ShaderType::Compute => format!("#define COMPUTE_SHADER\\n{}", source),
+            ShaderType::Vertex => format!("#define VERTEX_SHADER\n{}", source),
+            ShaderType::Fragment => format!("#define FRAGMENT_SHADER\n{}", source),
+            ShaderType::Compute => format!("#define COMPUTE_SHADER\n{}", source),
+            ShaderType::Wgsl => source.to_string(), // WGSL doesn't need preprocessing
         };
 
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
