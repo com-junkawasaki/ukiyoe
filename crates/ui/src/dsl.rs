@@ -39,6 +39,88 @@ pub enum Attribute {
     Spacing(String, f64, String),
 }
 
+/// イベントタイプ
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum EventType {
+    /// クリックイベント
+    Click,
+    /// クリック開始
+    MouseDown,
+    /// クリック終了
+    MouseUp,
+    /// マウスが要素に入る
+    MouseEnter,
+    /// マウスが要素から出る
+    MouseLeave,
+    /// マウスが要素上で動く
+    MouseMove,
+    /// フォーカスイベント
+    Focus,
+    /// フォーカス喪失イベント
+    Blur,
+    /// キー押下イベント
+    KeyDown,
+    /// キー押下終了イベント
+    KeyUp,
+    /// キー入力イベント
+    KeyPress,
+    /// 入力値変更イベント
+    Change,
+    /// 入力イベント
+    Input,
+    /// フォーム送信イベント
+    Submit,
+    /// スクロールイベント
+    Scroll,
+    /// ドラッグ開始イベント
+    DragStart,
+    /// ドラッグ中イベント
+    Drag,
+    /// ドラッグ終了イベント
+    DragEnd,
+    /// ドラッグが要素上に入るイベント
+    DragEnter,
+    /// ドラッグが要素から出るイベント
+    DragLeave,
+    /// ドラッグが要素上で動くイベント
+    DragOver,
+    /// ドロップイベント
+    Drop,
+    /// カスタムイベント
+    Custom(String),
+}
+
+impl EventType {
+    /// イベントタイプの文字列表現を取得
+    pub fn as_str(&self) -> String {
+        match self {
+            EventType::Click => "click".to_string(),
+            EventType::MouseDown => "mousedown".to_string(),
+            EventType::MouseUp => "mouseup".to_string(),
+            EventType::MouseEnter => "mouseenter".to_string(),
+            EventType::MouseLeave => "mouseleave".to_string(),
+            EventType::MouseMove => "mousemove".to_string(),
+            EventType::Focus => "focus".to_string(),
+            EventType::Blur => "blur".to_string(),
+            EventType::KeyDown => "keydown".to_string(),
+            EventType::KeyUp => "keyup".to_string(),
+            EventType::KeyPress => "keypress".to_string(),
+            EventType::Change => "change".to_string(),
+            EventType::Input => "input".to_string(),
+            EventType::Submit => "submit".to_string(),
+            EventType::Scroll => "scroll".to_string(),
+            EventType::DragStart => "dragstart".to_string(),
+            EventType::Drag => "drag".to_string(),
+            EventType::DragEnd => "dragend".to_string(),
+            EventType::DragEnter => "dragenter".to_string(),
+            EventType::DragLeave => "dragleave".to_string(),
+            EventType::DragOver => "dragover".to_string(),
+            EventType::Drop => "drop".to_string(),
+            EventType::Custom(name) => name.clone(),
+        }
+    }
+}
+
 /// Event handler for UI elements
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Event {
@@ -48,6 +130,9 @@ pub struct Event {
     pub event_id: String,
     /// Event parameters
     pub params: HashMap<String, String>,
+    /// イベントタイプ
+    #[serde(skip, default)]
+    pub event_type: Option<EventType>,
 }
 
 /// UI element

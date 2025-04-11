@@ -701,4 +701,90 @@ mod tests {
         // 全体の進行度は100%
         assert!((sequence_state.get_progress() - 1.0).abs() < 0.001);
     }
+
+    #[test]
+    fn test_animation_batch() {
+        // アニメーションバッチ処理のテスト
+        let mut batch = AnimationBatch::new().with_throttle(16); // 60FPS相当
+        
+        // 複数のアニメーションを追加
+        let fade_in = Animation::new()
+            .with_property(AnimationProperty::Opacity(0.0, 1.0))
+            .with_duration(100);
+        
+        let scale_up = Animation::new()
+            .with_property(AnimationProperty::ScaleX(1.0, 2.0))
+            .with_duration(200);
+        
+        let move_right = Animation::new()
+            .with_property(AnimationProperty::PositionX(0.0, 100.0))
+            .with_duration(300);
+        
+        batch.add_animation("fade", fade_in);
+        batch.add_animation("scale", scale_up);
+        batch.add_animation("move", move_right);
+        
+        // グループにアニメーションを追加
+        batch.add_to_group("intro", "fade");
+        batch.add_to_group("intro", "scale");
+        batch.add_to_group("movement", "move");
+        
+        // グループのアニメーションを開始
+        assert!(batch.start_group("intro"));
+        
+        // 個別のアニメーションを開始
+        assert!(batch.start_animation("move"));
+        
+        // 現在の実行中アニメーション数を確認
+        let stats = batch.get_performance_stats();
+        assert_eq!(stats.active_animations, 0); // まだ更新前
+        
+        // アニメーションの更新
+        let current_time = 0;
+        let completed = batch.update_all(current_time, 50);
+        assert!(completed.is_empty()); // まだ完了していない
+        
+        // 更新後の統計を確認
+        let stats = batch.get_performance_stats();
+        assert_eq!(stats.active_animations, 3);
+        
+        // 全アニメーションが完了するまで更新
+        let completed = batch.update_all(current_time + 100, 50);
+        assert_eq!(completed.len(), 0); // まだ完了していない
+        
+        let completed = batch.update_all(current_time + 200, 50);
+        assert_eq!(completed.len(), 1); // "fade" 完了
+        
+        let completed = batch.update_all(current_time + 300, 100);
+        assert_eq!(completed.len(), 1); // "scale" 完了
+        
+        let completed = batch.update_all(current_time + 400, 100);
+        assert_eq!(completed.len(), 1); // "move" 完了
+        
+        // すべてのアニメーションが完了したことを確認
+        let stats = batch.get_performance_stats();
+        assert_eq!(stats.active_animations, 0);
+        
+        // スロットリングのテスト
+        batch.start_animation("fade");
+        let _ = batch.update_all(current_time + 500, 10);
+        
+        // スロットリング間隔内の更新はスキップされるはず
+        let completed = batch.update_all(current_time + 505, 10); // 5ms経過
+        assert!(completed.is_empty());
+        
+        let stats = batch.get_performance_stats();
+        assert_eq!(stats.skipped_updates, 1); // 更新がスキップされた
+        
+        // クリーンアップのテスト
+        batch.cleanup_inactive();
+        assert!(batch.get_state("fade").is_some()); // アクティブなアニメーションは残る
+        
+        // 完了させる
+        let _ = batch.update_all(current_time + 600, 100);
+        batch.cleanup_inactive();
+        
+        // 非アクティブなアニメーションは削除される
+        assert!(batch.get_state("fade").is_none());
+    }
 } 

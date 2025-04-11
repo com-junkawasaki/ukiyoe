@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use std::f32::consts::PI;
 use crate::dsl::Color;
 use std::collections::HashMap;
+use std::collections::HashSet;
 
 /// Animation easing function
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -1671,5 +1672,213 @@ impl SequenceAnimationManager {
     /// Remove completed sequences
     pub fn cleanup(&mut self) {
         self.sequence_states.retain(|_, state| !state.completed);
+    }
+}
+
+/// アニメーションバッチ
+/// 複数のアニメーションを効率的に管理し、一括更新するためのバッチ処理システム
+#[derive(Debug, Default)]
+pub struct AnimationBatch {
+    /// グループ化されたアニメーション
+    /// キーはグループID、値はそのグループに属するアニメーションID集合
+    groups: HashMap<String, HashSet<String>>,
+    /// アニメーション状態のキャッシュ
+    /// キーはアニメーションID、値はその状態
+    states: HashMap<String, AnimationState>,
+    /// アニメーション定義
+    /// キーはアニメーションID、値はアニメーション定義
+    definitions: HashMap<String, Animation>,
+    /// 最終更新時のタイムスタンプ（ミリ秒）
+    last_update_time: u128,
+    /// 更新間隔の制限（ミリ秒）- この値よりも短い間隔の更新はスキップする
+    throttle_ms: Option<u32>,
+    /// パフォーマンス統計情報
+    performance_stats: AnimationPerformanceStats,
+}
+
+/// アニメーションパフォーマンス統計情報
+#[derive(Debug, Default, Clone, Copy)]
+pub struct AnimationPerformanceStats {
+    /// 実行中のアニメーション数
+    pub active_animations: usize,
+    /// スキップされた更新回数
+    pub skipped_updates: usize,
+    /// 最後の更新にかかった時間（マイクロ秒）
+    pub last_update_time_us: u128,
+    /// 平均更新時間（マイクロ秒）
+    pub avg_update_time_us: u128,
+    /// 合計サンプル数
+    sample_count: usize,
+}
+
+impl AnimationBatch {
+    /// 新しいアニメーションバッチを作成
+    pub fn new() -> Self {
+        Self {
+            groups: HashMap::new(),
+            states: HashMap::new(),
+            definitions: HashMap::new(),
+            last_update_time: 0,
+            throttle_ms: None,
+            performance_stats: AnimationPerformanceStats::default(),
+        }
+    }
+
+    /// 更新間隔の制限を設定
+    pub fn with_throttle(mut self, throttle_ms: u32) -> Self {
+        self.throttle_ms = Some(throttle_ms);
+        self
+    }
+
+    /// アニメーションを追加
+    pub fn add_animation(&mut self, id: &str, animation: Animation) {
+        self.definitions.insert(id.to_string(), animation.clone());
+        self.states.insert(id.to_string(), AnimationState::new(animation));
+    }
+
+    /// アニメーションをグループに追加
+    pub fn add_to_group(&mut self, group_id: &str, animation_id: &str) {
+        self.groups.entry(group_id.to_string())
+            .or_insert_with(HashSet::new)
+            .insert(animation_id.to_string());
+    }
+
+    /// アニメーションを開始
+    pub fn start_animation(&mut self, id: &str) -> bool {
+        if let Some(state) = self.states.get_mut(id) {
+            state.start();
+            true
+        } else {
+            false
+        }
+    }
+
+    /// グループ内のすべてのアニメーションを開始
+    pub fn start_group(&mut self, group_id: &str) -> bool {
+        if let Some(group) = self.groups.get(group_id) {
+            for id in group {
+                self.start_animation(id);
+            }
+            true
+        } else {
+            false
+        }
+    }
+
+    /// アニメーションを一時停止
+    pub fn pause_animation(&mut self, id: &str) -> bool {
+        if let Some(state) = self.states.get_mut(id) {
+            state.pause();
+            true
+        } else {
+            false
+        }
+    }
+
+    /// アニメーションを再開
+    pub fn resume_animation(&mut self, id: &str) -> bool {
+        if let Some(state) = self.states.get_mut(id) {
+            state.resume();
+            true
+        } else {
+            false
+        }
+    }
+
+    /// アニメーションをリセット
+    pub fn reset_animation(&mut self, id: &str) -> bool {
+        if let Some(state) = self.states.get_mut(id) {
+            state.reset();
+            true
+        } else {
+            false
+        }
+    }
+
+    /// アニメーションの状態を取得
+    pub fn get_state(&self, id: &str) -> Option<&AnimationState> {
+        self.states.get(id)
+    }
+
+    /// アニメーションの定義を取得
+    pub fn get_definition(&self, id: &str) -> Option<&Animation> {
+        self.definitions.get(id)
+    }
+
+    /// パフォーマンス統計情報を取得
+    pub fn get_performance_stats(&self) -> AnimationPerformanceStats {
+        self.performance_stats.clone()
+    }
+
+    /// すべてのアニメーションを一括更新
+    /// 
+    /// 戻り値: 完了したアニメーションのID一覧
+    pub fn update_all(&mut self, current_time_ms: u128, delta_time_ms: u32) -> Vec<String> {
+        // 更新間隔の制限チェック
+        if let Some(throttle) = self.throttle_ms {
+            if current_time_ms - self.last_update_time < throttle as u128 {
+                self.performance_stats.skipped_updates += 1;
+                return Vec::new();
+            }
+        }
+
+        let start_time = std::time::Instant::now();
+        let mut completed = Vec::new();
+        let mut active_count = 0;
+
+        // 実行中のアニメーションだけを更新（ループで効率化）
+        for (id, state) in self.states.iter_mut() {
+            if state.running {
+                active_count += 1;
+                if state.update(delta_time_ms) {
+                    completed.push(id.clone());
+                }
+            }
+        }
+
+        // パフォーマンス統計の更新
+        let update_time = start_time.elapsed().as_micros();
+        self.update_performance_stats(active_count, update_time);
+        self.last_update_time = current_time_ms;
+
+        completed
+    }
+
+    /// パフォーマンス統計情報を更新
+    fn update_performance_stats(&mut self, active_count: usize, update_time_us: u128) {
+        self.performance_stats.active_animations = active_count;
+        self.performance_stats.last_update_time_us = update_time_us;
+        
+        // 平均更新時間の計算
+        self.performance_stats.sample_count += 1;
+        let total = self.performance_stats.avg_update_time_us * (self.performance_stats.sample_count as u128 - 1)
+            + update_time_us;
+        self.performance_stats.avg_update_time_us = total / self.performance_stats.sample_count as u128;
+    }
+
+    /// 非アクティブなアニメーションをクリーンアップ（オプション）
+    pub fn cleanup_inactive(&mut self) {
+        let inactive_ids: Vec<String> = self.states.iter()
+            .filter(|(_, state)| !state.running)
+            .map(|(id, _)| id.clone())
+            .collect();
+
+        for id in inactive_ids {
+            self.states.remove(&id);
+            // グループからも削除
+            for group in self.groups.values_mut() {
+                group.remove(&id);
+            }
+        }
+
+        // 空のグループも削除
+        let empty_groups: Vec<String> = self.groups.iter()
+            .filter(|(_, members)| members.is_empty())
+            .map(|(id, _)| id.clone())
+            .collect();
+
+        for group_id in empty_groups {
+            self.groups.remove(&group_id);
+        }
     }
 } 
