@@ -46,6 +46,14 @@ pub enum ElementLegacy {
         allow_multiple: bool,
         events: Vec<Event>,
     },
+    DropdownMenu {
+        attributes: Vec<Attribute>,
+        label: String,
+        items: Vec<(String, String)>, // (label, value)
+        selected_index: Option<usize>,
+        is_open: bool,
+        events: Vec<Event>,
+    },
     Custom {
         name: String,
         attributes: Vec<Attribute>,
@@ -200,7 +208,7 @@ fn compile(&self) -> String {
             html.push_str(&format_attributes(attributes));
             
             // Add data attribute for allow_multiple
-            html.push_str(&format!(" data-allow-multiple=\"{}\"", if *allow_multiple { "true" } else { "false" }"));
+            html.push_str(&format!(" data-allow-multiple=\"{}\"", if *allow_multiple { "true" } else { "false" }));
             
             html.push_str(&format_events(events));
             html.push_str(">");
@@ -224,6 +232,80 @@ fn compile(&self) -> String {
                     if *is_expanded { "" } else { " hidden" },
                     content.compile()
                 ));
+                
+                html.push_str("</div>");
+            }
+            
+            html.push_str("</div>");
+            html
+        },
+        ElementLegacy::DropdownMenu { attributes, label, items, selected_index, is_open, events } => {
+            // Main dropdown container
+            let mut html = String::from("<div class=\"dropdown\"");
+            html.push_str(&format_attributes(attributes));
+            html.push_str(&format!(" data-is-open=\"{}\"", is_open));
+            html.push_str(">");
+            
+            // Get selected item label
+            let selected_label = selected_index
+                .and_then(|idx| items.get(idx))
+                .map(|(label, _)| label.clone())
+                .unwrap_or_else(|| label.clone());
+            
+            // Dropdown trigger button
+            html.push_str("<button class=\"dropdown-trigger\" type=\"button\"");
+            
+            // Add toggle event to trigger
+            if !events.is_empty() {
+                let toggle_events: Vec<Event> = events.iter()
+                    .filter(|e| e.name == "toggle")
+                    .cloned()
+                    .collect();
+                
+                html.push_str(&format_events(&toggle_events));
+            }
+            
+            html.push_str(">");
+            
+            // Selected text
+            html.push_str(&format!("<span class=\"dropdown-label\">{}</span>", selected_label));
+            
+            // Dropdown arrow
+            html.push_str(&format!("<span class=\"dropdown-arrow\">{}</span>", if *is_open { "▲" } else { "▼" }));
+            
+            html.push_str("</button>");
+            
+            // Create dropdown menu items if open
+            if *is_open {
+                html.push_str("<div class=\"dropdown-menu\">");
+                
+                for (index, (label, value)) in items.iter().enumerate() {
+                    let is_selected = selected_index.map_or(false, |idx| idx == index);
+                    
+                    // Item div
+                    html.push_str(&format!("<div class=\"dropdown-item{}\" data-value=\"{}\" data-index=\"{}\"",
+                        if is_selected { " selected" } else { "" },
+                        value,
+                        index
+                    ));
+                    
+                    // Add select event
+                    if !events.is_empty() {
+                        let select_events: Vec<Event> = events.iter()
+                            .filter(|e| e.name == "select")
+                            .cloned()
+                            .collect();
+                        
+                        html.push_str(&format_events(&select_events));
+                    }
+                    
+                    html.push_str(">");
+                    
+                    // Item label
+                    html.push_str(&format!("<span>{}</span>", label));
+                    
+                    html.push_str("</div>");
+                }
                 
                 html.push_str("</div>");
             }

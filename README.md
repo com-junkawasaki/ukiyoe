@@ -13,7 +13,7 @@ UI フレームワークの機能を体験できるデモサイトを GitHub Pag
 
 **デモサイト**: [https://jun784.github.io/ukiyo](https://jun784.github.io/ukiyo.co.jp)
 
-デモサイトのソースコードは `docs/` ディレクトリにあります。実際の実装では WebAssembly (WASM) を使用してレンダリングしますが、デモでは HTML/CSS/JavaScript でコンポーネントの外観と動作をシミュレートしています。
+デモサイトのソースコードは `docs/` ディレクトリにあります。実際の実装では WebAssembly (WASM) を使用してレンダリングします。
 
 ## 今回の実装
 
