@@ -9,7 +9,7 @@ target_dir = "../../target"
 watch = ["src", "index.html", "Cargo.toml"]
 
 [serve]
-port = 8011
+port = 8012
 
 # This tells Trunk which crate to build
 [[hooks]]
