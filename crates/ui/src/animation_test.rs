@@ -225,4 +225,140 @@ mod tests {
         manager.cleanup();
         assert!(manager.get_animation("fade").is_none()); // 停止したアニメーションは削除される
     }
+
+    #[test]
+    fn test_keyframe_animation() {
+        // キーフレームアニメーションが正しく動作することを確認
+        let keyframe_animation = KeyframeAnimation::new()
+            .with_keyframe(Keyframe::new(0.0).with_property("opacity", 0.0))
+            .with_keyframe(Keyframe::new(0.5).with_property("opacity", 0.8).with_easing(EasingFunction::EaseOut))
+            .with_keyframe(Keyframe::new(1.0).with_property("opacity", 1.0).with_easing(EasingFunction::Linear))
+            .with_duration(1000)
+            .with_default_easing(EasingFunction::Linear);
+        
+        let mut state = KeyframeAnimationState::new(keyframe_animation);
+        state.start();
+        
+        // 25%時点 (0.0と0.5の間、25%地点)
+        let _ = state.update(250);
+        let opacity = state.get_property_value("opacity").unwrap();
+        // linear interpolation between 0.0 and 0.8 at 50% = 0.4
+        assert!((opacity - 0.4).abs() < 0.001);
+        
+        // 50%時点
+        let _ = state.update(250);
+        let opacity = state.get_property_value("opacity").unwrap();
+        assert!((opacity - 0.8).abs() < 0.001);
+        
+        // 75%時点 (0.5と1.0の間、50%地点)
+        let _ = state.update(250);
+        let opacity = state.get_property_value("opacity").unwrap();
+        // linear interpolation between 0.8 and 1.0 at 50% = 0.9
+        assert!((opacity - 0.9).abs() < 0.001);
+        
+        // 完了
+        let completed = state.update(250);
+        assert!(completed);
+        assert!(!state.running);
+        
+        let opacity = state.get_property_value("opacity").unwrap();
+        assert!((opacity - 1.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn test_keyframe_color_animation() {
+        // キーフレームカラーアニメーションが正しく動作することを確認
+        let color1 = [1.0, 0.0, 0.0, 1.0]; // 赤
+        let color2 = [0.0, 0.0, 1.0, 1.0]; // 青
+        
+        let keyframe_animation = KeyframeAnimation::new()
+            .with_keyframe(Keyframe::new(0.0).with_color_property("background", color1))
+            .with_keyframe(Keyframe::new(1.0).with_color_property("background", color2))
+            .with_duration(1000)
+            .with_default_easing(EasingFunction::Linear);
+        
+        let mut state = KeyframeAnimationState::new(keyframe_animation);
+        state.start();
+        
+        // 50%時点
+        let _ = state.update(500);
+        let color = state.get_color_property_value("background").unwrap();
+        
+        // 線形補間なので、50%時点では値も50%
+        assert!((color[0] - 0.5).abs() < 0.001);  // R: 0.5
+        assert!((color[1] - 0.0).abs() < 0.001);  // G: 0.0
+        assert!((color[2] - 0.5).abs() < 0.001);  // B: 0.5
+        assert!((color[3] - 1.0).abs() < 0.001);  // A: 1.0
+    }
+
+    #[test]
+    fn test_keyframe_animation_presets() {
+        // アニメーションプリセットが正しく生成されることを確認
+        let presets = vec![
+            KeyframePreset::Bounce,
+            KeyframePreset::Pulse,
+            KeyframePreset::Shake,
+            KeyframePreset::HeartBeat,
+            KeyframePreset::FadeIn,
+            KeyframePreset::FadeOut,
+        ];
+        
+        for preset in presets {
+            let animation = KeyframeAnimation::from_preset(preset);
+            
+            // 全てのプリセットは少なくとも2つのキーフレームを持つ
+            assert!(animation.keyframes.len() >= 2);
+            
+            // 最初のキーフレームはoffset=0.0、最後のキーフレームはoffset=1.0であること
+            assert_eq!(animation.keyframes.first().unwrap().offset, 0.0);
+            assert_eq!(animation.keyframes.last().unwrap().offset, 1.0);
+            
+            // アニメーションの持続時間は正の値であること
+            assert!(animation.duration > 0);
+        }
+    }
+
+    #[test]
+    fn test_enhanced_animation_manager() {
+        let mut manager = EnhancedAnimationManager::new();
+        
+        // 標準アニメーションの追加
+        let fade_animation = Animation::new()
+            .with_property(AnimationProperty::Opacity(0.0, 1.0))
+            .with_duration(500);
+        
+        // キーフレームアニメーションの追加
+        let keyframe_animation = KeyframeAnimation::new()
+            .with_keyframe(Keyframe::new(0.0).with_property("scale", 1.0))
+            .with_keyframe(Keyframe::new(1.0).with_property("scale", 2.0))
+            .with_duration(500);
+        
+        manager.add_animation("fade", fade_animation);
+        manager.add_keyframe_animation("scale", keyframe_animation);
+        
+        // アニメーションの取得
+        assert!(manager.get_animation("fade").is_some());
+        assert!(manager.get_keyframe_animation("scale").is_some());
+        
+        // アニメーションの開始
+        assert!(manager.start_animation("fade"));
+        assert!(manager.start_keyframe_animation("scale"));
+        
+        // アニメーションの更新
+        let (completed_standard, completed_keyframe) = manager.update(250);
+        assert!(completed_standard.is_empty());
+        assert!(completed_keyframe.is_empty());
+        
+        // アニメーションの完了
+        let (completed_standard, completed_keyframe) = manager.update(300);
+        assert_eq!(completed_standard.len(), 1);
+        assert_eq!(completed_standard[0], "fade");
+        assert_eq!(completed_keyframe.len(), 1);
+        assert_eq!(completed_keyframe[0], "scale");
+        
+        // クリーンアップ
+        manager.cleanup();
+        assert!(manager.get_animation("fade").is_some()); // アニメーション定義は残る
+        assert!(manager.get_keyframe_animation("scale").is_some()); // アニメーション定義は残る
+    }
 } 

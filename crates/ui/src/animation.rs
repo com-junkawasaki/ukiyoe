@@ -599,4 +599,596 @@ impl AnimationManager {
     pub fn cleanup(&mut self) {
         self.animations.retain(|(_, animation)| animation.running);
     }
+}
+
+/// Keyframe for keyframe animation
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Keyframe {
+    /// Offset in the animation timeline (0.0 to 1.0)
+    pub offset: f32,
+    /// Properties at this keyframe
+    pub properties: Vec<(String, f32)>,
+    /// Color properties at this keyframe (property name, RGBA)
+    pub color_properties: Vec<(String, [f32; 4])>,
+    /// Easing function to use for the segment starting at this keyframe
+    pub easing: Option<EasingFunction>,
+}
+
+impl Keyframe {
+    /// Create a new keyframe at the given offset
+    pub fn new(offset: f32) -> Self {
+        Self {
+            offset: offset.clamp(0.0, 1.0),
+            properties: Vec::new(),
+            color_properties: Vec::new(),
+            easing: None,
+        }
+    }
+
+    /// Add a property to this keyframe
+    pub fn with_property(mut self, name: impl Into<String>, value: f32) -> Self {
+        self.properties.push((name.into(), value));
+        self
+    }
+
+    /// Add a color property to this keyframe
+    pub fn with_color_property(mut self, name: impl Into<String>, color: [f32; 4]) -> Self {
+        self.color_properties.push((name.into(), color));
+        self
+    }
+
+    /// Set the easing function for this keyframe
+    pub fn with_easing(mut self, easing: EasingFunction) -> Self {
+        self.easing = Some(easing);
+        self
+    }
+}
+
+/// Keyframe animation configuration
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct KeyframeAnimation {
+    /// Array of keyframes
+    pub keyframes: Vec<Keyframe>,
+    /// Duration of the animation in milliseconds
+    pub duration: u32,
+    /// Delay before starting the animation in milliseconds
+    pub delay: u32,
+    /// Default easing function when not specified in keyframes
+    pub default_easing: EasingFunction,
+    /// Whether the animation repeats
+    pub repeat: bool,
+    /// Number of repetitions (None for infinite)
+    pub repeat_count: Option<u32>,
+    /// Whether to alternate direction on repeat
+    pub alternate: bool,
+    /// Whether the animation is paused
+    pub paused: bool,
+}
+
+impl Default for KeyframeAnimation {
+    fn default() -> Self {
+        Self {
+            keyframes: Vec::new(),
+            duration: 1000,
+            delay: 0,
+            default_easing: EasingFunction::Linear,
+            repeat: false,
+            repeat_count: None,
+            alternate: false,
+            paused: false,
+        }
+    }
+}
+
+impl KeyframeAnimation {
+    /// Create a new keyframe animation
+    pub fn new() -> Self {
+        Self::default()
+    }
+    
+    /// Add a keyframe to the animation
+    pub fn with_keyframe(mut self, keyframe: Keyframe) -> Self {
+        self.keyframes.push(keyframe);
+        // Sort keyframes by offset
+        self.keyframes.sort_by(|a, b| a.offset.partial_cmp(&b.offset).unwrap());
+        self
+    }
+    
+    /// Set the duration
+    pub fn with_duration(mut self, duration_ms: u32) -> Self {
+        self.duration = duration_ms;
+        self
+    }
+    
+    /// Set the delay
+    pub fn with_delay(mut self, delay_ms: u32) -> Self {
+        self.delay = delay_ms;
+        self
+    }
+    
+    /// Set the default easing function
+    pub fn with_default_easing(mut self, easing: EasingFunction) -> Self {
+        self.default_easing = easing;
+        self
+    }
+    
+    /// Set whether the animation repeats
+    pub fn with_repeat(mut self, repeat: bool) -> Self {
+        self.repeat = repeat;
+        self
+    }
+    
+    /// Set the repeat count
+    pub fn with_repeat_count(mut self, count: u32) -> Self {
+        self.repeat_count = Some(count);
+        self.repeat = true;
+        self
+    }
+    
+    /// Set whether the animation alternates direction
+    pub fn with_alternate(mut self, alternate: bool) -> Self {
+        self.alternate = alternate;
+        self
+    }
+    
+    /// Create keyframe animation from preset
+    pub fn from_preset(preset: KeyframePreset) -> Self {
+        match preset {
+            KeyframePreset::Bounce => {
+                Self::new()
+                    .with_keyframe(Keyframe::new(0.0).with_property("transform", 0.0))
+                    .with_keyframe(Keyframe::new(0.2).with_property("transform", -10.0).with_easing(EasingFunction::EaseInOut))
+                    .with_keyframe(Keyframe::new(0.4).with_property("transform", 0.0).with_easing(EasingFunction::EaseInOut))
+                    .with_keyframe(Keyframe::new(0.6).with_property("transform", -5.0).with_easing(EasingFunction::EaseInOut))
+                    .with_keyframe(Keyframe::new(0.8).with_property("transform", 0.0).with_easing(EasingFunction::EaseInOut))
+                    .with_keyframe(Keyframe::new(1.0).with_property("transform", 0.0))
+                    .with_duration(1000)
+            },
+            KeyframePreset::Pulse => {
+                Self::new()
+                    .with_keyframe(Keyframe::new(0.0).with_property("scale", 1.0))
+                    .with_keyframe(Keyframe::new(0.5).with_property("scale", 1.1).with_easing(EasingFunction::EaseInOut))
+                    .with_keyframe(Keyframe::new(1.0).with_property("scale", 1.0).with_easing(EasingFunction::EaseInOut))
+                    .with_duration(1000)
+            },
+            KeyframePreset::Shake => {
+                Self::new()
+                    .with_keyframe(Keyframe::new(0.0).with_property("translateX", 0.0))
+                    .with_keyframe(Keyframe::new(0.1).with_property("translateX", -10.0))
+                    .with_keyframe(Keyframe::new(0.2).with_property("translateX", 10.0))
+                    .with_keyframe(Keyframe::new(0.3).with_property("translateX", -8.0))
+                    .with_keyframe(Keyframe::new(0.4).with_property("translateX", 8.0))
+                    .with_keyframe(Keyframe::new(0.5).with_property("translateX", -5.0))
+                    .with_keyframe(Keyframe::new(0.6).with_property("translateX", 5.0))
+                    .with_keyframe(Keyframe::new(0.7).with_property("translateX", -2.0))
+                    .with_keyframe(Keyframe::new(0.8).with_property("translateX", 2.0))
+                    .with_keyframe(Keyframe::new(1.0).with_property("translateX", 0.0))
+                    .with_duration(800)
+            },
+            KeyframePreset::HeartBeat => {
+                Self::new()
+                    .with_keyframe(Keyframe::new(0.0).with_property("scale", 1.0))
+                    .with_keyframe(Keyframe::new(0.14).with_property("scale", 1.3).with_easing(EasingFunction::EaseOut))
+                    .with_keyframe(Keyframe::new(0.28).with_property("scale", 1.0).with_easing(EasingFunction::EaseInOut))
+                    .with_keyframe(Keyframe::new(0.42).with_property("scale", 1.3).with_easing(EasingFunction::EaseOut))
+                    .with_keyframe(Keyframe::new(0.7).with_property("scale", 1.0).with_easing(EasingFunction::EaseInOut))
+                    .with_keyframe(Keyframe::new(1.0).with_property("scale", 1.0))
+                    .with_duration(1500)
+            },
+            KeyframePreset::FadeIn => {
+                Self::new()
+                    .with_keyframe(Keyframe::new(0.0).with_property("opacity", 0.0))
+                    .with_keyframe(Keyframe::new(1.0).with_property("opacity", 1.0).with_easing(EasingFunction::EaseInOut))
+                    .with_duration(1000)
+            },
+            KeyframePreset::FadeOut => {
+                Self::new()
+                    .with_keyframe(Keyframe::new(0.0).with_property("opacity", 1.0))
+                    .with_keyframe(Keyframe::new(1.0).with_property("opacity", 0.0).with_easing(EasingFunction::EaseInOut))
+                    .with_duration(1000)
+            },
+        }
+    }
+}
+
+/// Keyframe animation state
+#[derive(Debug, Clone, PartialEq)]
+pub struct KeyframeAnimationState {
+    /// The animation configuration
+    pub animation: KeyframeAnimation,
+    /// Current time in milliseconds
+    pub current_time: u32,
+    /// Whether the animation is running
+    pub running: bool,
+    /// Current iteration
+    pub current_iteration: u32,
+    /// Whether the animation is playing in reverse
+    pub reverse: bool,
+}
+
+impl KeyframeAnimationState {
+    /// Create a new keyframe animation state
+    pub fn new(animation: KeyframeAnimation) -> Self {
+        Self {
+            animation,
+            current_time: 0,
+            running: false,
+            current_iteration: 0,
+            reverse: false,
+        }
+    }
+    
+    /// Start the animation
+    pub fn start(&mut self) {
+        self.running = true;
+        self.current_time = 0;
+        self.current_iteration = 0;
+        self.reverse = false;
+    }
+    
+    /// Pause the animation
+    pub fn pause(&mut self) {
+        self.running = false;
+    }
+    
+    /// Resume the animation
+    pub fn resume(&mut self) {
+        self.running = true;
+    }
+    
+    /// Reset the animation
+    pub fn reset(&mut self) {
+        self.current_time = 0;
+        self.current_iteration = 0;
+        self.reverse = false;
+        self.running = false;
+    }
+    
+    /// Update the animation state with the given delta time
+    pub fn update(&mut self, delta_time_ms: u32) -> bool {
+        if !self.running {
+            return false;
+        }
+        
+        // Handle delay
+        if self.current_time < self.animation.delay {
+            self.current_time += delta_time_ms;
+            if self.current_time < self.animation.delay {
+                return false;
+            }
+            
+            // Adjust time if we went past the delay
+            let overflow = self.current_time - self.animation.delay;
+            self.current_time = self.animation.delay;
+            return self.update(overflow);
+        }
+        
+        // Update current time
+        self.current_time += delta_time_ms;
+        
+        // Check if animation completed
+        let effective_time = self.current_time - self.animation.delay;
+        let duration = self.animation.duration;
+        
+        if effective_time >= duration {
+            // Handle completion
+            if self.animation.repeat && (self.animation.repeat_count.is_none() || 
+                                       self.current_iteration + 1 < self.animation.repeat_count.unwrap()) {
+                // Continue to next iteration
+                self.current_iteration += 1;
+                self.current_time = self.animation.delay + (effective_time % duration);
+                
+                // Handle alternating direction
+                if self.animation.alternate {
+                    self.reverse = !self.reverse;
+                }
+                
+                return false;
+            } else {
+                // Animation fully completed
+                self.current_time = self.animation.delay + duration;
+                self.running = false;
+                return true;
+            }
+        }
+        
+        return false;
+    }
+    
+    /// Get the value of a property at the current time
+    pub fn get_property_value(&self, property_name: &str) -> Option<f32> {
+        if self.animation.keyframes.is_empty() {
+            return None;
+        }
+        
+        // Calculate normalized time (0.0 to 1.0)
+        let effective_time = self.current_time.saturating_sub(self.animation.delay) as f32;
+        let mut normalized_time = effective_time / self.animation.duration as f32;
+        
+        if normalized_time >= 1.0 {
+            normalized_time = 1.0;
+        }
+        
+        // Handle reverse animation
+        if self.reverse {
+            normalized_time = 1.0 - normalized_time;
+        }
+        
+        // Find the keyframes that bracket the current time
+        let mut prev_keyframe = &self.animation.keyframes[0];
+        let mut next_keyframe = prev_keyframe;
+        
+        for keyframe in &self.animation.keyframes {
+            if keyframe.offset <= normalized_time {
+                prev_keyframe = keyframe;
+            }
+            if keyframe.offset > normalized_time {
+                next_keyframe = keyframe;
+                break;
+            }
+            if keyframe.offset == normalized_time {
+                // Exact match, return the value directly
+                for (name, value) in &keyframe.properties {
+                    if name == property_name {
+                        return Some(*value);
+                    }
+                }
+            }
+        }
+        
+        // If prev and next are the same, use the last keyframe value
+        if prev_keyframe.offset == next_keyframe.offset {
+            for (name, value) in &prev_keyframe.properties {
+                if name == property_name {
+                    return Some(*value);
+                }
+            }
+            return None;
+        }
+        
+        // Interpolate between keyframes
+        let mut prev_value = None;
+        for (name, value) in &prev_keyframe.properties {
+            if name == property_name {
+                prev_value = Some(*value);
+                break;
+            }
+        }
+        
+        let mut next_value = None;
+        for (name, value) in &next_keyframe.properties {
+            if name == property_name {
+                next_value = Some(*value);
+                break;
+            }
+        }
+        
+        if prev_value.is_none() || next_value.is_none() {
+            return prev_value.or(next_value);
+        }
+        
+        // Interpolate using the easing function
+        let segment_position = (normalized_time - prev_keyframe.offset) / 
+                              (next_keyframe.offset - prev_keyframe.offset);
+        
+        let easing = prev_keyframe.easing.unwrap_or(self.animation.default_easing);
+        let t = easing.apply(segment_position);
+        
+        Some(prev_value.unwrap() + (next_value.unwrap() - prev_value.unwrap()) * t)
+    }
+    
+    /// Get the value of a color property at the current time
+    pub fn get_color_property_value(&self, property_name: &str) -> Option<[f32; 4]> {
+        if self.animation.keyframes.is_empty() {
+            return None;
+        }
+        
+        // Calculate normalized time (0.0 to 1.0)
+        let effective_time = self.current_time.saturating_sub(self.animation.delay) as f32;
+        let mut normalized_time = effective_time / self.animation.duration as f32;
+        
+        if normalized_time >= 1.0 {
+            normalized_time = 1.0;
+        }
+        
+        // Handle reverse animation
+        if self.reverse {
+            normalized_time = 1.0 - normalized_time;
+        }
+        
+        // Find the keyframes that bracket the current time
+        let mut prev_keyframe = &self.animation.keyframes[0];
+        let mut next_keyframe = prev_keyframe;
+        
+        for keyframe in &self.animation.keyframes {
+            if keyframe.offset <= normalized_time {
+                prev_keyframe = keyframe;
+            }
+            if keyframe.offset > normalized_time {
+                next_keyframe = keyframe;
+                break;
+            }
+            if keyframe.offset == normalized_time {
+                // Exact match, return the value directly
+                for (name, color) in &keyframe.color_properties {
+                    if name == property_name {
+                        return Some(*color);
+                    }
+                }
+            }
+        }
+        
+        // If prev and next are the same, use the last keyframe value
+        if prev_keyframe.offset == next_keyframe.offset {
+            for (name, color) in &prev_keyframe.color_properties {
+                if name == property_name {
+                    return Some(*color);
+                }
+            }
+            return None;
+        }
+        
+        // Interpolate between keyframes
+        let mut prev_color = None;
+        for (name, color) in &prev_keyframe.color_properties {
+            if name == property_name {
+                prev_color = Some(*color);
+                break;
+            }
+        }
+        
+        let mut next_color = None;
+        for (name, color) in &next_keyframe.color_properties {
+            if name == property_name {
+                next_color = Some(*color);
+                break;
+            }
+        }
+        
+        if prev_color.is_none() || next_color.is_none() {
+            return prev_color.or(next_color);
+        }
+        
+        // Interpolate using the easing function
+        let segment_position = (normalized_time - prev_keyframe.offset) / 
+                              (next_keyframe.offset - prev_keyframe.offset);
+        
+        let easing = prev_keyframe.easing.unwrap_or(self.animation.default_easing);
+        let t = easing.apply(segment_position);
+        
+        let p = prev_color.unwrap();
+        let n = next_color.unwrap();
+        
+        Some([
+            p[0] + (n[0] - p[0]) * t,
+            p[1] + (n[1] - p[1]) * t,
+            p[2] + (n[2] - p[2]) * t,
+            p[3] + (n[3] - p[3]) * t,
+        ])
+    }
+}
+
+/// Keyframe animation presets
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum KeyframePreset {
+    /// Bounce animation
+    Bounce,
+    /// Pulse animation
+    Pulse,
+    /// Shake animation
+    Shake,
+    /// Heart beat animation
+    HeartBeat,
+    /// Fade in animation
+    FadeIn,
+    /// Fade out animation
+    FadeOut,
+}
+
+/// Animation manager with keyframe support
+#[derive(Debug, Clone)]
+pub struct EnhancedAnimationManager {
+    animations: HashMap<String, Animation>,
+    keyframe_animations: HashMap<String, KeyframeAnimation>,
+    animation_states: HashMap<String, AnimationState>,
+    keyframe_animation_states: HashMap<String, KeyframeAnimationState>,
+}
+
+impl EnhancedAnimationManager {
+    /// Create a new animation manager
+    pub fn new() -> Self {
+        Self {
+            animations: HashMap::new(),
+            keyframe_animations: HashMap::new(),
+            animation_states: HashMap::new(),
+            keyframe_animation_states: HashMap::new(),
+        }
+    }
+    
+    /// Add a standard animation
+    pub fn add_animation(&mut self, id: &str, animation: Animation) {
+        self.animations.insert(id.to_string(), animation);
+    }
+    
+    /// Add a keyframe animation
+    pub fn add_keyframe_animation(&mut self, id: &str, animation: KeyframeAnimation) {
+        self.keyframe_animations.insert(id.to_string(), animation);
+    }
+    
+    /// Get a standard animation
+    pub fn get_animation(&self, id: &str) -> Option<&Animation> {
+        self.animations.get(id)
+    }
+    
+    /// Get a keyframe animation
+    pub fn get_keyframe_animation(&self, id: &str) -> Option<&KeyframeAnimation> {
+        self.keyframe_animations.get(id)
+    }
+    
+    /// Start a standard animation
+    pub fn start_animation(&mut self, id: &str) -> bool {
+        if let Some(animation) = self.animations.get(id) {
+            let state = AnimationState::new(animation.clone());
+            let mut state = if let Some(existing_state) = self.animation_states.get_mut(id) {
+                existing_state.animation = animation.clone();
+                existing_state.reset();
+                existing_state
+            } else {
+                let mut state = AnimationState::new(animation.clone());
+                self.animation_states.insert(id.to_string(), state);
+                self.animation_states.get_mut(id).unwrap()
+            };
+            state.start();
+            true
+        } else {
+            false
+        }
+    }
+    
+    /// Start a keyframe animation
+    pub fn start_keyframe_animation(&mut self, id: &str) -> bool {
+        if let Some(animation) = self.keyframe_animations.get(id) {
+            let mut state = if let Some(existing_state) = self.keyframe_animation_states.get_mut(id) {
+                existing_state.animation = animation.clone();
+                existing_state.reset();
+                existing_state
+            } else {
+                let state = KeyframeAnimationState::new(animation.clone());
+                self.keyframe_animation_states.insert(id.to_string(), state);
+                self.keyframe_animation_states.get_mut(id).unwrap()
+            };
+            state.start();
+            true
+        } else {
+            false
+        }
+    }
+    
+    /// Update all animations and return completed animation IDs
+    pub fn update(&mut self, elapsed_ms: u32) -> (Vec<String>, Vec<String>) {
+        let mut completed_standard = Vec::new();
+        let mut completed_keyframe = Vec::new();
+        
+        // Update standard animations
+        for (id, state) in &mut self.animation_states {
+            if state.running && state.update(elapsed_ms) {
+                completed_standard.push(id.clone());
+            }
+        }
+        
+        // Update keyframe animations
+        for (id, state) in &mut self.keyframe_animation_states {
+            if state.running && state.update(elapsed_ms) {
+                completed_keyframe.push(id.clone());
+            }
+        }
+        
+        (completed_standard, completed_keyframe)
+    }
+    
+    /// Clean up completed animations
+    pub fn cleanup(&mut self) {
+        self.animation_states.retain(|_, state| state.running);
+        self.keyframe_animation_states.retain(|_, state| state.running);
+    }
 } 
