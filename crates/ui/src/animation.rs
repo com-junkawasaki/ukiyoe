@@ -29,6 +29,54 @@ pub enum EasingFunction {
     Bounce,
     /// Custom cubic bezier
     CubicBezier(f32, f32, f32, f32),
+    /// Sine ease in
+    SineEaseIn,
+    /// Sine ease out
+    SineEaseOut,
+    /// Sine ease in out
+    SineEaseInOut,
+    /// Quad ease in
+    QuadEaseIn,
+    /// Quad ease out
+    QuadEaseOut,
+    /// Quad ease in out
+    QuadEaseInOut,
+    /// Cubic ease in
+    CubicEaseIn,
+    /// Cubic ease out
+    CubicEaseOut,
+    /// Cubic ease in out
+    CubicEaseInOut,
+    /// Quart ease in
+    QuartEaseIn,
+    /// Quart ease out
+    QuartEaseOut,
+    /// Quart ease in out
+    QuartEaseInOut,
+    /// Quint ease in
+    QuintEaseIn,
+    /// Quint ease out
+    QuintEaseOut,
+    /// Quint ease in out
+    QuintEaseInOut,
+    /// Back ease in
+    BackEaseIn,
+    /// Back ease out
+    BackEaseOut,
+    /// Back ease in out
+    BackEaseInOut,
+    /// Elastic ease in
+    ElasticEaseIn,
+    /// Elastic ease out
+    ElasticEaseOut,
+    /// Elastic ease in out
+    ElasticEaseInOut,
+    /// Bounce ease in
+    BounceEaseIn,
+    /// Bounce ease out
+    BounceEaseOut,
+    /// Bounce ease in out
+    BounceEaseInOut,
 }
 
 impl EasingFunction {
@@ -104,7 +152,150 @@ impl EasingFunction {
                 
                 // Calculate y value
                 ((ay * t_guess + by) * t_guess + cy) * t_guess
-            }
+            },
+            // Sine family
+            EasingFunction::SineEaseIn => 1.0 - f32::cos((t * PI) / 2.0),
+            EasingFunction::SineEaseOut => f32::sin((t * PI) / 2.0),
+            EasingFunction::SineEaseInOut => -(f32::cos(PI * t) - 1.0) / 2.0,
+            
+            // Quad family
+            EasingFunction::QuadEaseIn => t * t,
+            EasingFunction::QuadEaseOut => 1.0 - (1.0 - t) * (1.0 - t),
+            EasingFunction::QuadEaseInOut => {
+                if t < 0.5 {
+                    2.0 * t * t
+                } else {
+                    1.0 - (-2.0 * t + 2.0).powi(2) / 2.0
+                }
+            },
+            
+            // Cubic family
+            EasingFunction::CubicEaseIn => t.powi(3),
+            EasingFunction::CubicEaseOut => 1.0 - (1.0 - t).powi(3),
+            EasingFunction::CubicEaseInOut => {
+                if t < 0.5 {
+                    4.0 * t.powi(3)
+                } else {
+                    1.0 - (-2.0 * t + 2.0).powi(3) / 2.0
+                }
+            },
+            
+            // Quart family
+            EasingFunction::QuartEaseIn => t.powi(4),
+            EasingFunction::QuartEaseOut => 1.0 - (1.0 - t).powi(4),
+            EasingFunction::QuartEaseInOut => {
+                if t < 0.5 {
+                    8.0 * t.powi(4)
+                } else {
+                    1.0 - (-2.0 * t + 2.0).powi(4) / 2.0
+                }
+            },
+            
+            // Quint family
+            EasingFunction::QuintEaseIn => t.powi(5),
+            EasingFunction::QuintEaseOut => 1.0 - (1.0 - t).powi(5),
+            EasingFunction::QuintEaseInOut => {
+                if t < 0.5 {
+                    16.0 * t.powi(5)
+                } else {
+                    1.0 - (-2.0 * t + 2.0).powi(5) / 2.0
+                }
+            },
+            
+            // Back family
+            EasingFunction::BackEaseIn => {
+                const C1: f32 = 1.70158;
+                const C3: f32 = C1 + 1.0;
+                
+                C3 * t.powi(3) - C1 * t.powi(2)
+            },
+            EasingFunction::BackEaseOut => {
+                const C1: f32 = 1.70158;
+                const C3: f32 = C1 + 1.0;
+                
+                1.0 + C3 * (t - 1.0).powi(3) + C1 * (t - 1.0).powi(2)
+            },
+            EasingFunction::BackEaseInOut => {
+                const C1: f32 = 1.70158;
+                const C2: f32 = C1 * 1.525;
+                
+                if t < 0.5 {
+                    ((2.0 * t).powi(2) * ((C2 + 1.0) * 2.0 * t - C2)) / 2.0
+                } else {
+                    ((2.0 * t - 2.0).powi(2) * ((C2 + 1.0) * (t * 2.0 - 2.0) + C2) + 2.0) / 2.0
+                }
+            },
+            
+            // Elastic family
+            EasingFunction::ElasticEaseIn => {
+                const C4: f32 = (2.0 * PI) / 3.0;
+                
+                if t == 0.0 {
+                    0.0
+                } else if t == 1.0 {
+                    1.0
+                } else {
+                    -(2.0_f32.powf(10.0 * t - 10.0)) * f32::sin((t * 10.0 - 10.75) * C4)
+                }
+            },
+            EasingFunction::ElasticEaseOut => {
+                const C4: f32 = (2.0 * PI) / 3.0;
+                
+                if t == 0.0 {
+                    0.0
+                } else if t == 1.0 {
+                    1.0
+                } else {
+                    2.0_f32.powf(-10.0 * t) * f32::sin((t * 10.0 - 0.75) * C4) + 1.0
+                }
+            },
+            EasingFunction::ElasticEaseInOut => {
+                const C5: f32 = (2.0 * PI) / 4.5;
+                
+                if t == 0.0 {
+                    0.0
+                } else if t == 1.0 {
+                    1.0
+                } else if t < 0.5 {
+                    -(2.0_f32.powf(20.0 * t - 10.0) * f32::sin((20.0 * t - 11.125) * C5)) / 2.0
+                } else {
+                    (2.0_f32.powf(-20.0 * t + 10.0) * f32::sin((20.0 * t - 11.125) * C5)) / 2.0 + 1.0
+                }
+            },
+            
+            // Bounce family
+            EasingFunction::BounceEaseIn => {
+                1.0 - Self::bounce_out(1.0 - t)
+            },
+            EasingFunction::BounceEaseOut => {
+                Self::bounce_out(t)
+            },
+            EasingFunction::BounceEaseInOut => {
+                if t < 0.5 {
+                    (1.0 - Self::bounce_out(1.0 - 2.0 * t)) / 2.0
+                } else {
+                    (1.0 + Self::bounce_out(2.0 * t - 1.0)) / 2.0
+                }
+            },
+        }
+    }
+    
+    /// Helper function for bounce easing
+    fn bounce_out(x: f32) -> f32 {
+        const N1: f32 = 7.5625;
+        const D1: f32 = 2.75;
+        
+        if x < 1.0 / D1 {
+            N1 * x * x
+        } else if x < 2.0 / D1 {
+            let x = x - 1.5 / D1;
+            N1 * x * x + 0.75
+        } else if x < 2.5 / D1 {
+            let x = x - 2.25 / D1;
+            N1 * x * x + 0.9375
+        } else {
+            let x = x - 2.625 / D1;
+            N1 * x * x + 0.984375
         }
     }
 }
@@ -1190,5 +1381,295 @@ impl EnhancedAnimationManager {
     pub fn cleanup(&mut self) {
         self.animation_states.retain(|_, state| state.running);
         self.keyframe_animation_states.retain(|_, state| state.running);
+    }
+}
+
+/// Animation sequence for chaining multiple animations
+#[derive(Debug, Clone, PartialEq)]
+pub struct AnimationSequence {
+    /// List of animations to play in sequence
+    pub animations: Vec<Animation>,
+    /// Current animation index
+    pub current_index: usize,
+    /// Whether to loop the sequence
+    pub loop_sequence: bool,
+    /// Whether the sequence is paused
+    pub paused: bool,
+}
+
+impl Default for AnimationSequence {
+    fn default() -> Self {
+        Self {
+            animations: Vec::new(),
+            current_index: 0,
+            loop_sequence: false,
+            paused: false,
+        }
+    }
+}
+
+impl AnimationSequence {
+    /// Create a new animation sequence
+    pub fn new() -> Self {
+        Self::default()
+    }
+    
+    /// Add an animation to the sequence
+    pub fn add_animation(mut self, animation: Animation) -> Self {
+        self.animations.push(animation);
+        self
+    }
+    
+    /// Set whether to loop the sequence
+    pub fn with_loop(mut self, loop_sequence: bool) -> Self {
+        self.loop_sequence = loop_sequence;
+        self
+    }
+    
+    /// Reset the sequence to the beginning
+    pub fn reset(&mut self) {
+        self.current_index = 0;
+    }
+    
+    /// Start playing the sequence
+    pub fn start(&mut self) {
+        self.paused = false;
+    }
+    
+    /// Pause the sequence
+    pub fn pause(&mut self) {
+        self.paused = true;
+    }
+    
+    /// Resume playing the sequence
+    pub fn resume(&mut self) {
+        self.paused = false;
+    }
+}
+
+/// State of an animation sequence
+#[derive(Debug, Clone)]
+pub struct AnimationSequenceState {
+    /// The animation sequence
+    pub sequence: AnimationSequence,
+    /// State of the current animation
+    pub current_state: AnimationState,
+    /// Whether the sequence is complete
+    pub completed: bool,
+}
+
+impl AnimationSequenceState {
+    /// Create a new animation sequence state
+    pub fn new(sequence: AnimationSequence) -> Self {
+        if sequence.animations.is_empty() {
+            // Create an empty animation state if there are no animations
+            Self {
+                sequence,
+                current_state: AnimationState::new(Animation::default()),
+                completed: true,
+            }
+        } else {
+            // Create a state for the first animation
+            Self {
+                current_state: AnimationState::new(sequence.animations[0].clone()),
+                sequence,
+                completed: false,
+            }
+        }
+    }
+    
+    /// Start the animation sequence
+    pub fn start(&mut self) {
+        if self.sequence.animations.is_empty() {
+            return;
+        }
+        
+        self.sequence.paused = false;
+        self.completed = false;
+        self.sequence.current_index = 0;
+        self.current_state = AnimationState::new(self.sequence.animations[0].clone());
+        self.current_state.start();
+    }
+    
+    /// Pause the animation sequence
+    pub fn pause(&mut self) {
+        self.sequence.paused = true;
+        self.current_state.pause();
+    }
+    
+    /// Resume the animation sequence
+    pub fn resume(&mut self) {
+        self.sequence.paused = false;
+        self.current_state.resume();
+    }
+    
+    /// Reset the animation sequence
+    pub fn reset(&mut self) {
+        if self.sequence.animations.is_empty() {
+            return;
+        }
+        
+        self.sequence.current_index = 0;
+        self.current_state = AnimationState::new(self.sequence.animations[0].clone());
+        self.completed = false;
+    }
+    
+    /// Update the animation sequence
+    /// Returns true if the entire sequence has completed
+    pub fn update(&mut self, delta_time_ms: u32) -> bool {
+        if self.sequence.animations.is_empty() || self.sequence.paused || self.completed {
+            return self.completed;
+        }
+        
+        // Update the current animation
+        let animation_completed = self.current_state.update(delta_time_ms);
+        
+        // If the current animation is complete, move to the next one
+        if animation_completed {
+            self.sequence.current_index += 1;
+            
+            // Check if we've reached the end of the sequence
+            if self.sequence.current_index >= self.sequence.animations.len() {
+                if self.sequence.loop_sequence {
+                    // If looping, go back to the beginning
+                    self.sequence.current_index = 0;
+                    self.current_state = AnimationState::new(self.sequence.animations[0].clone());
+                    self.current_state.start();
+                    return false;
+                } else {
+                    // If not looping, mark the sequence as complete
+                    self.completed = true;
+                    return true;
+                }
+            } else {
+                // Move to the next animation
+                self.current_state = AnimationState::new(
+                    self.sequence.animations[self.sequence.current_index].clone()
+                );
+                self.current_state.start();
+            }
+        }
+        
+        false
+    }
+    
+    /// Get the current animation progress (0.0 to 1.0)
+    pub fn get_progress(&self) -> f32 {
+        if self.sequence.animations.is_empty() {
+            return 1.0;
+        }
+        
+        let current_progress = self.current_state.current_time as f32 
+            / self.current_state.animation.duration as f32;
+        
+        // Calculate overall progress
+        let completed_animations = self.sequence.current_index as f32;
+        let total_animations = self.sequence.animations.len() as f32;
+        
+        (completed_animations + current_progress) / total_animations
+    }
+    
+    /// Get the value for a property from the current animation
+    pub fn get_value(&self, property: &AnimationProperty) -> f32 {
+        self.current_state.get_value(property)
+    }
+    
+    /// Get the color value for a property from the current animation
+    pub fn get_color_value(&self, property: &AnimationProperty) -> Option<[f32; 4]> {
+        self.current_state.get_color_value(property)
+    }
+}
+
+/// Extended animation manager that supports sequences
+#[derive(Debug, Default)]
+pub struct SequenceAnimationManager {
+    /// Animation sequences
+    sequences: HashMap<String, AnimationSequence>,
+    /// Animation sequence states
+    sequence_states: HashMap<String, AnimationSequenceState>,
+}
+
+impl SequenceAnimationManager {
+    /// Create a new sequence animation manager
+    pub fn new() -> Self {
+        Self {
+            sequences: HashMap::new(),
+            sequence_states: HashMap::new(),
+        }
+    }
+    
+    /// Add an animation sequence
+    pub fn add_sequence(&mut self, id: &str, sequence: AnimationSequence) {
+        self.sequences.insert(id.to_string(), sequence);
+    }
+    
+    /// Get an animation sequence
+    pub fn get_sequence(&self, id: &str) -> Option<&AnimationSequence> {
+        self.sequences.get(id)
+    }
+    
+    /// Get a mutable animation sequence
+    pub fn get_sequence_mut(&mut self, id: &str) -> Option<&mut AnimationSequence> {
+        self.sequences.get_mut(id)
+    }
+    
+    /// Start an animation sequence
+    pub fn start_sequence(&mut self, id: &str) -> bool {
+        if let Some(sequence) = self.sequences.get(id) {
+            let state = AnimationSequenceState::new(sequence.clone());
+            let mut state_mut = state;
+            state_mut.start();
+            self.sequence_states.insert(id.to_string(), state_mut);
+            true
+        } else {
+            false
+        }
+    }
+    
+    /// Stop an animation sequence
+    pub fn stop_sequence(&mut self, id: &str) -> bool {
+        self.sequence_states.remove(id).is_some()
+    }
+    
+    /// Pause an animation sequence
+    pub fn pause_sequence(&mut self, id: &str) -> bool {
+        if let Some(state) = self.sequence_states.get_mut(id) {
+            state.pause();
+            true
+        } else {
+            false
+        }
+    }
+    
+    /// Resume an animation sequence
+    pub fn resume_sequence(&mut self, id: &str) -> bool {
+        if let Some(state) = self.sequence_states.get_mut(id) {
+            state.resume();
+            true
+        } else {
+            false
+        }
+    }
+    
+    /// Update all animation sequences
+    /// Returns a list of completed sequence IDs
+    pub fn update(&mut self, elapsed_ms: u32) -> Vec<String> {
+        let mut completed = Vec::new();
+        let keys: Vec<String> = self.sequence_states.keys().cloned().collect();
+        
+        for id in keys {
+            if let Some(state) = self.sequence_states.get_mut(&id) {
+                if state.update(elapsed_ms) {
+                    completed.push(id.clone());
+                }
+            }
+        }
+        
+        completed
+    }
+    
+    /// Remove completed sequences
+    pub fn cleanup(&mut self) {
+        self.sequence_states.retain(|_, state| !state.completed);
     }
 } 

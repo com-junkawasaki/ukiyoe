@@ -39,6 +39,114 @@ mod tests {
     }
 
     #[test]
+    fn test_extended_easing_functions() {
+        // 新しく追加された拡張イージング関数をテスト
+        let extended_easing_functions = vec![
+            // Sine family
+            EasingFunction::SineEaseIn,
+            EasingFunction::SineEaseOut,
+            EasingFunction::SineEaseInOut,
+            // Quad family
+            EasingFunction::QuadEaseIn,
+            EasingFunction::QuadEaseOut,
+            EasingFunction::QuadEaseInOut,
+            // Cubic family
+            EasingFunction::CubicEaseIn,
+            EasingFunction::CubicEaseOut,
+            EasingFunction::CubicEaseInOut,
+            // Quart family
+            EasingFunction::QuartEaseIn,
+            EasingFunction::QuartEaseOut,
+            EasingFunction::QuartEaseInOut,
+            // Quint family
+            EasingFunction::QuintEaseIn,
+            EasingFunction::QuintEaseOut,
+            EasingFunction::QuintEaseInOut,
+            // Back family
+            EasingFunction::BackEaseIn,
+            EasingFunction::BackEaseOut,
+            EasingFunction::BackEaseInOut,
+            // Elastic family
+            EasingFunction::ElasticEaseIn,
+            EasingFunction::ElasticEaseOut,
+            EasingFunction::ElasticEaseInOut,
+            // Bounce family
+            EasingFunction::BounceEaseIn,
+            EasingFunction::BounceEaseOut,
+            EasingFunction::BounceEaseInOut,
+        ];
+
+        for easing in extended_easing_functions {
+            // 開始点と終了点のテスト（すべてのイージングは0から1に進む）
+            assert!(easing.apply(0.0).abs() < 0.001, 
+                   "Easing {:?} should return 0.0 at t=0.0, got {}", easing, easing.apply(0.0));
+            assert!((easing.apply(1.0) - 1.0).abs() < 0.001, 
+                   "Easing {:?} should return 1.0 at t=1.0, got {}", easing, easing.apply(1.0));
+            
+            // 中間点のチェック（0.0〜1.0の範囲内）
+            for i in 1..10 {
+                let t = i as f32 / 10.0;
+                let value = easing.apply(t);
+                assert!(value >= -0.001 && value <= 1.001, 
+                       "Easing {:?} at t={} returned out-of-bounds value: {}", easing, t, value);
+            }
+        }
+        
+        // 一部のイージング関数に対する特定の期待値をテスト
+        
+        // SineEaseIn は開始時にゆっくりと加速
+        assert!(EasingFunction::SineEaseIn.apply(0.25) < 0.3);
+        
+        // BackEaseIn はオーバーシュートを持つ（値が負になることがある）
+        assert!(EasingFunction::BackEaseIn.apply(0.1) < 0.1);
+        
+        // ElasticEaseOut はバウンスを持つ
+        assert!(EasingFunction::ElasticEaseOut.apply(0.3) > 0.5);
+        
+        // BounceEaseOut はバウンス効果を持つ
+        assert!(EasingFunction::BounceEaseOut.apply(0.5) != 0.5);
+    }
+
+    #[test]
+    fn test_easing_sequence() {
+        // イージング関数を連鎖させて特定のアニメーション効果を作成する例
+        let animation = Animation::new()
+            .with_property(AnimationProperty::Opacity(0.0, 1.0))
+            .with_duration(1000)
+            .with_easing(EasingFunction::ElasticEaseOut);
+        
+        let mut state = AnimationState::new(animation);
+        state.start();
+        
+        // アニメーション進行状況を記録
+        let mut opacity_values = Vec::new();
+        let total_steps = 10;
+        
+        for i in 0..=total_steps {
+            let time_ms = (i as u32) * (1000 / total_steps);
+            state.current_time = time_ms;
+            
+            let opacity_property = AnimationProperty::Opacity(0.0, 1.0);
+            let opacity_value = state.get_value(&opacity_property);
+            opacity_values.push(opacity_value);
+        }
+        
+        // Elastic イージングはオーバーシュートするため、単調増加ではないはず
+        let mut increasing = true;
+        for i in 1..opacity_values.len() {
+            if opacity_values[i] < opacity_values[i-1] {
+                increasing = false;
+                break;
+            }
+        }
+        
+        assert!(!increasing, "ElasticEaseOut should not be monotonically increasing");
+        
+        // 最終値は1.0に近いはず
+        assert!((opacity_values[total_steps] - 1.0).abs() < 0.001);
+    }
+
+    #[test]
     fn test_animation_creation() {
         // アニメーションが正しく作成されることを確認
         let animation = Animation::new()
@@ -360,5 +468,237 @@ mod tests {
         manager.cleanup();
         assert!(manager.get_animation("fade").is_some()); // アニメーション定義は残る
         assert!(manager.get_keyframe_animation("scale").is_some()); // アニメーション定義は残る
+    }
+
+    #[test]
+    fn test_animation_sequence() {
+        // アニメーションシーケンスが正しく動作することを確認
+        
+        // 最初のアニメーション: 不透明度 0.0 -> 1.0, 500ms
+        let animation1 = Animation::new()
+            .with_property(AnimationProperty::Opacity(0.0, 1.0))
+            .with_duration(500)
+            .with_easing(EasingFunction::Linear);
+        
+        // 2番目のアニメーション: スケール 1.0 -> 2.0, 500ms
+        let animation2 = Animation::new()
+            .with_property(AnimationProperty::ScaleX(1.0, 2.0))
+            .with_duration(500)
+            .with_easing(EasingFunction::EaseOut);
+        
+        // 3番目のアニメーション: 回転 0.0 -> 90.0, 500ms
+        let animation3 = Animation::new()
+            .with_property(AnimationProperty::Rotation(0.0, 90.0))
+            .with_duration(500)
+            .with_easing(EasingFunction::EaseIn);
+        
+        // アニメーションシーケンスの作成
+        let sequence = AnimationSequence::new()
+            .add_animation(animation1)
+            .add_animation(animation2)
+            .add_animation(animation3);
+        
+        let mut sequence_state = AnimationSequenceState::new(sequence);
+        
+        // シーケンスの開始
+        sequence_state.start();
+        
+        // 最初のアニメーションが実行中であることを確認
+        assert_eq!(sequence_state.sequence.current_index, 0);
+        assert!(!sequence_state.completed);
+        
+        // 最初のアニメーションを250ms進める (50%)
+        let completed = sequence_state.update(250);
+        assert!(!completed);
+        assert_eq!(sequence_state.sequence.current_index, 0);
+        
+        // 不透明度プロパティが50%になっているか確認
+        let opacity = sequence_state.get_value(&AnimationProperty::Opacity(0.0, 1.0));
+        assert!((opacity - 0.5).abs() < 0.001);
+        
+        // 最初のアニメーションを完了
+        let completed = sequence_state.update(250);
+        assert!(!completed); // シーケンス全体はまだ完了していない
+        assert_eq!(sequence_state.sequence.current_index, 1); // 2番目のアニメーションに進んでいる
+        
+        // 2番目のアニメーションを250ms進める (50%)
+        let completed = sequence_state.update(250);
+        assert!(!completed);
+        
+        // スケールプロパティを確認
+        let scale = sequence_state.get_value(&AnimationProperty::ScaleX(1.0, 2.0));
+        // EaseOutなので50%時点では50%以上進んでいるはず
+        assert!(scale > 1.5);
+        
+        // 2番目のアニメーションを完了
+        let completed = sequence_state.update(250);
+        assert!(!completed);
+        assert_eq!(sequence_state.sequence.current_index, 2); // 3番目のアニメーションに進んでいる
+        
+        // 3番目のアニメーションを完了
+        let completed = sequence_state.update(500);
+        assert!(completed); // シーケンス全体が完了
+        assert!(sequence_state.completed);
+    }
+    
+    #[test]
+    fn test_looping_animation_sequence() {
+        // ループするアニメーションシーケンスのテスト
+        
+        // 最初のアニメーション: 不透明度 0.0 -> 1.0, 100ms
+        let animation1 = Animation::new()
+            .with_property(AnimationProperty::Opacity(0.0, 1.0))
+            .with_duration(100);
+        
+        // 2番目のアニメーション: 不透明度 1.0 -> 0.0, 100ms
+        let animation2 = Animation::new()
+            .with_property(AnimationProperty::Opacity(1.0, 0.0))
+            .with_duration(100);
+        
+        // ループするアニメーションシーケンスの作成
+        let sequence = AnimationSequence::new()
+            .add_animation(animation1)
+            .add_animation(animation2)
+            .with_loop(true);
+        
+        let mut sequence_state = AnimationSequenceState::new(sequence);
+        sequence_state.start();
+        
+        // 1回目のループを完了
+        let _ = sequence_state.update(100); // 最初のアニメーション完了
+        let _ = sequence_state.update(100); // 2番目のアニメーション完了
+        
+        // ループしているため、最初のアニメーションに戻っているはず
+        assert_eq!(sequence_state.sequence.current_index, 0);
+        assert!(!sequence_state.completed);
+        
+        // 再び最初のアニメーションを50%進める
+        let _ = sequence_state.update(50);
+        let opacity = sequence_state.get_value(&AnimationProperty::Opacity(0.0, 1.0));
+        assert!((opacity - 0.5).abs() < 0.001);
+    }
+    
+    #[test]
+    fn test_sequence_animation_manager() {
+        // シーケンスアニメーションマネージャーのテスト
+        
+        // サンプルアニメーション作成
+        let fade_in = Animation::new()
+            .with_property(AnimationProperty::Opacity(0.0, 1.0))
+            .with_duration(100);
+        
+        let scale_up = Animation::new()
+            .with_property(AnimationProperty::ScaleX(1.0, 2.0))
+            .with_duration(100);
+        
+        // シーケンスの作成
+        let sequence1 = AnimationSequence::new()
+            .add_animation(fade_in.clone())
+            .add_animation(scale_up.clone());
+        
+        let sequence2 = AnimationSequence::new()
+            .add_animation(scale_up)
+            .add_animation(fade_in);
+        
+        // マネージャー作成と登録
+        let mut manager = SequenceAnimationManager::new();
+        manager.add_sequence("fade-scale", sequence1);
+        manager.add_sequence("scale-fade", sequence2);
+        
+        // シーケンス取得テスト
+        assert!(manager.get_sequence("fade-scale").is_some());
+        assert!(manager.get_sequence("scale-fade").is_some());
+        assert!(manager.get_sequence("non-existent").is_none());
+        
+        // シーケンス開始テスト
+        assert!(manager.start_sequence("fade-scale"));
+        assert!(!manager.start_sequence("non-existent"));
+        
+        // アップデートテスト - 1つ目のシーケンスの1つ目のアニメーション完了
+        let completed = manager.update(100);
+        assert!(completed.is_empty()); // まだ完了していない
+        
+        // 2つ目のアニメーションも完了
+        let completed = manager.update(100);
+        assert_eq!(completed.len(), 1);
+        assert_eq!(completed[0], "fade-scale");
+        
+        // クリーンアップテスト
+        manager.cleanup();
+        // 完了したシーケンスは削除されているはず
+        assert!(manager.get_sequence("fade-scale").is_some()); // 定義は残っている
+        
+        // 2つ目のシーケンスを開始して一時停止
+        assert!(manager.start_sequence("scale-fade"));
+        assert!(manager.pause_sequence("scale-fade"));
+        
+        // 一時停止中はアップデートしても状態が変わらない
+        let _ = manager.update(100);
+        let _ = manager.update(100);
+        let completed = manager.update(100);
+        assert!(completed.is_empty()); // 一時停止中なので完了しない
+        
+        // 再開
+        assert!(manager.resume_sequence("scale-fade"));
+        
+        // 完了までアップデート
+        let _ = manager.update(100);
+        let completed = manager.update(100);
+        assert_eq!(completed.len(), 1);
+        assert_eq!(completed[0], "scale-fade");
+    }
+    
+    #[test]
+    fn test_sequence_progress() {
+        // シーケンスの進行度テスト
+        
+        // 3つのアニメーション（各100ms）でシーケンスを作成
+        let animation1 = Animation::new()
+            .with_property(AnimationProperty::Opacity(0.0, 1.0))
+            .with_duration(100);
+        
+        let animation2 = Animation::new()
+            .with_property(AnimationProperty::ScaleX(1.0, 2.0))
+            .with_duration(100);
+        
+        let animation3 = Animation::new()
+            .with_property(AnimationProperty::Rotation(0.0, 90.0))
+            .with_duration(100);
+        
+        let sequence = AnimationSequence::new()
+            .add_animation(animation1)
+            .add_animation(animation2)
+            .add_animation(animation3);
+        
+        let mut sequence_state = AnimationSequenceState::new(sequence);
+        sequence_state.start();
+        
+        // 開始時の進行度は0
+        assert!((sequence_state.get_progress() - 0.0).abs() < 0.001);
+        
+        // 最初のアニメーションを50%進める
+        let _ = sequence_state.update(50);
+        // 全体の進行度は約16.7% (0.5 / 3)
+        assert!((sequence_state.get_progress() - (1.0/6.0)).abs() < 0.001);
+        
+        // 最初のアニメーションを完了
+        let _ = sequence_state.update(50);
+        // 全体の進行度は約33.3% (1 / 3)
+        assert!((sequence_state.get_progress() - (1.0/3.0)).abs() < 0.001);
+        
+        // 2番目のアニメーションを完了
+        let _ = sequence_state.update(100);
+        // 全体の進行度は約66.7% (2 / 3)
+        assert!((sequence_state.get_progress() - (2.0/3.0)).abs() < 0.001);
+        
+        // 3番目のアニメーションを50%進める
+        let _ = sequence_state.update(50);
+        // 全体の進行度は約83.3% (2.5 / 3)
+        assert!((sequence_state.get_progress() - (2.5/3.0)).abs() < 0.001);
+        
+        // 3番目のアニメーションを完了
+        let _ = sequence_state.update(50);
+        // 全体の進行度は100%
+        assert!((sequence_state.get_progress() - 1.0).abs() < 0.001);
     }
 } 
