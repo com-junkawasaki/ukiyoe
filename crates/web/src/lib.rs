@@ -3,12 +3,17 @@ use web_sys::{console, HtmlCanvasElement, Window};
 use std::cell::RefCell;
 use std::rc::Rc;
 use anyhow::{Result as AnyhowResult, anyhow};
+use std::collections::HashMap;
+use rand::Rng;
 
 // Ukiyoe backend imports
 use ukiyoe_backends::common::{
     RenderBackend, RenderCommand, RenderTarget, TextureDescriptor, 
     TextureFormat, TextureUsage, ShaderType, SamplerDescriptor, FilterMode, AddressMode,
-    ImageData
+    ImageData, BufferDescriptor, BufferUsage, VertexAttribute, VertexFormat,
+    RenderPipelineDescriptor, BlendState, BlendFactor, BlendOperation,
+    PipelineLayout, BindGroupLayout, BindGroupLayoutEntry, ShaderStage,
+    BindGroupDescriptor, BindGroupEntry, BindingResource, UniformBuffer,
 };
 use ukiyoe_backends::wgpu::WgpuBackend;
 
@@ -87,19 +92,169 @@ impl Component for Button {
     }
 }
 
+// Particle representation
+#[derive(Debug, Clone, Copy)]
+struct Particle {
+    position: [f32; 2],
+    velocity: [f32; 2],
+    color: [f32; 4],
+    size: f32,
+}
+
+impl Particle {
+    fn new(x: f32, y: f32, width: f32, height: f32) -> Self {
+        let mut rng = rand::thread_rng();
+        
+        // Random position
+        let x = rng.gen_range(0.0..width);
+        let y = rng.gen_range(0.0..height);
+        
+        // Random velocity
+        let vx = rng.gen_range(-2.0..2.0);
+        let vy = rng.gen_range(-2.0..2.0);
+        
+        // Random color (bright and varied)
+        let hue = rng.gen_range(0.0..360.0);
+        let color = Self::hsv_to_rgb(hue, 0.7, 0.9);
+        
+        // Random size
+        let size = rng.gen_range(20.0..50.0);
+        
+        Self {
+            position: [x, y],
+            velocity: [vx, vy],
+            color,
+            size,
+        }
+    }
+    
+    // Update particle position and handle wall bouncing
+    fn update(&mut self, width: f32, height: f32) {
+        // Update position
+        self.position[0] += self.velocity[0];
+        self.position[1] += self.velocity[1];
+        
+        // Bounce off walls
+        if self.position[0] < 0.0 || self.position[0] > width {
+            self.velocity[0] *= -1.0;
+        }
+        
+        if self.position[1] < 0.0 || self.position[1] > height {
+            self.velocity[1] *= -1.0;
+        }
+    }
+    
+    // Convert HSV to RGB
+    fn hsv_to_rgb(h: f32, s: f32, v: f32) -> [f32; 4] {
+        let c = v * s;
+        let x = c * (1.0 - ((h / 60.0) % 2.0 - 1.0).abs());
+        let m = v - c;
+        
+        let (r, g, b) = if h < 60.0 {
+            (c, x, 0.0)
+        } else if h < 120.0 {
+            (x, c, 0.0)
+        } else if h < 180.0 {
+            (0.0, c, x)
+        } else if h < 240.0 {
+            (0.0, x, c)
+        } else if h < 300.0 {
+            (x, 0.0, c)
+        } else {
+            (c, 0.0, x)
+        };
+        
+        [r + m, g + m, b + m, 1.0]
+    }
+    
+    // Convert particle to raw vertex data
+    fn as_bytes(&self) -> [u8; 12 * 4] {
+        let mut bytes = [0u8; 12 * 4];
+        let mut offset = 0;
+        
+        // Position (2 floats)
+        bytes[offset..offset+4].copy_from_slice(&self.position[0].to_le_bytes());
+        offset += 4;
+        bytes[offset..offset+4].copy_from_slice(&self.position[1].to_le_bytes());
+        offset += 4;
+        
+        // Color (4 floats)
+        bytes[offset..offset+4].copy_from_slice(&self.color[0].to_le_bytes());
+        offset += 4;
+        bytes[offset..offset+4].copy_from_slice(&self.color[1].to_le_bytes());
+        offset += 4;
+        bytes[offset..offset+4].copy_from_slice(&self.color[2].to_le_bytes());
+        offset += 4;
+        bytes[offset..offset+4].copy_from_slice(&self.color[3].to_le_bytes());
+        offset += 4;
+        
+        // Size (1 float)
+        bytes[offset..offset+4].copy_from_slice(&self.size.to_le_bytes());
+        
+        bytes
+    }
+}
+
+// Particle System
+struct ParticleSystem {
+    particles: Vec<Particle>,
+    vertex_data: Vec<u8>,
+    updated: bool,
+}
+
+impl ParticleSystem {
+    fn new(count: usize, width: f32, height: f32) -> Self {
+        let mut particles = Vec::with_capacity(count);
+        for _ in 0..count {
+            particles.push(Particle::new(0.0, 0.0, width, height));
+        }
+        
+        Self {
+            particles,
+            vertex_data: Vec::new(),
+            updated: true, // Mark as updated to force initial buffer update
+        }
+    }
+    
+    fn update(&mut self, width: f32, height: f32) {
+        for particle in &mut self.particles {
+            particle.update(width, height);
+        }
+        self.updated = true;
+    }
+    
+    fn set_count(&mut self, count: usize, width: f32, height: f32) {
+        // Resize the particle vector
+        self.particles.resize_with(count, || Particle::new(0.0, 0.0, width, height));
+        self.updated = true;
+    }
+    
+    fn prepare_buffer_data(&mut self) -> &[u8] {
+        if self.updated {
+            // Create buffer data from particles
+            self.vertex_data.clear();
+            for particle in &self.particles {
+                self.vertex_data.extend_from_slice(&particle.as_bytes());
+            }
+            self.updated = false;
+        }
+        
+        &self.vertex_data
+    }
+}
+
 // WebGPU Resource Management
 struct WebGpuResources {
-    // Vertex and index buffer IDs
-    vertex_buffer_id: Option<u64>,
-    index_buffer_id: Option<u64>,
+    // Vertex buffer for particles
+    particle_buffer_id: Option<u64>,
+    
+    // Uniform buffer for global values
+    uniform_buffer_id: Option<u64>,
     
     // Pipeline resources
     pipeline_id: Option<u64>,
+    bind_group_layout_id: Option<u64>,
     bind_group_id: Option<u64>,
-    
-    // Texture resources
-    texture_id: Option<u64>,
-    sampler_id: Option<u64>,
     
     // Window target ID
     target_id: Option<u64>,
@@ -108,12 +263,11 @@ struct WebGpuResources {
 impl WebGpuResources {
     fn new() -> Self {
         Self {
-            vertex_buffer_id: None,
-            index_buffer_id: None,
+            particle_buffer_id: None,
+            uniform_buffer_id: None,
             pipeline_id: None,
+            bind_group_layout_id: None,
             bind_group_id: None,
-            texture_id: None,
-            sampler_id: None,
             target_id: None,
         }
     }
@@ -122,36 +276,66 @@ impl WebGpuResources {
     fn cleanup(&mut self, backend: &mut WgpuBackend) -> AnyhowResult<()> {
         // Clean up in reverse order of creation
         if let Some(id) = self.bind_group_id {
-            // In a real implementation, we would destroy bind groups
+            // Binding groups are cleaned up automatically with pipeline
             self.bind_group_id = None;
         }
         
         if let Some(id) = self.pipeline_id {
-            // In a real implementation, we would destroy pipelines
+            backend.destroy_pipeline(id)?;
             self.pipeline_id = None;
         }
         
-        if let Some(id) = self.sampler_id {
-            backend.destroy_sampler(id)?;
-            self.sampler_id = None;
+        if let Some(id) = self.bind_group_layout_id {
+            // Binding group layouts are cleaned up automatically with pipeline
+            self.bind_group_layout_id = None;
         }
         
-        if let Some(id) = self.texture_id {
-            backend.destroy_texture(id)?;
-            self.texture_id = None;
+        if let Some(id) = self.uniform_buffer_id {
+            backend.destroy_buffer(id)?;
+            self.uniform_buffer_id = None;
         }
         
-        if let Some(id) = self.index_buffer_id {
-            // In a real implementation, we would destroy buffers
-            self.index_buffer_id = None;
-        }
-        
-        if let Some(id) = self.vertex_buffer_id {
-            // In a real implementation, we would destroy buffers
-            self.vertex_buffer_id = None;
+        if let Some(id) = self.particle_buffer_id {
+            backend.destroy_buffer(id)?;
+            self.particle_buffer_id = None;
         }
         
         Ok(())
+    }
+}
+
+// Uniform data structure (must match shader)
+#[repr(C)]
+struct Uniforms {
+    view_projection: [f32; 16],
+    screen_dimensions: [f32; 2],
+    _padding: [f32; 2], // Padding for alignment
+}
+
+impl Uniforms {
+    fn new(width: f32, height: f32) -> Self {
+        // Identity matrix for view projection
+        let view_projection = [
+            1.0, 0.0, 0.0, 0.0,
+            0.0, 1.0, 0.0, 0.0,
+            0.0, 0.0, 1.0, 0.0,
+            0.0, 0.0, 0.0, 1.0,
+        ];
+        
+        Self {
+            view_projection,
+            screen_dimensions: [width, height],
+            _padding: [0.0, 0.0],
+        }
+    }
+    
+    fn as_bytes(&self) -> &[u8] {
+        unsafe {
+            std::slice::from_raw_parts(
+                (self as *const Self) as *const u8,
+                std::mem::size_of::<Self>(),
+            )
+        }
     }
 }
 
@@ -162,22 +346,36 @@ struct RenderEngine {
     target: Option<Box<dyn RenderTarget>>,
     shader_id: Option<u64>,
     resources: WebGpuResources,
-    triangle_initialized: bool,
+    particles: ParticleSystem,
+    uniforms: Uniforms,
+    element_count: usize,
     width: u32,
     height: u32,
+    frame_count: u64,
 }
 
 impl RenderEngine {
     fn new() -> Self {
+        let default_width = 600;
+        let default_height = 400;
+        let default_count = 50;
+        
         Self {
             backend: None,
             canvas: None,
             target: None,
             shader_id: None,
             resources: WebGpuResources::new(),
-            triangle_initialized: false,
-            width: 600,
-            height: 400,
+            particles: ParticleSystem::new(
+                default_count, 
+                default_width as f32, 
+                default_height as f32
+            ),
+            uniforms: Uniforms::new(default_width as f32, default_height as f32),
+            element_count: default_count,
+            width: default_width,
+            height: default_height,
+            frame_count: 0,
         }
     }
 
@@ -199,18 +397,22 @@ impl RenderEngine {
         // Set canvas dimensions
         self.width = canvas.width();
         self.height = canvas.height();
+        self.canvas = Some(canvas.clone());
         
-        // Create a proper WebGPU surface from the canvas
+        // Create WebGPU surface
         let target = self.create_webgpu_surface(&canvas, &mut backend)?;
-        
-        self.canvas = Some(canvas);
-        self.backend = Some(backend);
         self.target = Some(target);
+        
+        // Store the backend
+        self.backend = Some(backend);
         
         // Initialize rendering resources
         self.initialize_rendering_resources()?;
         
-        console::log_1(&"wgpu rendering engine initialized!".into());
+        // Reset particles with correct dimensions
+        self.set_element_count(self.element_count);
+        
+        console::log_1(&"Rendering engine initialized".into());
         Ok(())
     }
     
@@ -221,20 +423,12 @@ impl RenderEngine {
     ) -> AnyhowResult<Box<dyn RenderTarget>> {
         console::log_1(&"Creating WebGPU surface...".into());
         
-        // In a real implementation, we would create a WebGPU surface from the canvas
-        // However, since we're in a demo environment, we'll create a simulated target
-        
-        // This is where we would normally pass the canvas to the backend
-        // something like: backend.create_canvas_target(canvas)
-        // For now, we just create a dummy window target
-        let window = web_sys::window().unwrap();
-        
-        // Cast window to Any to pass to the backend
-        let window_any: &dyn std::any::Any = &window;
-        let target = backend.create_window_target(window_any)?;
-        
-        // We would configure the surface here
-        // For example: target.configure(width, height, format)
+        // Create a surface target from the canvas
+        let target = backend.create_surface_target(
+            &wasm_bindgen::JsValue::from(canvas),
+            self.width,
+            self.height,
+        )?;
         
         console::log_1(&"WebGPU surface created".into());
         Ok(target)
@@ -244,90 +438,166 @@ impl RenderEngine {
         if let Some(backend) = &mut self.backend {
             console::log_1(&"Initializing rendering resources...".into());
             
-            // 1. Load shaders
+            // Load the shader
             let shader_source = include_str!("shader.wgsl");
-            let shader_id = backend.create_shader(shader_source, ShaderType::Vertex)?;
+            let shader_id = backend.create_shader(shader_source, ShaderType::Wgsl)?;
             self.shader_id = Some(shader_id);
             
-            // 2. Create a test texture
-            self.create_test_texture(backend)?;
+            // Create vertex attributes for particle rendering
+            let vertex_attributes = vec![
+                VertexAttribute {
+                    format: VertexFormat::Float32x2,
+                    offset: 0,
+                    shader_location: 0,
+                },
+                VertexAttribute {
+                    format: VertexFormat::Float32x4,
+                    offset: 2 * 4, // 2 floats * 4 bytes
+                    shader_location: 1,
+                },
+                VertexAttribute {
+                    format: VertexFormat::Float32,
+                    offset: (2 + 4) * 4, // (2 position + 4 color) * 4 bytes
+                    shader_location: 2,
+                },
+            ];
             
-            // 3. Create sampler
-            let sampler_desc = SamplerDescriptor {
-                address_mode_u: AddressMode::ClampToEdge,
-                address_mode_v: AddressMode::ClampToEdge,
-                address_mode_w: AddressMode::ClampToEdge,
-                mag_filter: FilterMode::Linear,
-                min_filter: FilterMode::Linear,
-                mipmap_filter: FilterMode::Linear,
+            // Create uniform buffer
+            let uniform_buffer_desc = BufferDescriptor {
+                label: Some("Uniform Buffer".to_string()),
+                size: std::mem::size_of::<Uniforms>() as u64,
+                usage: BufferUsage::UNIFORM | BufferUsage::COPY_DST,
             };
             
-            let sampler_id = backend.create_sampler(&sampler_desc)?;
-            self.resources.sampler_id = Some(sampler_id);
+            let uniform_buffer_id = backend.create_buffer(&uniform_buffer_desc, Some(self.uniforms.as_bytes()))?;
+            self.resources.uniform_buffer_id = Some(uniform_buffer_id);
             
-            // In a real implementation, we would also:
-            // 4. Create vertex and index buffers
-            // 5. Create bind groups and pipeline
+            // Create bind group layout
+            let bind_group_layout_entries = vec![
+                BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: ShaderStage::VERTEX,
+                    ty: BindingResource::UniformBuffer,
+                }
+            ];
             
-            console::log_1(&"Rendering resources initialized!".into());
-            self.triangle_initialized = true;
+            let bind_group_layout_id = backend.create_bind_group_layout(&bind_group_layout_entries)?;
+            self.resources.bind_group_layout_id = Some(bind_group_layout_id);
+            
+            // Create pipeline layout
+            let pipeline_layout = PipelineLayout {
+                bind_group_layouts: vec![bind_group_layout_id],
+            };
+            
+            // Create bind group
+            let bind_group_entries = vec![
+                BindGroupEntry {
+                    binding: 0,
+                    resource: BindingResource::Buffer(uniform_buffer_id),
+                }
+            ];
+            
+            let bind_group_desc = BindGroupDescriptor {
+                layout: bind_group_layout_id,
+                entries: bind_group_entries,
+            };
+            
+            let bind_group_id = backend.create_bind_group(&bind_group_desc)?;
+            self.resources.bind_group_id = Some(bind_group_id);
+            
+            // Create particle buffer
+            let particle_data = self.particles.prepare_buffer_data();
+            let buffer_size = std::cmp::max(particle_data.len(), 4) as u64; // Min 4 bytes
+            
+            let particle_buffer_desc = BufferDescriptor {
+                label: Some("Particle Buffer".to_string()),
+                size: buffer_size,
+                usage: BufferUsage::VERTEX | BufferUsage::COPY_DST,
+            };
+            
+            let particle_buffer_id = backend.create_buffer(&particle_buffer_desc, Some(particle_data))?;
+            self.resources.particle_buffer_id = Some(particle_buffer_id);
+            
+            // Create render pipeline
+            let pipeline_desc = RenderPipelineDescriptor {
+                vertex_shader: shader_id,
+                fragment_shader: shader_id,
+                layout: pipeline_layout,
+                vertex_attributes,
+                stride: 12 * 4, // 12 floats per particle
+                blend_state: Some(BlendState {
+                    src_factor: BlendFactor::SrcAlpha,
+                    dst_factor: BlendFactor::OneMinusSrcAlpha,
+                    operation: BlendOperation::Add,
+                }),
+            };
+            
+            let pipeline_id = backend.create_pipeline(&pipeline_desc)?;
+            self.resources.pipeline_id = Some(pipeline_id);
+            
+            console::log_1(&"Rendering resources initialized".into());
         }
         
         Ok(())
     }
     
-    fn create_test_texture(&mut self, backend: &mut WgpuBackend) -> AnyhowResult<()> {
-        // Create a simple 2x2 RGBA texture
-        let width = 2;
-        let height = 2;
-        let data = vec![
-            255, 0, 0, 255,     // Red
-            0, 255, 0, 255,     // Green
-            0, 0, 255, 255,     // Blue
-            255, 255, 0, 255,   // Yellow
-        ];
-        
-        let texture_desc = TextureDescriptor {
-            width,
-            height,
-            depth: 1,
-            mip_levels: 1,
-            format: TextureFormat::RGBA8Unorm,
-            usage: TextureUsage::SHADER_READ | TextureUsage::COPY_DST,
-        };
-        
-        let image_data = ImageData::RGBA8(data.as_slice());
-        let texture_id = backend.create_texture(&texture_desc, Some(image_data))?;
-        self.resources.texture_id = Some(texture_id);
-        
-        console::log_1(&"Test texture created".into());
-        Ok(())
-    }
-    
     fn render_frame(&mut self) -> AnyhowResult<()> {
         if let (Some(backend), Some(target)) = (&mut self.backend, &self.target) {
+            // Update particles
+            self.particles.update(self.width as f32, self.height as f32);
+            self.frame_count += 1;
+            
+            // Update particle buffer if needed
+            if self.particles.updated {
+                let particle_data = self.particles.prepare_buffer_data();
+                
+                if let Some(buffer_id) = self.resources.particle_buffer_id {
+                    // Check if we need to resize the buffer
+                    if particle_data.len() as u64 > backend.get_buffer_size(buffer_id)? {
+                        // Destroy old buffer
+                        backend.destroy_buffer(buffer_id)?;
+                        
+                        // Create new, larger buffer
+                        let buffer_desc = BufferDescriptor {
+                            label: Some("Particle Buffer".to_string()),
+                            size: particle_data.len() as u64,
+                            usage: BufferUsage::VERTEX | BufferUsage::COPY_DST,
+                        };
+                        
+                        let new_buffer_id = backend.create_buffer(&buffer_desc, Some(particle_data))?;
+                        self.resources.particle_buffer_id = Some(new_buffer_id);
+                    } else {
+                        // Update existing buffer
+                        backend.update_buffer(buffer_id, 0, particle_data)?;
+                    }
+                }
+            }
+            
             // Begin render pass
             backend.begin_pass(target.as_ref())?;
             
-            // In a real implementation, we would:
-            // 1. Bind the pipeline
-            // 2. Bind vertex/index buffers and resources
-            // 3. Issue draw commands
+            // Clear the screen
+            backend.submit_command(RenderCommand::ClearColor(0.1, 0.1, 0.1, 1.0))?;
             
-            // For now, just draw a clear color to demonstrate the pipeline is working
-            backend.submit_command(RenderCommand::ClearColor(0.1, 0.2, 0.3, 1.0))?;
+            // Bind the pipeline and resources
+            if let (Some(pipeline_id), Some(particle_buffer_id), Some(bind_group_id)) = (
+                self.resources.pipeline_id, 
+                self.resources.particle_buffer_id,
+                self.resources.bind_group_id
+            ) {
+                backend.submit_command(RenderCommand::BindPipeline(pipeline_id))?;
+                backend.submit_command(RenderCommand::BindVertexBuffer(particle_buffer_id, 0))?;
+                backend.submit_command(RenderCommand::BindBindGroup(0, bind_group_id))?;
+                
+                // Draw the particles (6 vertices per quad, N instances)
+                backend.submit_command(RenderCommand::DrawInstanced(6, self.particles.particles.len() as u32, 0, 0))?;
+            }
             
             // End render pass
             backend.end_pass()?;
             
             // Submit commands to GPU
             backend.flush()?;
-            
-            // Log only once that we're rendering
-            if !self.triangle_initialized {
-                console::log_1(&"First frame rendered!".into());
-                self.triangle_initialized = true;
-            }
         }
         
         Ok(())
@@ -353,9 +623,23 @@ impl RenderEngine {
                 canvas.set_width(width);
                 canvas.set_height(height);
             }
+            
+            // Update uniforms with new dimensions
+            self.uniforms = Uniforms::new(width as f32, height as f32);
+            
+            // Update uniform buffer
+            if let Some(buffer_id) = self.resources.uniform_buffer_id {
+                backend.update_buffer(buffer_id, 0, self.uniforms.as_bytes())?;
+            }
         }
         
         Ok(())
+    }
+    
+    fn set_element_count(&mut self, count: usize) {
+        console::log_1(&format!("Setting element count to {}", count).into());
+        self.element_count = count;
+        self.particles.set_count(count, self.width as f32, self.height as f32);
     }
     
     fn cleanup(&mut self) -> AnyhowResult<()> {
@@ -461,6 +745,15 @@ impl UkiyoeApp {
             .with_onclick(callback_clone);
             
         self.buttons.borrow_mut().push(button);
+    }
+
+    #[wasm_bindgen]
+    pub fn set_element_count(&self, count: usize) {
+        if self.using_wgpu {
+            let render_engine = self.render_engine.clone();
+            let mut engine = render_engine.borrow_mut();
+            engine.set_element_count(count);
+        }
     }
 
     #[wasm_bindgen]
