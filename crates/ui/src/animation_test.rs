@@ -787,4 +787,169 @@ mod tests {
         // 非アクティブなアニメーションは削除される
         assert!(batch.get_state("fade").is_none());
     }
+
+    #[test]
+    fn test_animation_priority() {
+        // 優先度ベースのアニメーション更新をテスト
+        
+        // 異なる優先度のアニメーションを作成
+        let low_priority = Animation::new()
+            .with_property(AnimationProperty::Opacity(0.0, 1.0))
+            .with_duration(100)
+            .with_priority(AnimationPriority::Low);
+            
+        let normal_priority = Animation::new()
+            .with_property(AnimationProperty::ScaleX(1.0, 2.0))
+            .with_duration(100)
+            .with_priority(AnimationPriority::Normal);
+            
+        let critical_priority = Animation::new()
+            .with_property(AnimationProperty::PositionX(0.0, 100.0))
+            .with_duration(100)
+            .with_priority(AnimationPriority::Critical);
+        
+        // アニメーションバッチを作成
+        let mut batch = AnimationBatch::new();
+        
+        // アニメーションを追加
+        batch.add_animation("low", low_priority);
+        batch.add_animation("normal", normal_priority);
+        batch.add_animation("critical", critical_priority);
+        
+        // すべてのアニメーションを開始
+        batch.start_animation("low");
+        batch.start_animation("normal");
+        batch.start_animation("critical");
+        
+        // 通常の負荷では全てのアニメーションが実行される
+        batch.set_system_load(0.2);
+        let completed = batch.update_with_priority(0, 50);
+        assert!(completed.is_empty()); // まだ完了していない
+        
+        // 統計情報を確認
+        let stats = batch.get_performance_stats();
+        assert_eq!(stats.active_animations, 3);
+        
+        // 高負荷状態に設定（Normal以上の優先度のみ実行される）
+        batch.set_system_load(0.6);
+        let completed = batch.update_with_priority(100, 50);
+        
+        // normal および critical は更新されるはず
+        let low_state = batch.get_state("low").unwrap();
+        let normal_state = batch.get_state("normal").unwrap();
+        let critical_state = batch.get_state("critical").unwrap();
+        
+        // Lowは優先度が低いためスキップされ、前の更新時間のままになっている
+        assert_eq!(low_state.current_time, 50); // 前回の更新で50msまで進んでいる
+        
+        // Normal以上の優先度は更新される
+        assert_eq!(normal_state.current_time, 100); // 完了
+        assert_eq!(critical_state.current_time, 100); // 完了
+        
+        // 極めて高い負荷（Critical優先度のみ実行される）
+        batch.set_system_load(0.95);
+        
+        // アニメーションをリセットして再開
+        batch.reset_animation("low");
+        batch.reset_animation("normal");
+        batch.reset_animation("critical");
+        batch.start_animation("low");
+        batch.start_animation("normal");
+        batch.start_animation("critical");
+        
+        let completed = batch.update_with_priority(200, 50);
+        
+        // Critical以外はスキップされる
+        let low_state = batch.get_state("low").unwrap();
+        let normal_state = batch.get_state("normal").unwrap();
+        let critical_state = batch.get_state("critical").unwrap();
+        
+        assert_eq!(low_state.current_time, 0); // 更新されていない
+        assert_eq!(normal_state.current_time, 0); // 更新されていない
+        assert_eq!(critical_state.current_time, 50); // 更新されている
+    }
+    
+    #[test]
+    fn test_animation_value_pool() {
+        // アニメーション値のキャッシュプールをテスト
+        
+        // テスト用のアニメーションを作成
+        let animation = Animation::new()
+            .with_property(AnimationProperty::Opacity(0.0, 1.0))
+            .with_duration(100);
+        
+        // アニメーションバッチとプールを作成
+        let mut batch = AnimationBatch::new();
+        batch.add_animation("fade", animation);
+        batch.start_animation("fade");
+        
+        // 最初の更新
+        batch.update_all(0, 50);
+        
+        // キャッシュされた値を取得
+        let property = AnimationProperty::Opacity(0.0, 1.0);
+        let values1 = batch.compute_values_with_pool("fade", &property, 10);
+        
+        // 値が計算されているか確認
+        assert!(values1.is_some());
+        let values1 = values1.unwrap();
+        assert_eq!(values1.len(), 10);
+        
+        // 同じパラメータで再度値を取得
+        let values2 = batch.compute_values_with_pool("fade", &property, 10);
+        
+        // 同じインスタンスが返されるはず（キャッシュヒット）
+        assert!(values2.is_some());
+        let values2_ptr = values2.unwrap().as_ptr() as usize;
+        let values1_ptr = values1.as_ptr() as usize;
+        
+        // ポインタが同じならば同じメモリを参照している
+        assert_eq!(values1_ptr, values2_ptr, "キャッシュから同じメモリが返されるべき");
+        
+        // プールのクリーンアップをテスト
+        batch.cleanup_pool(0); // 即座にクリーンアップ
+        
+        // クリーンアップ後は新しいメモリが割り当てられるはず
+        let values3 = batch.compute_values_with_pool("fade", &property, 10);
+        assert!(values3.is_some());
+        let values3_ptr = values3.unwrap().as_ptr() as usize;
+        
+        // 新しいメモリが割り当てられているか確認
+        assert_ne!(values1_ptr, values3_ptr, "クリーンアップ後は新しいメモリが割り当てられるべき");
+    }
+    
+    #[test]
+    fn test_interpolate_value() {
+        // 値の内挿計算をテスト
+        
+        // テスト用のアニメーションとステートを作成
+        let animation = Animation::new()
+            .with_property(AnimationProperty::Opacity(0.0, 1.0))
+            .with_duration(100);
+        let mut state = AnimationState::new(animation);
+        
+        // 異なるプロパティで内挿値をテスト
+        let opacity = AnimationProperty::Opacity(0.0, 1.0);
+        let position = AnimationProperty::PositionX(10.0, 110.0);
+        let scale = AnimationProperty::ScaleX(1.0, 2.0);
+        let rotation = AnimationProperty::Rotation(0.0, 90.0);
+        
+        // 0%進行時の値
+        assert!((state.interpolate_value(&opacity, 0.0) - 0.0).abs() < 0.001);
+        assert!((state.interpolate_value(&position, 0.0) - 10.0).abs() < 0.001);
+        assert!((state.interpolate_value(&scale, 0.0) - 1.0).abs() < 0.001);
+        assert!((state.interpolate_value(&rotation, 0.0) - 0.0).abs() < 0.001);
+        
+        // 50%進行時の値
+        assert!((state.interpolate_value(&opacity, 0.5) - 0.5).abs() < 0.001);
+        assert!((state.interpolate_value(&position, 0.5) - 60.0).abs() < 0.001);
+        assert!((state.interpolate_value(&scale, 0.5) - 1.5).abs() < 0.001);
+        assert!((state.interpolate_value(&rotation, 0.5) - 45.0).abs() < 0.001);
+        
+        // 100%進行時の値
+        assert!((state.interpolate_value(&opacity, 1.0) - 1.0).abs() < 0.001);
+        assert!((state.interpolate_value(&position, 1.0) - 110.0).abs() < 0.001);
+        assert!((state.interpolate_value(&scale, 1.0) - 2.0).abs() < 0.001);
+        assert!((state.interpolate_value(&rotation, 1.0) - 90.0).abs() < 0.001);
+    }
 } 

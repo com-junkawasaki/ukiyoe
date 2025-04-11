@@ -345,6 +345,29 @@ pub struct Animation {
     pub alternate: bool,
     /// Whether the animation is paused
     pub paused: bool,
+    /// アニメーションの優先度
+    pub priority: AnimationPriority,
+}
+
+/// アニメーションの優先度レベル
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum AnimationPriority {
+    /// 最低優先度（負荷が高い場合にスキップされる可能性が最も高い）
+    VeryLow = 0,
+    /// 低優先度
+    Low = 1,
+    /// 通常優先度（デフォルト）
+    Normal = 2,
+    /// 高優先度
+    High = 3,
+    /// 最高優先度（常に実行される）
+    Critical = 4,
+}
+
+impl Default for AnimationPriority {
+    fn default() -> Self {
+        Self::Normal
+    }
 }
 
 impl Default for Animation {
@@ -358,6 +381,7 @@ impl Default for Animation {
             repeat_count: None,
             alternate: false,
             paused: false,
+            priority: AnimationPriority::Normal,
         }
     }
 }
@@ -408,6 +432,12 @@ impl Animation {
     /// Set whether the animation alternates direction
     pub fn with_alternate(mut self, alternate: bool) -> Self {
         self.alternate = alternate;
+        self
+    }
+    
+    /// アニメーションの優先度を設定
+    pub fn with_priority(mut self, priority: AnimationPriority) -> Self {
+        self.priority = priority;
         self
     }
 }
@@ -1694,6 +1724,10 @@ pub struct AnimationBatch {
     throttle_ms: Option<u32>,
     /// パフォーマンス統計情報
     performance_stats: AnimationPerformanceStats,
+    /// システム負荷レベル（0.0 - 1.0）
+    system_load: f32,
+    /// 値キャッシュプール
+    value_pool: AnimationValuePool,
 }
 
 /// アニメーションパフォーマンス統計情報
@@ -1721,6 +1755,8 @@ impl AnimationBatch {
             last_update_time: 0,
             throttle_ms: None,
             performance_stats: AnimationPerformanceStats::default(),
+            system_load: 0.0,
+            value_pool: AnimationValuePool::new(),
         }
     }
 
@@ -1810,37 +1846,66 @@ impl AnimationBatch {
         self.performance_stats.clone()
     }
 
-    /// すべてのアニメーションを一括更新
-    /// 
-    /// 戻り値: 完了したアニメーションのID一覧
-    pub fn update_all(&mut self, current_time_ms: u128, delta_time_ms: u32) -> Vec<String> {
-        // 更新間隔の制限チェック
+    /// 現在のシステム負荷レベルを設定
+    /// 0.0 (低負荷) から 1.0 (最大負荷) の範囲
+    pub fn set_system_load(&mut self, load: f32) {
+        self.system_load = load.clamp(0.0, 1.0);
+    }
+
+    /// 負荷に基づいて優先度閾値を取得
+    /// 返される優先度以上のアニメーションのみが実行される
+    fn get_priority_threshold(&self) -> AnimationPriority {
+        match self.system_load {
+            load if load > 0.9 => AnimationPriority::Critical,
+            load if load > 0.7 => AnimationPriority::High,
+            load if load > 0.5 => AnimationPriority::Normal,
+            load if load > 0.3 => AnimationPriority::Low,
+            _ => AnimationPriority::VeryLow,
+        }
+    }
+
+    /// 優先度に基づいてアニメーションを更新
+    pub fn update_with_priority(&mut self, current_time_ms: u128, delta_time_ms: u32) -> Vec<String> {
+        // 負荷が高い場合は低優先度のアニメーションをスキップ
+        let threshold = self.get_priority_threshold();
+        let mut completed = Vec::new();
+        let mut active_count = 0;
+        
+        let start_time = std::time::Instant::now();
+        
+        // 更新間隔のスロットリングチェック
         if let Some(throttle) = self.throttle_ms {
             if current_time_ms - self.last_update_time < throttle as u128 {
                 self.performance_stats.skipped_updates += 1;
-                return Vec::new();
+                return completed;
             }
         }
-
-        let start_time = std::time::Instant::now();
-        let mut completed = Vec::new();
-        let mut active_count = 0;
-
-        // 実行中のアニメーションだけを更新（ループで効率化）
-        for (id, state) in self.states.iter_mut() {
+        
+        // 優先度に基づいてアニメーションを更新
+        for (id, state) in &mut self.states {
             if state.running {
+                let animation = match self.definitions.get(id) {
+                    Some(anim) => anim,
+                    None => continue,
+                };
+                
+                // 優先度チェック - 閾値未満はスキップ
+                if animation.priority < threshold {
+                    continue;
+                }
+                
                 active_count += 1;
                 if state.update(delta_time_ms) {
                     completed.push(id.clone());
                 }
             }
         }
-
-        // パフォーマンス統計の更新
-        let update_time = start_time.elapsed().as_micros();
-        self.update_performance_stats(active_count, update_time);
+        
+        // パフォーマンス統計を更新
+        let elapsed = start_time.elapsed().as_micros();
+        self.update_performance_stats(active_count, elapsed);
         self.last_update_time = current_time_ms;
-
+        
         completed
     }
 
@@ -1879,6 +1944,161 @@ impl AnimationBatch {
 
         for group_id in empty_groups {
             self.groups.remove(&group_id);
+        }
+    }
+}
+
+/// アニメーション値のメモリプール
+/// 同様のアニメーション値を再利用してメモリ割り当てを減らす
+#[derive(Debug, Default)]
+pub struct AnimationValuePool {
+    /// フロート値のキャッシュ
+    float_values: HashMap<String, Vec<f32>>,
+    /// カラー値のキャッシュ
+    color_values: HashMap<String, Vec<[f32; 4]>>,
+    /// 最終アクセス時間（クリーンアップ用）
+    last_access: HashMap<String, std::time::Instant>,
+}
+
+impl AnimationValuePool {
+    /// 新しいプールを作成
+    pub fn new() -> Self {
+        Self::default()
+    }
+    
+    /// キーに基づいてフロート値の配列を取得または計算
+    pub fn get_or_compute_float_values<F>(
+        &mut self, 
+        key: &str,
+        compute_fn: F, 
+        len: usize
+    ) -> &[f32] 
+    where 
+        F: FnOnce(usize) -> Vec<f32>
+    {
+        let now = std::time::Instant::now();
+        self.last_access.insert(key.to_string(), now);
+        
+        self.float_values
+            .entry(key.to_string())
+            .or_insert_with(|| compute_fn(len))
+            .as_slice()
+    }
+    
+    /// キーに基づいてカラー値の配列を取得または計算
+    pub fn get_or_compute_color_values<F>(
+        &mut self, 
+        key: &str,
+        compute_fn: F, 
+        len: usize
+    ) -> &[[f32; 4]] 
+    where 
+        F: FnOnce(usize) -> Vec<[f32; 4]>
+    {
+        let now = std::time::Instant::now();
+        self.last_access.insert(key.to_string(), now);
+        
+        self.color_values
+            .entry(key.to_string())
+            .or_insert_with(|| compute_fn(len))
+            .as_slice()
+    }
+    
+    /// 古いエントリをクリーンアップ
+    pub fn cleanup(&mut self, max_age_secs: u64) {
+        let now = std::time::Instant::now();
+        let keys_to_remove: Vec<String> = self.last_access
+            .iter()
+            .filter(|(_, &time)| {
+                now.duration_since(time).as_secs() > max_age_secs
+            })
+            .map(|(key, _)| key.clone())
+            .collect();
+        
+        for key in &keys_to_remove {
+            self.float_values.remove(key);
+            self.color_values.remove(key);
+            self.last_access.remove(key);
+        }
+    }
+}
+
+/// アニメーション値のメモリプールを使用するメソッドを追加
+impl AnimationBatch {
+    /// メモリプールを使用してアニメーション値を計算
+    pub fn compute_values_with_pool(
+        &mut self, 
+        animation_id: &str, 
+        property: &AnimationProperty,
+        steps: usize
+    ) -> Option<&[f32]> {
+        let animation = self.definitions.get(animation_id)?;
+        let state = self.states.get(animation_id)?;
+        
+        // ユニークなキャッシュキーを生成
+        let cache_key = format!(
+            "{}_{}_{}_{}_{}", 
+            animation_id, 
+            format!("{:?}", property),
+            animation.duration,
+            animation.easing.as_str(),
+            steps
+        );
+        
+        // 値を計算する関数
+        let compute_fn = |len: usize| -> Vec<f32> {
+            let mut values = Vec::with_capacity(len);
+            for i in 0..len {
+                let progress = i as f32 / (len - 1) as f32;
+                let eased_progress = animation.easing.apply(progress);
+                values.push(state.interpolate_value(property, eased_progress));
+            }
+            values
+        };
+        
+        // プールから値を取得または計算
+        Some(self.value_pool.get_or_compute_float_values(&cache_key, compute_fn, steps))
+    }
+    
+    /// プールをクリーンアップ（定期的に呼び出すべき）
+    pub fn cleanup_pool(&mut self, max_age_secs: u64) {
+        self.value_pool.cleanup(max_age_secs);
+    }
+}
+
+/// AnimationStateにアニメーション値を内挿する関数を追加
+impl AnimationState {
+    /// プロパティと進行度に基づいて内挿値を計算
+    pub fn interpolate_value(&self, property: &AnimationProperty, progress: f32) -> f32 {
+        match property {
+            AnimationProperty::Opacity(start, end) => {
+                start + (end - start) * progress
+            },
+            AnimationProperty::PositionX(start, end) => {
+                start + (end - start) * progress
+            },
+            AnimationProperty::PositionY(start, end) => {
+                start + (end - start) * progress
+            },
+            AnimationProperty::ScaleX(start, end) => {
+                start + (end - start) * progress
+            },
+            AnimationProperty::ScaleY(start, end) => {
+                start + (end - start) * progress
+            },
+            AnimationProperty::Rotation(start, end) => {
+                start + (end - start) * progress
+            },
+            AnimationProperty::Width(start, end) => {
+                start + (end - start) * progress
+            },
+            AnimationProperty::Height(start, end) => {
+                start + (end - start) * progress
+            },
+            AnimationProperty::Custom(_, start, end) => {
+                start + (end - start) * progress
+            },
+            _ => 0.0, // Color propertiesには使用できない
         }
     }
 } 

@@ -28,6 +28,71 @@ impl DragDataType {
     }
 }
 
+/// ドラッグ操作のタイプ
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DragOperationType {
+    /// 標準的なドラッグ操作
+    Standard,
+    /// 項目の移動・並べ替え操作
+    Move,
+    /// 項目のコピー操作
+    Copy,
+    /// リンク作成操作
+    Link,
+}
+
+impl Default for DragOperationType {
+    fn default() -> Self {
+        Self::Standard
+    }
+}
+
+impl DragOperationType {
+    /// ドラッグ操作タイプの文字列表現を取得
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Standard => "move",
+            Self::Move => "move",
+            Self::Copy => "copy",
+            Self::Link => "link",
+        }
+    }
+    
+    /// 文字列からドラッグ操作タイプを解析
+    pub fn from_str(s: &str) -> Self {
+        match s.to_lowercase().as_str() {
+            "move" => Self::Move,
+            "copy" => Self::Copy, 
+            "link" => Self::Link,
+            _ => Self::Standard,
+        }
+    }
+}
+
+/// ドラッグ＆ドロップのグリッドスナップ設定
+#[derive(Debug, Clone, PartialEq)]
+pub struct GridSnapSettings {
+    /// グリッドセルの幅
+    pub cell_width: f32,
+    /// グリッドセルの高さ
+    pub cell_height: f32,
+    /// スナップする閾値（ピクセル単位）
+    pub threshold: f32,
+    /// スナップを有効にするかどうか
+    pub enabled: bool,
+}
+
+impl Default for GridSnapSettings {
+    fn default() -> Self {
+        Self {
+            cell_width: 20.0,
+            cell_height: 20.0,
+            threshold: 3.0,
+            enabled: false,
+        }
+    }
+}
+
 /// ドラッグ可能な要素の設定
 #[derive(Debug, Clone, PartialEq)]
 pub struct DraggableOptions {
@@ -47,6 +112,18 @@ pub struct DraggableOptions {
     pub on_drag: Option<String>,
     /// ドラッグ終了時のイベントID
     pub on_drag_end: Option<String>,
+    /// ドラッグ操作のタイプ
+    pub operation_type: DragOperationType,
+    /// グリッドスナップ設定
+    pub grid_snap: GridSnapSettings,
+    /// ドラッグしている要素が所属するリストのID
+    pub list_id: Option<String>,
+    /// 要素の順序インデックス（リスト内でのソート用）
+    pub sort_index: Option<usize>,
+    /// 複数選択の一部かどうか
+    pub is_part_of_selection: bool,
+    /// 選択グループのID
+    pub selection_group_id: Option<String>,
 }
 
 impl Default for DraggableOptions {
@@ -60,6 +137,12 @@ impl Default for DraggableOptions {
             on_drag_start: None,
             on_drag: None,
             on_drag_end: None,
+            operation_type: DragOperationType::default(),
+            grid_snap: GridSnapSettings::default(),
+            list_id: None,
+            sort_index: None,
+            is_part_of_selection: false,
+            selection_group_id: None,
         }
     }
 }
@@ -81,6 +164,14 @@ pub struct DropTargetOptions {
     pub drop_allowed_style: Option<Style>,
     /// ドロップ不可時のスタイル
     pub drop_denied_style: Option<Style>,
+    /// リストのID（ソート可能なリスト用）
+    pub list_id: Option<String>,
+    /// ソート可能かどうか
+    pub sortable: bool,
+    /// 受け入れる操作タイプ（空の場合はすべてのタイプを受け入れる）
+    pub accept_operations: Vec<DragOperationType>,
+    /// 同じリストからの項目移動のみを許可するかどうか
+    pub same_list_only: bool,
 }
 
 impl Default for DropTargetOptions {
@@ -93,6 +184,10 @@ impl Default for DropTargetOptions {
             on_drop: None,
             drop_allowed_style: None,
             drop_denied_style: None,
+            list_id: None,
+            sortable: false,
+            accept_operations: Vec::new(),
+            same_list_only: false,
         }
     }
 }
@@ -149,6 +244,32 @@ impl Draggable {
     /// ドラッグ終了時のイベントを設定
     pub fn on_drag_end(mut self, event_id: impl Into<String>) -> Self {
         self.options.on_drag_end = Some(event_id.into());
+        self
+    }
+
+    /// ドラッグ操作タイプを設定
+    pub fn with_operation_type(mut self, operation_type: DragOperationType) -> Self {
+        self.options.operation_type = operation_type;
+        self
+    }
+
+    /// グリッドスナップ設定を追加
+    pub fn with_grid_snap(mut self, settings: GridSnapSettings) -> Self {
+        self.options.grid_snap = settings;
+        self
+    }
+
+    /// リストのソートインデックスを設定
+    pub fn with_sort_index(mut self, list_id: impl Into<String>, index: usize) -> Self {
+        self.options.list_id = Some(list_id.into());
+        self.options.sort_index = Some(index);
+        self
+    }
+
+    /// 複数選択の一部として設定
+    pub fn as_part_of_selection(mut self, group_id: impl Into<String>) -> Self {
+        self.options.is_part_of_selection = true;
+        self.options.selection_group_id = Some(group_id.into());
         self
     }
 }
@@ -283,6 +404,25 @@ impl DropTarget {
         self.options.drop_denied_style = Some(style);
         self
     }
+
+    /// ソート可能なリストとして設定
+    pub fn as_sortable_list(mut self, list_id: impl Into<String>) -> Self {
+        self.options.list_id = Some(list_id.into());
+        self.options.sortable = true;
+        self
+    }
+    
+    /// 受け入れる操作タイプを追加
+    pub fn accept_operation(mut self, operation: DragOperationType) -> Self {
+        self.options.accept_operations.push(operation);
+        self
+    }
+    
+    /// 同じリストからの項目移動のみを許可
+    pub fn same_list_only(mut self, value: bool) -> Self {
+        self.options.same_list_only = value;
+        self
+    }
 }
 
 impl Component for DropTarget {
@@ -366,6 +506,20 @@ pub struct DragDropInteractionManager {
     current_drag_element_id: Option<String>,
     /// ドロップ可能なターゲットのセット
     drop_targets: HashMap<String, Vec<DragDataType>>,
+    /// ドロップターゲットの追加オプション
+    drop_target_options: HashMap<String, DropTargetOptions>,
+    /// ドロップターゲットの位置情報
+    drop_target_rects: HashMap<String, DropTargetRect>,
+    /// 現在ドラッグ中のグループID
+    current_drag_group_id: Option<String>,
+    /// 現在ドラッグ中のグループデータ
+    current_drag_group_data: Option<Vec<(String, HashMap<String, String>)>>,
+    /// 現在ドラッグ中のリストID
+    current_drag_list_id: Option<String>,
+    /// 現在ドラッグ中の要素のソートインデックス
+    current_drag_sort_index: Option<usize>,
+    /// 現在のドラッグ操作タイプ
+    current_operation_type: DragOperationType,
 }
 
 impl DragDropInteractionManager {
@@ -443,6 +597,318 @@ impl DragDropInteractionManager {
     /// 現在ドラッグ中の要素IDを取得
     pub fn get_current_drag_element_id(&self) -> Option<&str> {
         self.current_drag_element_id.as_deref()
+    }
+
+    /// 複数のドラッグアイテムを登録
+    pub fn register_drag_group(&mut self, group_id: &str, data_items: Vec<(String, HashMap<String, String>)>) {
+        self.current_drag_group_id = Some(group_id.to_string());
+        self.current_drag_group_data = Some(data_items);
+    }
+    
+    /// ドラッグ中のグループIDを取得
+    pub fn get_current_drag_group_id(&self) -> Option<&str> {
+        self.current_drag_group_id.as_deref()
+    }
+    
+    /// 複数ドラッグアイテムのデータを取得
+    pub fn get_current_drag_group_data(&self) -> Option<&Vec<(String, HashMap<String, String>)>> {
+        self.current_drag_group_data.as_ref()
+    }
+
+    /// ドラッグ操作タイプに基づいてドロップ可能かどうかを判定
+    pub fn can_drop_with_operation(&self, target_id: &str, operation: DragOperationType) -> bool {
+        // 基本的なドロップ判定
+        if !self.can_drop(target_id) {
+            return false;
+        }
+        
+        // ドロップターゲットの情報を取得
+        let target_options = match self.drop_target_options.get(target_id) {
+            Some(options) => options,
+            None => return false,
+        };
+        
+        // 操作タイプの確認
+        if !target_options.accept_operations.is_empty() 
+            && !target_options.accept_operations.contains(&operation) {
+            return false;
+        }
+        
+        // 同じリストからの移動制限を確認
+        if target_options.same_list_only {
+            // ドラッグ元とドロップ先のリストIDを比較
+            if let (Some(drag_list_id), Some(target_list_id)) = 
+                (&self.current_drag_list_id, &target_options.list_id) {
+                if drag_list_id != target_list_id {
+                    return false;
+                }
+            } else {
+                // リストIDが存在しない場合は制限を満たせない
+                return false;
+            }
+        }
+        
+        true
+    }
+    
+    /// リスト内でのドロップ位置インデックスを計算
+    pub fn calculate_drop_index(&self, 
+                               target_id: &str, 
+                               mouse_x: f32, 
+                               mouse_y: f32, 
+                               items_count: usize,
+                               list_direction: SortableListDirection) -> usize {
+        // ターゲットの位置情報が必要
+        let target_rect = match self.drop_target_rects.get(target_id) {
+            Some(rect) => rect,
+            None => return 0, // 位置情報がなければデフォルト位置
+        };
+        
+        // リスト方向に基づいて位置を計算
+        match list_direction {
+            SortableListDirection::Vertical => {
+                // 垂直リストの場合、Y座標から位置を計算
+                let relative_y = mouse_y - target_rect.y;
+                let item_height = target_rect.height / items_count as f32;
+                let index = (relative_y / item_height).floor() as usize;
+                index.min(items_count)
+            },
+            SortableListDirection::Horizontal => {
+                // 水平リストの場合、X座標から位置を計算
+                let relative_x = mouse_x - target_rect.x;
+                let item_width = target_rect.width / items_count as f32;
+                let index = (relative_x / item_width).floor() as usize;
+                index.min(items_count)
+            },
+        }
+    }
+}
+
+// ドラッグ＆ドロップの位置情報を格納するための構造体
+#[derive(Debug, Clone, Copy)]
+pub struct DropTargetRect {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+/// ソート可能なリスト向けのドラッグ＆ドロップコンポーネント
+#[derive(Debug, Clone, PartialEq)]
+pub struct SortableList {
+    /// リストID
+    pub list_id: String,
+    /// リストアイテム（要素と一意のキーのペア）
+    pub items: Vec<(Element, String)>,
+    /// リストのレイアウト方向
+    pub direction: SortableListDirection,
+    /// コンテナスタイル
+    pub container_style: Option<Style>,
+    /// ドラッグ中のアイテムスタイル
+    pub drag_item_style: Option<Style>,
+    /// アイテム間のギャップ
+    pub gap: f32,
+    /// 項目がドロップされたときのイベントID
+    pub on_reorder: Option<String>,
+}
+
+/// ソート可能なリストの方向
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SortableListDirection {
+    /// 垂直方向
+    Vertical,
+    /// 水平方向
+    Horizontal,
+}
+
+impl Default for SortableListDirection {
+    fn default() -> Self {
+        Self::Vertical
+    }
+}
+
+impl SortableList {
+    /// 新しいソート可能なリストを作成
+    pub fn new(list_id: impl Into<String>) -> Self {
+        Self {
+            list_id: list_id.into(),
+            items: Vec::new(),
+            direction: SortableListDirection::default(),
+            container_style: None,
+            drag_item_style: None,
+            gap: 10.0,
+            on_reorder: None,
+        }
+    }
+    
+    /// アイテムを追加
+    pub fn add_item(mut self, item: Element, key: impl Into<String>) -> Self {
+        self.items.push((item, key.into()));
+        self
+    }
+    
+    /// 複数のアイテムを追加
+    pub fn with_items(mut self, items: Vec<(Element, impl Into<String>)>) -> Self {
+        self.items = items
+            .into_iter()
+            .map(|(item, key)| (item, key.into()))
+            .collect();
+        self
+    }
+    
+    /// リストの方向を設定
+    pub fn with_direction(mut self, direction: SortableListDirection) -> Self {
+        self.direction = direction;
+        self
+    }
+    
+    /// コンテナスタイルを設定
+    pub fn with_container_style(mut self, style: Style) -> Self {
+        self.container_style = Some(style);
+        self
+    }
+    
+    /// ドラッグ中のアイテムスタイルを設定
+    pub fn with_drag_item_style(mut self, style: Style) -> Self {
+        self.drag_item_style = Some(style);
+        self
+    }
+    
+    /// アイテム間のギャップを設定
+    pub fn with_gap(mut self, gap: f32) -> Self {
+        self.gap = gap;
+        self
+    }
+    
+    /// 並び替えイベントを設定
+    pub fn on_reorder(mut self, event_id: impl Into<String>) -> Self {
+        self.on_reorder = Some(event_id.into());
+        self
+    }
+}
+
+impl Component for SortableList {
+    fn build(self) -> Element {
+        // コンテナのレイアウトを設定
+        let direction = match self.direction {
+            SortableListDirection::Vertical => FlexDirection::Column,
+            SortableListDirection::Horizontal => FlexDirection::Row,
+        };
+        
+        let layout = Layout::new()
+            .direction(direction)
+            .gap(self.gap);
+        
+        // コンテナスタイル
+        let style = self.container_style.unwrap_or_else(|| Style::new());
+        
+        // ドロップターゲットとしてコンテナを設定
+        let container = DropTarget::new(
+                Container::new()
+                    .with_layout(layout)
+                    .with_style(style)
+                    .into()
+            )
+            .as_sortable_list(&self.list_id)
+            .accept(DragDataType::Text) // 並べ替え用のデータはテキストとして扱う
+            .same_list_only(true)
+            .accept_operation(DragOperationType::Move);
+        
+        // 各アイテムをドラッグ可能に設定
+        let mut children = Vec::new();
+        for (index, (item, key)) in self.items.into_iter().enumerate() {
+            // アイテムをドラッグ可能にラップ
+            let draggable_item = Draggable::new(item)
+                .with_data(DragDataType::Text, key.clone())
+                .with_sort_index(&self.list_id, index)
+                .with_operation_type(DragOperationType::Move);
+            
+            // ドラッグスタイルを追加
+            let draggable_item = if let Some(drag_style) = &self.drag_item_style {
+                draggable_item.with_drag_style(drag_style.clone())
+            } else {
+                draggable_item
+            };
+            
+            children.push(draggable_item.into());
+        }
+        
+        // コンテナにアイテムを追加
+        let container_element = container.build();
+        
+        match container_element {
+            Element::Container { attributes, events, children: _ } => {
+                Element::Container {
+                    attributes,
+                    events,
+                    children,
+                }
+            },
+            _ => container_element, // 通常はここには来ない
+        }
+    }
+}
+
+/// 複数要素選択のドラッグ＆ドロップサポート
+#[derive(Debug, Default)]
+pub struct MultiSelectionManager {
+    /// 選択されている要素のIDセット
+    selected_elements: HashMap<String, HashSet<String>>,
+}
+
+impl MultiSelectionManager {
+    /// 新しい選択マネージャーを作成
+    pub fn new() -> Self {
+        Self::default()
+    }
+    
+    /// 要素を選択に追加
+    pub fn select_element(&mut self, group_id: &str, element_id: &str) {
+        self.selected_elements
+            .entry(group_id.to_string())
+            .or_insert_with(HashSet::new)
+            .insert(element_id.to_string());
+    }
+    
+    /// 要素の選択を解除
+    pub fn deselect_element(&mut self, group_id: &str, element_id: &str) {
+        if let Some(selected) = self.selected_elements.get_mut(group_id) {
+            selected.remove(element_id);
+            
+            // 空のグループを削除
+            if selected.is_empty() {
+                self.selected_elements.remove(group_id);
+            }
+        }
+    }
+    
+    /// グループの選択をすべて解除
+    pub fn clear_selection(&mut self, group_id: &str) {
+        self.selected_elements.remove(group_id);
+    }
+    
+    /// 要素が選択されているかどうかを確認
+    pub fn is_selected(&self, group_id: &str, element_id: &str) -> bool {
+        self.selected_elements
+            .get(group_id)
+            .map(|selected| selected.contains(element_id))
+            .unwrap_or(false)
+    }
+    
+    /// グループの選択要素数を取得
+    pub fn selection_count(&self, group_id: &str) -> usize {
+        self.selected_elements
+            .get(group_id)
+            .map(|selected| selected.len())
+            .unwrap_or(0)
+    }
+    
+    /// 選択されている要素のIDを取得
+    pub fn get_selected_elements(&self, group_id: &str) -> Vec<String> {
+        self.selected_elements
+            .get(group_id)
+            .map(|selected| selected.iter().cloned().collect())
+            .unwrap_or_default()
     }
 }
 
