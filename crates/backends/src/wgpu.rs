@@ -2,6 +2,16 @@ use anyhow::{anyhow, Result};
 use std::any::Any;
 use std::collections::HashMap;
 
+// Add conditional imports based on platform
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::Arc;
+
+// WASM specific implementation
+#[cfg(target_arch = "wasm32")]
+use std::rc::Rc as SyncWrapper;
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::Arc as SyncWrapper;
+
 use crate::common::{
     AddressMode, FilterMode, ImageData, RenderBackend, RenderCommand, RenderTarget,
     SamplerDescriptor, ShaderType, TextureDescriptor, TextureFormat, TextureUsage,
@@ -182,37 +192,54 @@ impl WgpuBackend {
     /// but it doesn't hold the borrow after returning.
     /// Callers should borrow `self.device` and `self.queue` immutably after calling this.
     async fn ensure_device_queue_initialized(&mut self) -> Result<()> {
-        // Ensure adapter is initialized first, without holding a mutable borrow
-        // Check if adapter exists, if not, initialize it.
-        if self.adapter.is_none() {
-            // Check before async call
-            self.ensure_adapter_initialized().await?;
-        }
-
-        // Now check device/queue
         if self.device.is_none() || self.queue.is_none() {
-            // Now we know self.adapter is Some, borrow it immutably
+            // First, ensure adapter is initialized
+            self.ensure_adapter_initialized().await?;
+
             let adapter = self
                 .adapter
                 .as_ref()
-                .ok_or_else(|| anyhow!("Adapter should be initialized but wasn't"))?;
+                .ok_or_else(|| anyhow!("Adapter not initialized"))?;
 
-            let (device, queue) = adapter
-                .request_device(
-                    &wgpu::DeviceDescriptor {
-                        required_features: wgpu::Features::TEXTURE_BINDING_ARRAY | wgpu::Features::SAMPLED_TEXTURE_AND_STORAGE_BUFFER_ARRAY_NON_UNIFORM_INDEXING | wgpu::Features::UNIFORM_BUFFER_AND_STORAGE_TEXTURE_ARRAY_NON_UNIFORM_INDEXING, // Example features
-                        required_limits: if cfg!(target_arch = "wasm32") {
-                             wgpu::Limits::downlevel_webgl2_defaults()
-                        } else {
-                            wgpu::Limits::default()
-                        },
-                        label: Some("GFTD Device"),
-                    },
-                    None, // Trace path
-                )
-                .await?;
-            self.device = Some(device);
-            self.queue = Some(queue);
+            // Configure features based on target
+            #[cfg(target_arch = "wasm32")]
+            let features = wgpu::Features::empty();
+            #[cfg(not(target_arch = "wasm32"))]
+            let features = wgpu::Features::TEXTURE_BINDING_ARRAY 
+                | wgpu::Features::SAMPLED_TEXTURE_AND_STORAGE_BUFFER_ARRAY_NON_UNIFORM_INDEXING 
+                | wgpu::Features::UNIFORM_BUFFER_AND_STORAGE_TEXTURE_ARRAY_NON_UNIFORM_INDEXING;
+
+            // Request device with more careful error handling for wasm
+            #[cfg(target_arch = "wasm32")]
+            let device_request = adapter.request_device(
+                &wgpu::DeviceDescriptor {
+                    required_features: features,
+                    required_limits: wgpu::Limits::downlevel_webgl2_defaults(),
+                    label: Some("GFTD Device"),
+                },
+                None, // Trace path
+            ).await;
+
+            #[cfg(not(target_arch = "wasm32"))]
+            let device_request = adapter.request_device(
+                &wgpu::DeviceDescriptor {
+                    required_features: features,
+                    required_limits: wgpu::Limits::default(),
+                    label: Some("GFTD Device"),
+                },
+                None, // Trace path
+            ).await;
+
+            // Handle result
+            match device_request {
+                Ok((device, queue)) => {
+                    self.device = Some(device);
+                    self.queue = Some(queue);
+                }
+                Err(e) => {
+                    return Err(anyhow!("Failed to create device: {:?}", e));
+                }
+            }
         }
         Ok(())
     }
@@ -241,28 +268,54 @@ impl RenderBackend for WgpuBackend {
             .as_ref()
             .ok_or_else(|| anyhow!("Device not initialized"))?;
 
-        // Extract raw window handle from Any
-        let window_handle = match window.downcast_ref::<winit::window::Window>() {
-            Some(w) => w, // Keep the reference for create_surface
-            None => return Err(anyhow!("Window is not a winit Window")),
+        // Different handling for web vs native
+        #[cfg(target_arch = "wasm32")]
+        let (surface, width, height) = {
+            // For WebAssembly, we expect a web_sys::HtmlCanvasElement
+            use web_sys::HtmlCanvasElement;
+            
+            let canvas = match window.downcast_ref::<HtmlCanvasElement>() {
+                Some(canvas) => canvas,
+                None => return Err(anyhow!("Window is not an HtmlCanvasElement")),
+            };
+            
+            let width = canvas.width();
+            let height = canvas.height();
+            
+            // Create the surface from the canvas
+            // For WebAssembly, we need to use the wgpu wasm version
+            let surface = unsafe {
+                self.instance.create_surface_unsafe(
+                    wgpu::SurfaceTargetUnsafe::WebCanvas(canvas.clone())
+                )?
+            };
+            
+            (surface, width, height)
         };
 
-        // Create the surface using the handle (requires immutable borrow of self.instance)
-        let surface = {
-            let instance = &self.instance; // Separate borrow
-            unsafe {
-                instance.create_surface_unsafe(wgpu::SurfaceTargetUnsafe::from_window(
-                    &window_handle,
-                )?)?
-            }
+        #[cfg(not(target_arch = "wasm32"))]
+        let (surface, width, height) = {
+            // Extract raw window handle from Any
+            let window_handle = match window.downcast_ref::<winit::window::Window>() {
+                Some(w) => w, // Keep the reference for create_surface
+                None => return Err(anyhow!("Window is not a winit Window")),
+            };
+            
+            // Create the surface using the handle
+            let surface = unsafe {
+                self.instance.create_surface_unsafe(
+                    wgpu::SurfaceTargetUnsafe::from_window(&window_handle)?
+                )?
+            };
+            
+            let size = window_handle.inner_size();
+            let width = size.width;
+            let height = size.height;
+            
+            (surface, width, height)
         };
 
-        // Now that async calls are done, we can proceed
-        let size = window_handle.inner_size();
-        let width = size.width;
-        let height = size.height;
-
-        // Configure the surface
+        // Configure the surface (common for both platforms)
         let capabilities = surface.get_capabilities(&adapter);
         let format = capabilities.formats[0]; // Choose the first preferred format
 
@@ -276,12 +329,14 @@ impl RenderBackend for WgpuBackend {
             view_formats: vec![],
             desired_maximum_frame_latency: 2,
         };
+        
         // Use the previously borrowed immutable device reference
         surface.configure(device, &config);
 
-        // Generate ID and store surface/config (requires mutable borrow of self.surfaces)
+        // Generate ID and store surface/config
         let target_id = self.next_target_id;
         self.next_target_id += 1;
+        
         // Force surface to 'static - requires window handle to live long enough
         let surface_static = unsafe { std::mem::transmute::<_, wgpu::Surface<'static>>(surface) };
         self.surfaces.insert(target_id, (surface_static, config));
@@ -766,3 +821,10 @@ impl RenderBackend for WgpuBackend {
         "wgpu"
     }
 }
+
+// Implement marker traits for WASM
+#[cfg(target_arch = "wasm32")]
+unsafe impl Send for WgpuBackend {}
+
+#[cfg(target_arch = "wasm32")]
+unsafe impl Sync for WgpuBackend {}

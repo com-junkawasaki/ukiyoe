@@ -1,21 +1,18 @@
 use wasm_bindgen::prelude::*;
-use web_sys::{console, HtmlCanvasElement, Window};
+use web_sys::{console, HtmlCanvasElement};
 use std::cell::RefCell;
 use std::rc::Rc;
 use anyhow::{Result as AnyhowResult, anyhow};
-use std::collections::HashMap;
 use rand::Rng;
 
-// Ukiyoe backend imports
-use ukiyoe_backends::common::{
-    RenderBackend, RenderCommand, RenderTarget, TextureDescriptor, 
-    TextureFormat, TextureUsage, ShaderType, SamplerDescriptor, FilterMode, AddressMode,
-    ImageData, BufferDescriptor, BufferUsage, VertexAttribute, VertexFormat,
-    RenderPipelineDescriptor, BlendState, BlendFactor, BlendOperation,
-    PipelineLayout, BindGroupLayout, BindGroupLayoutEntry, ShaderStage,
-    BindGroupDescriptor, BindGroupEntry, BindingResource, UniformBuffer,
+// Ukiyoe backend imports for common types
+use gftd_backends::common::{
+    RenderBackend, RenderCommand, RenderTarget, ShaderType, VertexFormat,
 };
-use ukiyoe_backends::wgpu::WgpuBackend;
+
+// Import WebAssembly-specific backend
+#[cfg(target_arch = "wasm32")]
+use gftd_backends::WasmBackend;
 
 // When the `wee_alloc` feature is enabled, use `wee_alloc` as the global allocator.
 #[cfg(feature = "wee_alloc")]
@@ -354,7 +351,7 @@ impl WebGpuResources {
     }
     
     // Clean up resources
-    fn cleanup(&mut self, backend: &mut WgpuBackend) -> AnyhowResult<()> {
+    fn cleanup(&mut self, backend: &mut WasmBackend) -> AnyhowResult<()> {
         // Clean up in reverse order of creation
         if let Some(id) = self.bind_group_id {
             // Binding groups are cleaned up automatically with pipeline
@@ -467,7 +464,7 @@ impl BlendModeType {
 
 // Render engine state
 struct RenderEngine {
-    backend: Option<WgpuBackend>,
+    backend: Option<WasmBackend>,
     canvas: Option<HtmlCanvasElement>,
     target: Option<Box<dyn RenderTarget>>,
     shader_id: Option<u64>,
@@ -522,14 +519,28 @@ impl RenderEngine {
             .and_then(|el| el.dyn_into::<HtmlCanvasElement>().ok())
             .ok_or_else(|| anyhow!("Canvas element not found"))?;
         
+        console::log_1(&format!("Found canvas element: {}x{}", canvas.width(), canvas.height()).into());
+        
+        // Ensure canvas has proper dimensions
+        if canvas.width() == 0 || canvas.height() == 0 {
+            canvas.set_width(600);
+            canvas.set_height(400);
+            console::log_1(&"Canvas had zero dimensions, reset to 600x400".into());
+        }
+        
         // Create and initialize the wgpu backend
-        let mut backend = WgpuBackend::new()?;
+        let mut backend = WasmBackend::new()?;
+        console::log_1(&"WgpuBackend created".into());
+        
         backend.init()?;
+        console::log_1(&"WgpuBackend initialized".into());
         
         // Set canvas dimensions
         self.width = canvas.width();
         self.height = canvas.height();
         self.canvas = Some(canvas.clone());
+        
+        console::log_1(&format!("Creating WebGPU surface for canvas {}x{}", self.width, self.height).into());
         
         // Create WebGPU surface
         let target = self.create_webgpu_surface(&canvas, &mut backend)?;
@@ -544,14 +555,14 @@ impl RenderEngine {
         // Reset particles with correct dimensions
         self.set_element_count(self.element_count);
         
-        console::log_1(&"Rendering engine initialized".into());
+        console::log_1(&"Rendering engine initialized successfully".into());
         Ok(())
     }
     
     fn create_webgpu_surface(
         &self, 
         canvas: &HtmlCanvasElement, 
-        backend: &mut WgpuBackend
+        backend: &mut WasmBackend
     ) -> AnyhowResult<Box<dyn RenderTarget>> {
         console::log_1(&"Creating WebGPU surface...".into());
         
@@ -910,11 +921,11 @@ impl UkiyoeApp {
         }
         
         // Otherwise, fallback to HTML rendering
-        let title = Text::new("Ukiyoe WASM Demo".to_string())
+        let title = Text::new("Ukiyoe a WASM Demo".to_string())
             .with_size("24px")
             .with_color("#2c3e50");
 
-        let subtitle = Text::new("This content is rendered by WebAssembly!".to_string())
+        let subtitle = Text::new("This a content is rendered by WebAssembly!".to_string())
             .with_size("16px")
             .with_color("#666");
 
@@ -962,7 +973,7 @@ impl UkiyoeApp {
 
     #[wasm_bindgen]
     pub fn init(&self) {
-        console::log_1(&"Ukiyoe WASM module initialized!".into());
+        console::log_1(&"Initializing Ukiyoe WASM module...".into());
         
         if self.using_wgpu {
             // Initialize the rendering engine with WebGPU
@@ -974,17 +985,27 @@ impl UkiyoeApp {
                 let mut engine = render_engine.borrow_mut();
                 match engine.init("ukiyoe-canvas") {
                     Ok(_) => console::log_1(&"wgpu engine initialized successfully".into()),
-                    Err(e) => console::log_1(&format!("Failed to initialize wgpu: {:?}", e).into()),
+                    Err(e) => {
+                        // Detailed error logging
+                        console::log_1(&format!("Failed to initialize wgpu: {:?}", e).into());
+                        
+                        // More specific error if canvas not found
+                        if e.to_string().contains("Canvas") {
+                            console::log_1(&"Canvas element not found. Make sure the element with id 'ukiyoe-canvas' exists in the DOM".into());
+                        }
+                    }
                 }
             });
             
             let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(
                 closure.as_ref().unchecked_ref(),
-                100,
+                100, // shorter delay to catch errors faster
             );
             
             // Set up resize observer for the canvas
             self.setup_resize_observer();
+        } else {
+            console::log_1(&"WebGPU not supported, using HTML fallback".into());
         }
     }
     
@@ -1108,14 +1129,18 @@ impl UkiyoeApp {
 
 // Helper function to detect WebGPU support
 fn is_webgpu_supported() -> bool {
-    let window = web_sys::window();
-    if let Some(window) = window {
-        if let Some(navigator) = window.navigator() {
-            // Check if the GPU property exists on navigator
-            return js_sys::Reflect::has(&navigator, &JsValue::from_str("gpu")).unwrap_or(false);
+    if let Some(window) = web_sys::window() {
+        // Get navigator
+        let navigator = window.navigator();
+        // Check if WebGPU is supported
+        if let Ok(gpu) = js_sys::Reflect::get(&navigator, &JsValue::from_str("gpu")) {
+            !gpu.is_undefined()
+        } else {
+            false
         }
+    } else {
+        false
     }
-    false
 }
 
 // This is like the `main` function, called when the WASM module is initialized

@@ -23,5 +23,5 @@ js-sys = "0.3"
 
 [features]
 default = ["wgpu-backend"]
-wgpu-backend = []
+wgpu-backend = []  # Enable WGPU backend for desktop platforms
 # Additional backend features will be added later 

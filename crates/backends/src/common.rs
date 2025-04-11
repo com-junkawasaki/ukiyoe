@@ -6,11 +6,13 @@ pub enum ShaderType {
     Vertex,
     Fragment,
     Compute,
+    Wgsl,  // WebGPU Shader Language
 }
 
 /// Vertex format enum
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum VertexFormat {
+    Float32,  // Single 32-bit float
     Float32x2,
     Float32x3,
     Float32x4,
@@ -213,6 +215,12 @@ pub enum RenderCommand {
     UnbindTexture {
         slot: u32,
     },
+    // For web compatibility
+    ClearColor([f32; 4]),
+    BindPipeline(u64),
+    BindVertexBuffer(u64, u32),
+    BindBindGroup(u32, u64),
+    DrawInstanced(u32, u32, u32, u32),
 }
 
 /// Common render backend trait
