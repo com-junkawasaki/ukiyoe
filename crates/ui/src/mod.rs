@@ -4,6 +4,7 @@ pub mod layout;
 pub mod parser;
 pub mod styling;
 pub mod legacy;
+pub mod responsive;
 
 // コンポーネントをモジュールからエクスポート
 pub use crate::components::{
@@ -13,3 +14,10 @@ pub use crate::components::{
 };
 
 // DSL関連の型をエクスポート 
+pub use crate::dsl::*;
+
+// レスポンシブレイアウト関連の型をエクスポート
+pub use crate::responsive::{
+    Breakpoint, MediaQuery, MediaQueryDirection, 
+    ResponsiveContainer, ResponsiveGridRow, ResponsiveVisibility
+}; 
