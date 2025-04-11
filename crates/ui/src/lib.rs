@@ -12,6 +12,7 @@ pub mod animated_button_example;
 pub mod parser;
 pub mod styling;
 pub mod animation;
+pub mod legacy;
 
 #[cfg(not(feature = "core"))]
 pub mod mock;
@@ -36,6 +37,10 @@ mod parser_test;
 mod styling_test;
 #[cfg(test)]
 mod animation_test;
+#[cfg(test)]
+mod tab_accordion_test;
+#[cfg(test)]
+mod dropdown_menu_test;
 #[cfg(test)]
 pub use components::{
     Accordion, AccordionItem, Attribute, Avatar, Button, Card, Checkbox, Container, Dropdown, FlexItem, Grid,
