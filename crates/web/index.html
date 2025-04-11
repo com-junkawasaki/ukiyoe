@@ -130,16 +130,6 @@
 </head>
 <body>
     <div id="app"></div>
-    <script type="module">
-        // This will be replaced with actual WASM import in the future
-        import init, { render } from './pkg/gftd_web.js';
-        
-        async function run() {
-            await init();
-            render();
-        }
-        
-        run();
-    </script>
+    <!-- Trunkが自動的にスクリプトタグを挿入します -->
 </body>
 </html> 

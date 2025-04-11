@@ -3,6 +3,8 @@ use std::any::Any;
 use std::collections::HashMap;
 use crate::common::*;
 use web_sys::HtmlCanvasElement;
+use wasm_bindgen::JsValue;
+use wasm_bindgen::JsCast;
 
 /// A simplified WebAssembly renderer backend implementation
 /// This is a temporary implementation to enable WASM builds
@@ -99,7 +101,7 @@ impl WasmBackend {
     // JsValueからサーフェースを作成するヘルパーメソッド
     pub fn create_surface_from_js(
         &mut self,
-        js_value: &web_sys::JsValue,
+        js_value: &JsValue,
     ) -> Result<Box<dyn RenderTarget>> {
         // JsValueからHtmlCanvasElementに変換
         let canvas = match js_value.dyn_ref::<HtmlCanvasElement>() {
@@ -593,6 +595,7 @@ pub struct BindGroupLayoutEntry {
     pub ty: BindingType,
 }
 
+#[cfg(target_arch = "wasm32")]
 pub enum BindingType {
     Buffer {
         ty: BufferBindingType,
@@ -613,6 +616,8 @@ pub enum BindingType {
         format: TextureFormat,
         view_dimension: TextureViewDimension,
     },
+    // 簡易的な実装のための追加
+    UniformBuffer,
 }
 
 pub enum BufferBindingType {

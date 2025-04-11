@@ -21,7 +21,7 @@ use gftd_backends::wasm_backend::{
     VertexAttribute, BufferDescriptor, BufferUsage,
     BindGroupLayoutEntry, BindingResource, BindGroupEntry,
     BindGroupDescriptor, PipelineLayout, RenderPipelineDescriptor,
-    ShaderStage,
+    ShaderStage, BindingType,
 };
 
 // When the `wee_alloc` feature is enabled, use `wee_alloc` as the global allocator.
@@ -663,7 +663,7 @@ impl RenderEngine {
                 BindGroupLayoutEntry {
                     binding: 0,
                     visibility: ShaderStage::VERTEX,
-                    ty: BindingResource::UniformBuffer,
+                    ty: BindingType::UniformBuffer,
                 }
             ];
             
@@ -673,19 +673,25 @@ impl RenderEngine {
             // Create pipeline layout
             let pipeline_layout = PipelineLayout {
                 bind_group_layouts: vec![bind_group_layout_id],
+                push_constant_ranges: Vec::new(),
             };
             
             // Create bind group
             let bind_group_entries = vec![
                 BindGroupEntry {
                     binding: 0,
-                    resource: BindingResource::Buffer(uniform_buffer_id),
+                    resource: BindingResource::Buffer {
+                        buffer: uniform_buffer_id,
+                        offset: 0,
+                        size: None,
+                    },
                 }
             ];
             
             let bind_group_desc = BindGroupDescriptor {
                 layout: bind_group_layout_id,
                 entries: bind_group_entries,
+                label: None,
             };
             
             let bind_group_id = backend.create_bind_group(&bind_group_desc)?;
@@ -724,15 +730,16 @@ impl RenderEngine {
             // Create pipeline layout
             let pipeline_layout = PipelineLayout {
                 bind_group_layouts: vec![self.resources.bind_group_layout_id.unwrap()],
+                push_constant_ranges: Vec::new(),
             };
             
             // Create render pipeline with current blend mode
             if let Some(shader_id) = self.shader_id {
                 let pipeline_desc = RenderPipelineDescriptor {
                     vertex_shader: shader_id,
-                    fragment_shader: shader_id,
-                    layout: pipeline_layout,
-                    vertex_attributes: vec![
+                    fragment_shader: Some(shader_id),
+                    layout: Some(pipeline_layout),
+                    vertex_attributes: Some(vec![
                         VertexAttribute {
                             format: VertexFormat::Float32x2,
                             offset: 0,
@@ -748,9 +755,11 @@ impl RenderEngine {
                             offset: (2 + 4) * 4, // (2 position + 4 color) * 4 bytes
                             shader_location: 2,
                         },
-                    ],
-                    stride: 12 * 4, // 12 floats per particle
+                    ]),
+                    stride: Some(12 * 4), // 12 floats per particle
                     blend_state: Some(self.blend_mode.to_blend_state()),
+                    label: Some("Particle Pipeline".to_string()),
+                    ..RenderPipelineDescriptor::default()
                 };
                 
                 let pipeline_id = backend.create_pipeline(&pipeline_desc)?;
@@ -768,71 +777,80 @@ impl RenderEngine {
         if let (Some(backend), Some(target)) = (&mut self.backend, &self.target) {
             // Rebuild pipeline if needed
             if self.pipeline_needs_rebuild {
-                self.create_or_update_pipeline()?;
-            }
-            
-            // Update particles
-            self.particles.update(self.width as f32, self.height as f32);
-            self.frame_count += 1;
-            
-            // Update particle buffer if needed
-            if self.particles.updated {
-                let particle_data = self.particles.prepare_buffer_data();
+                // バックエンドとターゲットを一時的に解放
+                std::mem::drop(backend);
+                std::mem::drop(target);
                 
-                if let Some(buffer_id) = self.resources.particle_buffer_id {
-                    // Check if we need to resize the buffer
-                    if particle_data.len() as u64 > backend.get_buffer_size(buffer_id)? {
-                        // Destroy old buffer
-                        backend.destroy_buffer(buffer_id)?;
+                // パイプラインを再構築
+                self.create_or_update_pipeline()?;
+                
+                // バックエンドとターゲットを再度取得
+                if let (Some(backend), Some(target)) = (&mut self.backend, &self.target) {
+                    // 以降の処理を続行
+                    // Update particles
+                    self.particles.update(self.width as f32, self.height as f32);
+                    self.frame_count += 1;
+                    
+                    // Update particle buffer if needed
+                    if self.particles.updated {
+                        let particle_data = self.particles.prepare_buffer_data();
                         
-                        // Create new, larger buffer
-                        let buffer_desc = BufferDescriptor {
-                            label: Some("Particle Buffer".to_string()),
-                            size: particle_data.len() as u64,
-                            usage: BufferUsage::VERTEX | BufferUsage::COPY_DST,
-                        };
-                        
-                        let new_buffer_id = backend.create_buffer(&buffer_desc, Some(particle_data))?;
-                        self.resources.particle_buffer_id = Some(new_buffer_id);
-                    } else {
-                        // Update existing buffer
-                        backend.update_buffer(buffer_id, 0, particle_data)?;
+                        if let Some(buffer_id) = self.resources.particle_buffer_id {
+                            // Check if we need to resize the buffer
+                            if particle_data.len() as u64 > backend.get_buffer_size(buffer_id)? {
+                                // Destroy old buffer
+                                backend.destroy_buffer(buffer_id)?;
+                                
+                                // Create new, larger buffer
+                                let buffer_desc = BufferDescriptor {
+                                    label: Some("Particle Buffer".to_string()),
+                                    size: particle_data.len() as u64,
+                                    usage: BufferUsage::VERTEX | BufferUsage::COPY_DST,
+                                };
+                                
+                                let new_buffer_id = backend.create_buffer(&buffer_desc, Some(particle_data))?;
+                                self.resources.particle_buffer_id = Some(new_buffer_id);
+                            } else {
+                                // Update existing buffer
+                                backend.update_buffer(buffer_id, 0, particle_data)?;
+                            }
+                        }
                     }
+                    
+                    // Begin render pass
+                    backend.begin_pass(target.as_ref())?;
+                    
+                    // Clear the screen with the current background color
+                    backend.submit_command(RenderCommand::ClearColor(
+                        [
+                            self.background_color[0],
+                            self.background_color[1],
+                            self.background_color[2],
+                            self.background_color[3],
+                        ]
+                    ))?;
+                    
+                    // Bind the pipeline and resources
+                    if let (Some(pipeline_id), Some(particle_buffer_id), Some(bind_group_id)) = (
+                        self.resources.pipeline_id, 
+                        self.resources.particle_buffer_id,
+                        self.resources.bind_group_id
+                    ) {
+                        backend.submit_command(RenderCommand::BindPipeline(pipeline_id))?;
+                        backend.submit_command(RenderCommand::BindVertexBuffer(particle_buffer_id, 0))?;
+                        backend.submit_command(RenderCommand::BindBindGroup(0, bind_group_id))?;
+                        
+                        // Draw the particles (6 vertices per quad, N instances)
+                        backend.submit_command(RenderCommand::DrawInstanced(6, self.particles.particles.len() as u32, 0, 0))?;
+                    }
+                    
+                    // End render pass
+                    backend.end_pass()?;
+                    
+                    // Submit commands to GPU
+                    backend.flush()?;
                 }
             }
-            
-            // Begin render pass
-            backend.begin_pass(target.as_ref())?;
-            
-            // Clear the screen with the current background color
-            backend.submit_command(RenderCommand::ClearColor(
-                [
-                    self.background_color[0],
-                    self.background_color[1],
-                    self.background_color[2],
-                    self.background_color[3],
-                ]
-            ))?;
-            
-            // Bind the pipeline and resources
-            if let (Some(pipeline_id), Some(particle_buffer_id), Some(bind_group_id)) = (
-                self.resources.pipeline_id, 
-                self.resources.particle_buffer_id,
-                self.resources.bind_group_id
-            ) {
-                backend.submit_command(RenderCommand::BindPipeline(pipeline_id))?;
-                backend.submit_command(RenderCommand::BindVertexBuffer(particle_buffer_id, 0))?;
-                backend.submit_command(RenderCommand::BindBindGroup(0, bind_group_id))?;
-                
-                // Draw the particles (6 vertices per quad, N instances)
-                backend.submit_command(RenderCommand::DrawInstanced(6, self.particles.particles.len() as u32, 0, 0))?;
-            }
-            
-            // End render pass
-            backend.end_pass()?;
-            
-            // Submit commands to GPU
-            backend.flush()?;
         }
         
         Ok(())
