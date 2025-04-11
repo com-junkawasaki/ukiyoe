@@ -887,15 +887,11 @@ pub struct UkiyoeApp {
 impl UkiyoeApp {
     #[wasm_bindgen(constructor)]
     pub fn new(element_id: &str) -> Self {
-        console::log_1(&"Initializing Ukiyoe WASM module...".into());
-        
-        // Initialize WebGPU feature detection
+        // Check for WebGPU support
         let using_wgpu = is_webgpu_supported();
-        if using_wgpu {
-            console::log_1(&"WebGPU is supported! Will use wgpu rendering.".into());
-        } else {
-            console::log_1(&"WebGPU not supported, fallback to HTML rendering.".into());
-        }
+        
+        console::log_1(&format!("Creating Ukiyoe WASM app for element: {}", element_id).into());
+        console::log_1(&format!("WebGPU support detected: {}", if using_wgpu { "Yes" } else { "No" }).into());
         
         Self {
             element_id: element_id.to_string(),
@@ -992,6 +988,8 @@ impl UkiyoeApp {
                         // More specific error if canvas not found
                         if e.to_string().contains("Canvas") {
                             console::log_1(&"Canvas element not found. Make sure the element with id 'ukiyoe-canvas' exists in the DOM".into());
+                        } else if e.to_string().contains("WebGPU") {
+                            console::log_1(&"WebGPU not supported by this browser. Using fallback rendering.".into());
                         }
                     }
                 }
@@ -1005,7 +1003,7 @@ impl UkiyoeApp {
             // Set up resize observer for the canvas
             self.setup_resize_observer();
         } else {
-            console::log_1(&"WebGPU not supported, using HTML fallback".into());
+            console::log_1(&"WebGPU not supported, using HTML fallback rendering".into());
         }
     }
     
@@ -1020,6 +1018,8 @@ impl UkiyoeApp {
                 return Err(JsValue::from_str(&format!("Render error: {:?}", e)));
             }
         }
+        // If not using wgpu, this is a no-op
+        // This allows the animation loop to work regardless of render mode
         Ok(())
     }
     

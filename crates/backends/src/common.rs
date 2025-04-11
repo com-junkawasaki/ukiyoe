@@ -226,7 +226,10 @@ pub enum RenderCommand {
 /// Common render backend trait
 pub trait RenderBackend: Send + Sync {
     /// Initialize the backend
-    fn init(&mut self) -> anyhow::Result<()>;
+    fn init(&mut self) -> anyhow::Result<()> {
+        // Default implementation does nothing
+        Ok(())
+    }
 
     /// Create a window-based render target
     fn create_window_target(&mut self, window: &dyn Any) -> anyhow::Result<Box<dyn RenderTarget>>;
