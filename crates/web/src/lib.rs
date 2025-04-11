@@ -128,6 +128,44 @@ impl Particle {
         }
     }
     
+    // Create with custom parameters
+    fn with_params(x: f32, y: f32, width: f32, height: f32, speed: f32, size_factor: f32) -> Self {
+        let mut rng = rand::thread_rng();
+        
+        // Random position
+        let x = rng.gen_range(0.0..width);
+        let y = rng.gen_range(0.0..height);
+        
+        // Scaled velocity
+        let vx = rng.gen_range(-2.0..2.0) * speed;
+        let vy = rng.gen_range(-2.0..2.0) * speed;
+        
+        // Random color (bright and varied)
+        let hue = rng.gen_range(0.0..360.0);
+        let color = Self::hsv_to_rgb(hue, 0.7, 0.9);
+        
+        // Scaled size
+        let size = rng.gen_range(20.0..50.0) * size_factor;
+        
+        Self {
+            position: [x, y],
+            velocity: [vx, vy],
+            color,
+            size,
+        }
+    }
+    
+    // Scale velocity by factor
+    fn scale_velocity(&mut self, factor: f32) {
+        self.velocity[0] *= factor;
+        self.velocity[1] *= factor;
+    }
+    
+    // Scale size by factor
+    fn scale_size(&mut self, factor: f32) {
+        self.size *= factor;
+    }
+    
     // Update particle position and handle wall bouncing
     fn update(&mut self, width: f32, height: f32) {
         // Update position
@@ -200,6 +238,8 @@ struct ParticleSystem {
     particles: Vec<Particle>,
     vertex_data: Vec<u8>,
     updated: bool,
+    speed_factor: f32,
+    size_factor: f32,
 }
 
 impl ParticleSystem {
@@ -213,6 +253,8 @@ impl ParticleSystem {
             particles,
             vertex_data: Vec::new(),
             updated: true, // Mark as updated to force initial buffer update
+            speed_factor: 1.0,
+            size_factor: 1.0,
         }
     }
     
@@ -225,7 +267,46 @@ impl ParticleSystem {
     
     fn set_count(&mut self, count: usize, width: f32, height: f32) {
         // Resize the particle vector
-        self.particles.resize_with(count, || Particle::new(0.0, 0.0, width, height));
+        self.particles.resize_with(count, || {
+            if self.speed_factor != 1.0 || self.size_factor != 1.0 {
+                Particle::with_params(0.0, 0.0, width, height, self.speed_factor, self.size_factor)
+            } else {
+                Particle::new(0.0, 0.0, width, height)
+            }
+        });
+        self.updated = true;
+    }
+    
+    fn set_speed(&mut self, speed: f32) {
+        self.speed_factor = speed;
+        
+        // Apply to all existing particles
+        for particle in &mut self.particles {
+            // Normalize current velocity
+            let current_speed = (particle.velocity[0].powi(2) + particle.velocity[1].powi(2)).sqrt();
+            if current_speed > 0.0 {
+                let normalized_vx = particle.velocity[0] / current_speed;
+                let normalized_vy = particle.velocity[1] / current_speed;
+                
+                // Apply new speed
+                let new_speed = current_speed * (speed / self.speed_factor);
+                particle.velocity[0] = normalized_vx * new_speed;
+                particle.velocity[1] = normalized_vy * new_speed;
+            }
+        }
+        
+        self.updated = true;
+    }
+    
+    fn set_size(&mut self, size: f32) {
+        let scale_factor = size / self.size_factor;
+        self.size_factor = size;
+        
+        // Apply to all existing particles
+        for particle in &mut self.particles {
+            particle.size *= scale_factor;
+        }
+        
         self.updated = true;
     }
     
@@ -339,6 +420,51 @@ impl Uniforms {
     }
 }
 
+// Blend mode type
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum BlendModeType {
+    Normal,
+    Additive,
+    Subtract,
+    Multiply,
+}
+
+impl BlendModeType {
+    fn to_blend_state(&self) -> BlendState {
+        match self {
+            Self::Normal => BlendState {
+                src_factor: BlendFactor::SrcAlpha,
+                dst_factor: BlendFactor::OneMinusSrcAlpha,
+                operation: BlendOperation::Add,
+            },
+            Self::Additive => BlendState {
+                src_factor: BlendFactor::SrcAlpha,
+                dst_factor: BlendFactor::One,
+                operation: BlendOperation::Add,
+            },
+            Self::Subtract => BlendState {
+                src_factor: BlendFactor::SrcAlpha,
+                dst_factor: BlendFactor::One,
+                operation: BlendOperation::Subtract,
+            },
+            Self::Multiply => BlendState {
+                src_factor: BlendFactor::Dst,
+                dst_factor: BlendFactor::Zero,
+                operation: BlendOperation::Add,
+            },
+        }
+    }
+    
+    fn from_string(s: &str) -> Self {
+        match s.to_lowercase().as_str() {
+            "additive" => Self::Additive,
+            "subtract" => Self::Subtract,
+            "multiply" => Self::Multiply,
+            _ => Self::Normal,
+        }
+    }
+}
+
 // Render engine state
 struct RenderEngine {
     backend: Option<WgpuBackend>,
@@ -352,6 +478,9 @@ struct RenderEngine {
     width: u32,
     height: u32,
     frame_count: u64,
+    blend_mode: BlendModeType,
+    pipeline_needs_rebuild: bool,
+    background_color: [f32; 4],
 }
 
 impl RenderEngine {
@@ -376,6 +505,9 @@ impl RenderEngine {
             width: default_width,
             height: default_height,
             frame_count: 0,
+            blend_mode: BlendModeType::Normal,
+            pipeline_needs_rebuild: false,
+            background_color: [0.1, 0.1, 0.1, 1.0],
         }
     }
 
@@ -519,21 +651,7 @@ impl RenderEngine {
             self.resources.particle_buffer_id = Some(particle_buffer_id);
             
             // Create render pipeline
-            let pipeline_desc = RenderPipelineDescriptor {
-                vertex_shader: shader_id,
-                fragment_shader: shader_id,
-                layout: pipeline_layout,
-                vertex_attributes,
-                stride: 12 * 4, // 12 floats per particle
-                blend_state: Some(BlendState {
-                    src_factor: BlendFactor::SrcAlpha,
-                    dst_factor: BlendFactor::OneMinusSrcAlpha,
-                    operation: BlendOperation::Add,
-                }),
-            };
-            
-            let pipeline_id = backend.create_pipeline(&pipeline_desc)?;
-            self.resources.pipeline_id = Some(pipeline_id);
+            self.create_or_update_pipeline()?;
             
             console::log_1(&"Rendering resources initialized".into());
         }
@@ -541,8 +659,64 @@ impl RenderEngine {
         Ok(())
     }
     
+    fn create_or_update_pipeline(&mut self) -> AnyhowResult<()> {
+        if let Some(backend) = &mut self.backend {
+            // Clean up existing pipeline if it exists
+            if let Some(pipeline_id) = self.resources.pipeline_id {
+                backend.destroy_pipeline(pipeline_id)?;
+                self.resources.pipeline_id = None;
+            }
+            
+            // Create pipeline layout
+            let pipeline_layout = PipelineLayout {
+                bind_group_layouts: vec![self.resources.bind_group_layout_id.unwrap()],
+            };
+            
+            // Create render pipeline with current blend mode
+            if let Some(shader_id) = self.shader_id {
+                let pipeline_desc = RenderPipelineDescriptor {
+                    vertex_shader: shader_id,
+                    fragment_shader: shader_id,
+                    layout: pipeline_layout,
+                    vertex_attributes: vec![
+                        VertexAttribute {
+                            format: VertexFormat::Float32x2,
+                            offset: 0,
+                            shader_location: 0,
+                        },
+                        VertexAttribute {
+                            format: VertexFormat::Float32x4,
+                            offset: 2 * 4, // 2 floats * 4 bytes
+                            shader_location: 1,
+                        },
+                        VertexAttribute {
+                            format: VertexFormat::Float32,
+                            offset: (2 + 4) * 4, // (2 position + 4 color) * 4 bytes
+                            shader_location: 2,
+                        },
+                    ],
+                    stride: 12 * 4, // 12 floats per particle
+                    blend_state: Some(self.blend_mode.to_blend_state()),
+                };
+                
+                let pipeline_id = backend.create_pipeline(&pipeline_desc)?;
+                self.resources.pipeline_id = Some(pipeline_id);
+                
+                console::log_1(&format!("Pipeline created with blend mode: {:?}", self.blend_mode).into());
+            }
+            
+            self.pipeline_needs_rebuild = false;
+        }
+        Ok(())
+    }
+    
     fn render_frame(&mut self) -> AnyhowResult<()> {
         if let (Some(backend), Some(target)) = (&mut self.backend, &self.target) {
+            // Rebuild pipeline if needed
+            if self.pipeline_needs_rebuild {
+                self.create_or_update_pipeline()?;
+            }
+            
             // Update particles
             self.particles.update(self.width as f32, self.height as f32);
             self.frame_count += 1;
@@ -576,8 +750,13 @@ impl RenderEngine {
             // Begin render pass
             backend.begin_pass(target.as_ref())?;
             
-            // Clear the screen
-            backend.submit_command(RenderCommand::ClearColor(0.1, 0.1, 0.1, 1.0))?;
+            // Clear the screen with the current background color
+            backend.submit_command(RenderCommand::ClearColor(
+                self.background_color[0],
+                self.background_color[1],
+                self.background_color[2],
+                self.background_color[3],
+            ))?;
             
             // Bind the pipeline and resources
             if let (Some(pipeline_id), Some(particle_buffer_id), Some(bind_group_id)) = (
@@ -640,6 +819,31 @@ impl RenderEngine {
         console::log_1(&format!("Setting element count to {}", count).into());
         self.element_count = count;
         self.particles.set_count(count, self.width as f32, self.height as f32);
+    }
+    
+    fn set_particle_speed(&mut self, speed: f32) {
+        console::log_1(&format!("Setting particle speed to {}", speed).into());
+        self.particles.set_speed(speed);
+    }
+    
+    fn set_particle_size(&mut self, size: f32) {
+        console::log_1(&format!("Setting particle size to {}", size).into());
+        self.particles.set_size(size);
+    }
+    
+    fn set_blend_mode(&mut self, mode: &str) {
+        let blend_mode = BlendModeType::from_string(mode);
+        console::log_1(&format!("Setting blend mode to {:?}", blend_mode).into());
+        
+        if self.blend_mode != blend_mode {
+            self.blend_mode = blend_mode;
+            self.pipeline_needs_rebuild = true;
+        }
+    }
+    
+    fn set_background_color(&mut self, r: f32, g: f32, b: f32) {
+        console::log_1(&format!("Setting background color to [{}, {}, {}]", r, g, b).into());
+        self.background_color = [r, g, b, 1.0];
     }
     
     fn cleanup(&mut self) -> AnyhowResult<()> {
@@ -863,6 +1067,42 @@ impl UkiyoeApp {
         
         // Leaks memory, but needed to keep closure alive
         closure.forget();
+    }
+    
+    #[wasm_bindgen]
+    pub fn set_particle_speed(&self, speed: f32) {
+        if self.using_wgpu {
+            let render_engine = self.render_engine.clone();
+            let mut engine = render_engine.borrow_mut();
+            engine.set_particle_speed(speed);
+        }
+    }
+    
+    #[wasm_bindgen]
+    pub fn set_particle_size(&self, size: f32) {
+        if self.using_wgpu {
+            let render_engine = self.render_engine.clone();
+            let mut engine = render_engine.borrow_mut();
+            engine.set_particle_size(size);
+        }
+    }
+
+    #[wasm_bindgen]
+    pub fn set_blend_mode(&self, mode: &str) {
+        if self.using_wgpu {
+            let render_engine = self.render_engine.clone();
+            let mut engine = render_engine.borrow_mut();
+            engine.set_blend_mode(mode);
+        }
+    }
+    
+    #[wasm_bindgen]
+    pub fn set_background_color(&self, r: f32, g: f32, b: f32) {
+        if self.using_wgpu {
+            let render_engine = self.render_engine.clone();
+            let mut engine = render_engine.borrow_mut();
+            engine.set_background_color(r, g, b);
+        }
     }
 }
 

@@ -63,6 +63,37 @@
         .webgpu-controls {
             margin-top: 15px;
         }
+        .particle-controls {
+            margin-top: 15px;
+            padding: 10px;
+            border: 1px solid #eee;
+            border-radius: 4px;
+            background-color: #f9f9f9;
+        }
+        .control-group {
+            margin-bottom: 10px;
+        }
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+        }
+        .control-group input[type="range"] {
+            width: 100%;
+        }
+        .radio-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .radio-group label {
+            display: flex;
+            align-items: center;
+            margin-right: 10px;
+            cursor: pointer;
+        }
+        .radio-group input[type="radio"] {
+            margin-right: 5px;
+        }
     </style>
 </head>
 <body>
@@ -85,6 +116,49 @@
         <a href="./">← Back to main page</a> | 
         <a href="./ukiyoe-demo.html">Advanced UI Demo</a> |
         <a href="./performance-comparison.html">Performance Comparison</a>
+    </div>
+
+    <div class="webgpu-controls">
+        <button id="webgpu-toggle">Pause/Resume Rendering</button>
+        <div class="particle-controls">
+            <div class="control-group">
+                <label for="particle-count">Particle Count: <span id="particle-count-value">50</span></label>
+                <input type="range" id="particle-count" min="10" max="500" value="50" step="10">
+            </div>
+            <div class="control-group">
+                <label for="particle-speed">Particle Speed: <span id="particle-speed-value">1.0</span></label>
+                <input type="range" id="particle-speed" min="0.1" max="5.0" value="1.0" step="0.1">
+            </div>
+            <div class="control-group">
+                <label for="particle-size">Particle Size: <span id="particle-size-value">1.0</span></label>
+                <input type="range" id="particle-size" min="0.5" max="3.0" value="1.0" step="0.1">
+            </div>
+            <div class="control-group">
+                <label>Blend Mode:</label>
+                <div class="radio-group">
+                    <label>
+                        <input type="radio" name="blend-mode" value="normal" checked>
+                        Normal
+                    </label>
+                    <label>
+                        <input type="radio" name="blend-mode" value="additive">
+                        Additive
+                    </label>
+                    <label>
+                        <input type="radio" name="blend-mode" value="subtract">
+                        Subtract
+                    </label>
+                    <label>
+                        <input type="radio" name="blend-mode" value="multiply">
+                        Multiply
+                    </label>
+                </div>
+            </div>
+            <div class="control-group">
+                <label for="background-color">Background Color:</label>
+                <input type="color" id="background-color" value="#111111">
+            </div>
+        </div>
     </div>
 
     <script type="module">
@@ -203,6 +277,56 @@
                             canvas.style.maxWidth = '600px';
                         }
                         handleResize();
+                    }
+                });
+
+                document.getElementById('particle-count').addEventListener('input', (e) => {
+                    const count = parseInt(e.target.value);
+                    document.getElementById('particle-count-value').textContent = count;
+                    if (window.app) {
+                        window.app.set_element_count(count);
+                    }
+                });
+                
+                document.getElementById('particle-speed').addEventListener('input', (e) => {
+                    const speed = parseFloat(e.target.value);
+                    document.getElementById('particle-speed-value').textContent = speed.toFixed(1);
+                    if (window.app) {
+                        window.app.set_particle_speed(speed);
+                    }
+                });
+                
+                document.getElementById('particle-size').addEventListener('input', (e) => {
+                    const size = parseFloat(e.target.value);
+                    document.getElementById('particle-size-value').textContent = size.toFixed(1);
+                    if (window.app) {
+                        window.app.set_particle_size(size);
+                    }
+                });
+
+                document.querySelectorAll('input[name="blend-mode"]').forEach(radio => {
+                    radio.addEventListener('change', (e) => {
+                        if (e.target.checked) {
+                            const blendMode = e.target.value;
+                            console.log(`Changing blend mode to: ${blendMode}`);
+                            if (window.app) {
+                                window.app.set_blend_mode(blendMode);
+                            }
+                        }
+                    });
+                });
+
+                document.getElementById('background-color').addEventListener('input', (e) => {
+                    const color = e.target.value;
+                    console.log(`Changing background color to: ${color}`);
+                    
+                    // Convert hex color to RGB components (0-1)
+                    const r = parseInt(color.substr(1, 2), 16) / 255;
+                    const g = parseInt(color.substr(3, 2), 16) / 255;
+                    const b = parseInt(color.substr(5, 2), 16) / 255;
+                    
+                    if (window.app) {
+                        window.app.set_background_color(r, g, b);
                     }
                 });
             } catch (error) {
