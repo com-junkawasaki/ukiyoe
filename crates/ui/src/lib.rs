@@ -30,11 +30,10 @@ mod parser_test;
 mod styling_test;
 #[cfg(test)]
 pub use components::{
-    Accordion, AccordionItem, Attribute, Avatar, Border, Border as BorderProperties, BorderRadius,
-    Button, Card, Checkbox, Color, Container, Dimension, Dropdown, Element, FlexItem, Grid,
+    Accordion, AccordionItem, Attribute, Avatar, Button, Card, Checkbox, Container, Dropdown, FlexItem, Grid,
     GridArea, GridContainer, GridItem, GridSize, GridTrack, Icon, Image, Input, Label, LayoutType,
-    Link, ListDirection, ListView, OverflowType, Panel, Radio, ScrollableContainer, Select,
-    SelectOption, Shadow, Slider, Spacing, StyleProperties, Switch, Text, TextStyle,
+    Link, ListView, OverflowType, Panel, Radio, ScrollableContainer, Select,
+    SelectOption, Shadow, Slider, Switch, Text, TextStyle,
 };
 pub use dsl::{Attribute, Element, Event};
 pub use layout::{AlignItems, FlexDirection, JustifyContent, Layout};
@@ -42,14 +41,14 @@ pub use listview_example::{
     create_basic_list_view, create_horizontal_list_view, create_nested_list_view,
     create_styled_list_view, list_view_demo_app,
 };
-pub use parser::Parser;
-pub use styling::{Style, StyleSheet};
+pub use styling::{
+    Border, BorderStyle, Color, Dimension, Spacing, Style, StyleProperties, TextAlign,
+};
 
 pub mod prelude {
     pub use crate::components::{
-        button, checkbox, container, image, list_view, radio_button, scrollable_container, select,
-        text, text_field, Button, Checkbox, Container, GridContainer, Image, ListView, Modal,
-        RadioButton, ScrollableContainer, Select, Text, TextField,
+        Button, Checkbox, Container, GridContainer, Image, ListView,
+        RadioButton, Select, Text, TextField, BasicContainer,
     };
     pub use crate::dsl::{Attribute, Element, Event};
     pub use crate::layout::{AlignItems, FlexDirection, JustifyContent, Layout};
@@ -74,19 +73,11 @@ pub mod prelude {
 //     Border, BorderStyle, Color, Dimension, Spacing, Style, StyleProperties, TextAlign,
 // };
 
-// #[cfg(test)]
-// mod tests {
-
 // Re-export components for easy use
 pub use components::BasicContainer;
 pub use components::Button;
 pub use components::Text;
 // Add more exports as they're implemented properly
 
-// Re-exports for types
-pub use layout::FlexDirection;
-pub use layout::Layout;
-pub use styling::Color;
-pub use styling::Dimension;
-pub use styling::Spacing;
-pub use styling::StyleProperties;
+// Re-exports for types are already handled in the main exports above
+// No need to re-export these again

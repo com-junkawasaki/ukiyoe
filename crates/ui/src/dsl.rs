@@ -528,6 +528,40 @@ impl Element {
         self
     }
 
+    /// Get a reference to the attributes of this element
+    pub fn get_attributes(&self) -> &[Attribute] {
+        match self {
+            Element::Container { attributes, .. } => attributes,
+            Element::Text { attributes, .. } => attributes,
+            Element::Button { attributes, .. } => attributes,
+            Element::Image { attributes, .. } => attributes,
+            Element::Input { attributes, .. } => attributes,
+            Element::TextField { attributes, .. } => attributes,
+            Element::RadioButton { attributes, .. } => attributes,
+            Element::Select { attributes, .. } => attributes,
+            Element::GridContainer { attributes, .. } => attributes,
+            Element::Modal { attributes, .. } => attributes,
+            Element::Custom { attributes, .. } => attributes,
+        }
+    }
+    
+    /// Get a mutable reference to the attributes of this element
+    pub fn get_attributes_mut(&mut self) -> &mut Vec<Attribute> {
+        match self {
+            Element::Container { attributes, .. } => attributes,
+            Element::Text { attributes, .. } => attributes,
+            Element::Button { attributes, .. } => attributes,
+            Element::Image { attributes, .. } => attributes,
+            Element::Input { attributes, .. } => attributes,
+            Element::TextField { attributes, .. } => attributes,
+            Element::RadioButton { attributes, .. } => attributes,
+            Element::Select { attributes, .. } => attributes,
+            Element::GridContainer { attributes, .. } => attributes,
+            Element::Modal { attributes, .. } => attributes,
+            Element::Custom { attributes, .. } => attributes,
+        }
+    }
+
     // Add other builder methods as needed...
 }
 
