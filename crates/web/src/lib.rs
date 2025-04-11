@@ -14,6 +14,16 @@ use gftd_backends::common::{
 #[cfg(target_arch = "wasm32")]
 use gftd_backends::WasmBackend;
 
+// Import WebAssembly-specific types from the backend
+#[cfg(target_arch = "wasm32")]
+use gftd_backends::wasm_backend::{
+    BlendState, BlendFactor, BlendOperation, BlendComponent,
+    VertexAttribute, BufferDescriptor, BufferUsage,
+    BindGroupLayoutEntry, BindingResource, BindGroupEntry,
+    BindGroupDescriptor, PipelineLayout, RenderPipelineDescriptor,
+    ShaderStage,
+};
+
 // When the `wee_alloc` feature is enabled, use `wee_alloc` as the global allocator.
 #[cfg(feature = "wee_alloc")]
 #[global_allocator]
@@ -430,24 +440,52 @@ impl BlendModeType {
     fn to_blend_state(&self) -> BlendState {
         match self {
             Self::Normal => BlendState {
-                src_factor: BlendFactor::SrcAlpha,
-                dst_factor: BlendFactor::OneMinusSrcAlpha,
-                operation: BlendOperation::Add,
+                color: BlendComponent {
+                    src_factor: BlendFactor::SrcAlpha,
+                    dst_factor: BlendFactor::OneMinusSrcAlpha,
+                    operation: BlendOperation::Add,
+                },
+                alpha: BlendComponent {
+                    src_factor: BlendFactor::SrcAlpha,
+                    dst_factor: BlendFactor::OneMinusSrcAlpha,
+                    operation: BlendOperation::Add,
+                },
             },
             Self::Additive => BlendState {
-                src_factor: BlendFactor::SrcAlpha,
-                dst_factor: BlendFactor::One,
-                operation: BlendOperation::Add,
+                color: BlendComponent {
+                    src_factor: BlendFactor::SrcAlpha,
+                    dst_factor: BlendFactor::One,
+                    operation: BlendOperation::Add,
+                },
+                alpha: BlendComponent {
+                    src_factor: BlendFactor::SrcAlpha,
+                    dst_factor: BlendFactor::One,
+                    operation: BlendOperation::Add,
+                },
             },
             Self::Subtract => BlendState {
-                src_factor: BlendFactor::SrcAlpha,
-                dst_factor: BlendFactor::One,
-                operation: BlendOperation::Subtract,
+                color: BlendComponent {
+                    src_factor: BlendFactor::SrcAlpha,
+                    dst_factor: BlendFactor::One,
+                    operation: BlendOperation::Subtract,
+                },
+                alpha: BlendComponent {
+                    src_factor: BlendFactor::SrcAlpha,
+                    dst_factor: BlendFactor::One,
+                    operation: BlendOperation::Subtract,
+                },
             },
             Self::Multiply => BlendState {
-                src_factor: BlendFactor::Dst,
-                dst_factor: BlendFactor::Zero,
-                operation: BlendOperation::Add,
+                color: BlendComponent {
+                    src_factor: BlendFactor::Dst,
+                    dst_factor: BlendFactor::Zero,
+                    operation: BlendOperation::Add,
+                },
+                alpha: BlendComponent {
+                    src_factor: BlendFactor::Dst,
+                    dst_factor: BlendFactor::Zero,
+                    operation: BlendOperation::Add,
+                },
             },
         }
     }
@@ -564,17 +602,22 @@ impl RenderEngine {
         canvas: &HtmlCanvasElement, 
         backend: &mut WasmBackend
     ) -> AnyhowResult<Box<dyn RenderTarget>> {
-        console::log_1(&"Creating WebGPU surface...".into());
+        // WebAssembly環境での実装
+        #[cfg(target_arch = "wasm32")]
+        {
+            // JsValueを経由して、WasmBackendのcreate_surface_from_jsメソッドを呼び出す
+            let target = backend.create_surface_from_js(
+                &wasm_bindgen::JsValue::from(canvas),
+            )?;
+            
+            Ok(target)
+        }
         
-        // Create a surface target from the canvas
-        let target = backend.create_surface_target(
-            &wasm_bindgen::JsValue::from(canvas),
-            self.width,
-            self.height,
-        )?;
-        
-        console::log_1(&"WebGPU surface created".into());
-        Ok(target)
+        // 非WebAssembly環境では未実装（コンパイル時にエラーになるはず）
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            Err(anyhow!("WebGPU surface creation not implemented for non-WASM targets"))
+        }
     }
     
     fn initialize_rendering_resources(&mut self) -> AnyhowResult<()> {
@@ -763,10 +806,12 @@ impl RenderEngine {
             
             // Clear the screen with the current background color
             backend.submit_command(RenderCommand::ClearColor(
-                self.background_color[0],
-                self.background_color[1],
-                self.background_color[2],
-                self.background_color[3],
+                [
+                    self.background_color[0],
+                    self.background_color[1],
+                    self.background_color[2],
+                    self.background_color[3],
+                ]
             ))?;
             
             // Bind the pipeline and resources
@@ -1053,41 +1098,56 @@ impl UkiyoeApp {
     
     // Setup a resize observer for the canvas
     fn setup_resize_observer(&self) {
-        let window = web_sys::window().unwrap();
-        let document = window.document().unwrap();
+        let window = web_sys::window().expect("no global window exists");
+        let document = window.document().expect("should have a document on window");
         
-        // We'll use a simpler approach with window resize event for now
-        let render_engine = self.render_engine.clone();
-        let app = self.clone();
-        
-        let closure = Closure::wrap(Box::new(move |_e: web_sys::Event| {
-            if let Some(canvas) = document.get_element_by_id("ukiyoe-canvas") {
-                if let Some(canvas_elem) = canvas.dyn_into::<HtmlCanvasElement>().ok() {
-                    let width = canvas_elem.client_width() as u32;
-                    let height = canvas_elem.client_height() as u32;
-                    
-                    // Only resize if dimensions have changed
-                    let do_resize = {
-                        let engine = render_engine.borrow();
-                        width != engine.width || height != engine.height
-                    };
-                    
-                    if do_resize {
-                        if let Err(e) = app.resize(width, height) {
-                            console::log_1(&format!("Error in resize handler: {:?}", e).into());
-                        }
+        if let Some(canvas_element) = document.get_element_by_id("ukiyoe-canvas") {
+            if let Some(element) = canvas_element.dyn_into::<web_sys::Element>().ok() {
+                // If we already set up a resize observer, we don't need to do it again
+                if let Some(observer_attr) = element.get_attribute("data-has-resize-observer") {
+                    if observer_attr == "true" {
+                        return;
                     }
                 }
+                
+                // Mark this element as having a resize observer
+                element.set_attribute("data-has-resize-observer", "true").unwrap_or_else(|_| {
+                    console::warn_1(&"Failed to set resize observer attribute".into());
+                });
+                
+                let render_engine = self.render_engine.clone();
+                
+                // Create a closure that will be called when the canvas is resized
+                let closure = Closure::wrap(Box::new(move |_e: web_sys::Event| {
+                    if let Some(canvas) = document.get_element_by_id("ukiyoe-canvas") {
+                        if let Some(canvas_elem) = canvas.dyn_into::<HtmlCanvasElement>().ok() {
+                            let width = canvas_elem.client_width() as u32;
+                            let height = canvas_elem.client_height() as u32;
+                            
+                            // Adjust the canvas dimensions
+                            canvas_elem.set_width(width);
+                            canvas_elem.set_height(height);
+                            
+                            // Let the engine know about the resize
+                            if let Ok(mut engine) = render_engine.try_borrow_mut() {
+                                if let Err(e) = engine.handle_resize(width, height) {
+                                    console::error_1(&format!("Failed to handle resize: {:?}", e).into());
+                                }
+                            }
+                        }
+                    }
+                }) as Box<dyn FnMut(_)>);
+                
+                // Set up resize observer if available
+                if let Ok(resize_observer) = web_sys::ResizeObserver::new(closure.as_ref().unchecked_ref()) {
+                    resize_observer.observe(&element);
+                }
+                
+                // Leaks memory, but for a resize observer that lives for
+                // the lifetime of the application, this is acceptable
+                closure.forget();
             }
-        }) as Box<dyn FnMut(_)>);
-        
-        window.add_event_listener_with_callback(
-            "resize",
-            closure.as_ref().unchecked_ref(),
-        ).unwrap();
-        
-        // Leaks memory, but needed to keep closure alive
-        closure.forget();
+        }
     }
     
     #[wasm_bindgen]

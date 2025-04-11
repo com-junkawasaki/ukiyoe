@@ -34,6 +34,82 @@ impl WasmBackend {
         self.next_id += 1;
         id
     }
+
+    // バッファ関連のヘルパーメソッド
+    pub fn create_buffer(
+        &mut self,
+        _descriptor: &BufferDescriptor,
+        _data: Option<&[u8]>,
+    ) -> Result<u64> {
+        // 簡易実装: ID を生成して返す
+        Ok(self.generate_id())
+    }
+
+    pub fn update_buffer(
+        &mut self,
+        _buffer_id: u64,
+        _offset: u64,
+        _data: &[u8],
+    ) -> Result<()> {
+        // 簡易実装: 成功を返すだけ
+        Ok(())
+    }
+
+    pub fn destroy_buffer(&mut self, _buffer_id: u64) -> Result<()> {
+        // 簡易実装: 成功を返すだけ
+        Ok(())
+    }
+
+    pub fn get_buffer_size(&mut self, _buffer_id: u64) -> Result<u64> {
+        // 簡易実装: 最大サイズを返す
+        Ok(16 * 1024 * 1024) // 16MB
+    }
+
+    // バインドグループ関連のヘルパーメソッド
+    pub fn create_bind_group_layout(
+        &mut self,
+        _entries: &[BindGroupLayoutEntry],
+    ) -> Result<u64> {
+        // 簡易実装: ID を生成して返す
+        Ok(self.generate_id())
+    }
+
+    pub fn create_bind_group(
+        &mut self,
+        _descriptor: &BindGroupDescriptor,
+    ) -> Result<u64> {
+        // 簡易実装: ID を生成して返す
+        Ok(self.generate_id())
+    }
+
+    // パイプライン関連のヘルパーメソッド
+    pub fn create_pipeline(
+        &mut self,
+        _descriptor: &RenderPipelineDescriptor,
+    ) -> Result<u64> {
+        // 簡易実装: ID を生成して返す
+        Ok(self.generate_id())
+    }
+
+    pub fn destroy_pipeline(&mut self, _pipeline_id: u64) -> Result<()> {
+        // 簡易実装: 成功を返すだけ
+        Ok(())
+    }
+
+    // JsValueからサーフェースを作成するヘルパーメソッド
+    pub fn create_surface_from_js(
+        &mut self,
+        js_value: &web_sys::JsValue,
+    ) -> Result<Box<dyn RenderTarget>> {
+        // JsValueからHtmlCanvasElementに変換
+        let canvas = match js_value.dyn_ref::<HtmlCanvasElement>() {
+            Some(canvas) => canvas,
+            None => return Err(anyhow!("Value is not an HtmlCanvasElement")),
+        };
+
+        // 通常のウィンドウターゲット作成に委譲
+        self.create_window_target(canvas)
+    }
 }
 
 // In WebAssembly, everything is single-threaded so these are safe to implement
@@ -214,14 +290,17 @@ impl RenderBackend for WasmBackend {
 }
 
 // Add buffer and pipeline related types
+#[cfg(target_arch = "wasm32")]
 pub struct BufferDescriptor {
     pub size: u64,
     pub usage: BufferUsage,
     pub label: Option<String>,
 }
 
+#[cfg(target_arch = "wasm32")]
 pub struct BufferUsage(u32);
 
+#[cfg(target_arch = "wasm32")]
 impl BufferUsage {
     pub const VERTEX: Self = Self(1 << 0);
     pub const INDEX: Self = Self(1 << 1);
@@ -234,13 +313,40 @@ impl BufferUsage {
     pub const COPY_DST: Self = Self(1 << 8);
 }
 
+#[cfg(target_arch = "wasm32")]
+impl std::ops::BitOr for BufferUsage {
+    type Output = Self;
+
+    fn bitor(self, rhs: Self) -> Self::Output {
+        Self(self.0 | rhs.0)
+    }
+}
+
 // Pipeline related types
+#[cfg(target_arch = "wasm32")]
 pub struct VertexAttribute {
     pub offset: u64,
     pub shader_location: u32,
     pub format: VertexFormat,
 }
 
+#[cfg(target_arch = "wasm32")]
+pub struct PipelineLayout {
+    pub bind_group_layouts: Vec<u64>,
+    pub push_constant_ranges: Vec<PushConstantRange>,
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Default for PipelineLayout {
+    fn default() -> Self {
+        Self {
+            bind_group_layouts: Vec::new(),
+            push_constant_ranges: Vec::new(),
+        }
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
 pub struct RenderPipelineDescriptor {
     pub vertex_shader: u64,
     pub fragment_shader: Option<u64>,
@@ -251,14 +357,67 @@ pub struct RenderPipelineDescriptor {
     pub fragment: Option<FragmentState>,
     pub layout: Option<PipelineLayout>,
     pub label: Option<String>,
+    
+    // Web特有のフィールド
+    pub vertex_attributes: Option<Vec<VertexAttribute>>,
+    pub stride: Option<u64>,
+    pub blend_state: Option<BlendState>,
 }
 
+#[cfg(target_arch = "wasm32")]
+impl Default for RenderPipelineDescriptor {
+    fn default() -> Self {
+        Self {
+            vertex_shader: 0,
+            fragment_shader: None,
+            vertex_buffers: Vec::new(),
+            primitive: PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: MultisampleState::default(),
+            fragment: None,
+            layout: None,
+            label: None,
+            
+            // Web特有のフィールド
+            vertex_attributes: None,
+            stride: None,
+            blend_state: None,
+        }
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Default for PrimitiveState {
+    fn default() -> Self {
+        Self {
+            topology: PrimitiveTopology::TriangleList,
+            strip_index_format: None,
+            front_face: FrontFace::Ccw,
+            cull_mode: None,
+            polygon_mode: PolygonMode::Fill,
+        }
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Default for MultisampleState {
+    fn default() -> Self {
+        Self {
+            count: 1,
+            mask: !0,
+            alpha_to_coverage_enabled: false,
+        }
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
 pub struct VertexBufferLayout {
     pub array_stride: u64,
     pub step_mode: VertexStepMode,
     pub attributes: Vec<VertexAttribute>,
 }
 
+#[cfg(target_arch = "wasm32")]
 pub enum VertexStepMode {
     Vertex,
     Instance,
@@ -378,6 +537,7 @@ pub struct BlendComponent {
     pub operation: BlendOperation,
 }
 
+#[cfg(target_arch = "wasm32")]
 pub enum BlendFactor {
     Zero,
     One,
@@ -390,6 +550,7 @@ pub enum BlendFactor {
     DstAlpha,
     OneMinusDstAlpha,
     SrcAlphaSaturated,
+    Dst,
 }
 
 pub enum BlendOperation {
@@ -406,11 +567,6 @@ pub enum ColorWrite {
     Blue = 4,
     Alpha = 8,
     All = 15,
-}
-
-pub struct PipelineLayout {
-    pub bind_group_layouts: Vec<u64>,
-    pub push_constant_ranges: Vec<PushConstantRange>,
 }
 
 pub struct PushConstantRange {
@@ -488,10 +644,22 @@ pub enum StorageTextureAccess {
     ReadWrite,
 }
 
+#[cfg(target_arch = "wasm32")]
 pub struct BindGroupDescriptor {
     pub layout: u64,
     pub entries: Vec<BindGroupEntry>,
     pub label: Option<String>,
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Default for BindGroupDescriptor {
+    fn default() -> Self {
+        Self {
+            layout: 0,
+            entries: Vec::new(),
+            label: None,
+        }
+    }
 }
 
 pub struct BindGroupEntry {
@@ -499,6 +667,7 @@ pub struct BindGroupEntry {
     pub resource: BindingResource,
 }
 
+#[cfg(target_arch = "wasm32")]
 pub enum BindingResource {
     Buffer {
         buffer: u64,
@@ -507,6 +676,7 @@ pub enum BindingResource {
     },
     Sampler(u64),
     TextureView(u64),
+    UniformBuffer,
 }
 
 pub struct UniformBuffer<T> {
