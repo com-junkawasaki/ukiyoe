@@ -1,6 +1,6 @@
-# GFTD Render Engine
+# Ukiyoe (Rust ELM Architecture Cross-Platform UI Framework)
 
-GFTD Render Engineは、ELMアーキテクチャと宣言的UIをベースとしたクロスプラットフォーム（Web、デスクトップ、iOS、Android）向けの独自レンダリングエンジンです。外部のウェブビューや既存のUIライブラリに依存せず、Rustで実装された完全な独自レンダリングシステムを構築することを目指しています。
+Ukiyoeは、ELMアーキテクチャと宣言的UIをベースとしたクロスプラットフォーム（Web、デスクトップ、iOS、Android）向けの独自レンダリングエンジンです。外部のウェブビューや既存のUIライブラリに依存せず、Rustで実装された完全な独自レンダリングシステムを構築することを目指しています。
 
 ## デモサイト
 
@@ -11,7 +11,7 @@ UI フレームワークの機能を体験できるデモサイトを GitHub Pag
 - **Text**: 様々なスタイリングオプションを持つテキスト要素
 - **Modal**: 重要な情報を表示したり、ユーザー入力を収集するためのモーダルダイアログ
 
-**デモサイト**: [https://yourusername.github.io/render.gftd.co.jp](https://yourusername.github.io/render.gftd.co.jp)
+**デモサイト**: [https://jun784.github.io/ukiyo](https://jun784.github.io/ukiyo.co.jp)
 
 デモサイトのソースコードは `docs/` ディレクトリにあります。実際の実装では WebAssembly (WASM) を使用してレンダリングしますが、デモでは HTML/CSS/JavaScript でコンポーネントの外観と動作をシミュレートしています。
 
