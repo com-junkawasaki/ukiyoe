@@ -1,0 +1,18 @@
+[build]
+target = "index.html"
+dist = "dist"
+public_url = "/"
+# Explicitly specify the crate to build
+target_dir = "../../target"
+
+[watch]
+watch = ["src", "index.html", "Cargo.toml"]
+
+[serve]
+port = 8011
+
+# This tells Trunk which crate to build
+[[hooks]]
+stage = "pre_build"
+command = "cargo"
+command_arguments = ["build", "--package", "ukiyoe-web", "--lib"] 

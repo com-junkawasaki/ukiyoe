@@ -265,6 +265,14 @@ impl RenderBackend for WgpuBackend {
         Ok(())
     }
 
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
     fn create_window_target(&mut self, window: &dyn Any) -> Result<Box<dyn RenderTarget>> {
         // Ensure adapter and device/queue are initialized
         futures::executor::block_on(self.ensure_adapter_initialized())?;
