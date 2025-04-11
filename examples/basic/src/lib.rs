@@ -15,6 +15,12 @@ pub struct CounterModel {
     // History for undo functionality
     pub history: Vec<i32>,
     pub history_position: usize,
+    // Tab container state
+    pub active_tab: usize,
+    // Accordion state
+    pub expanded_sections: Vec<bool>,
+    // Show components demo
+    pub show_components_demo: bool,
 }
 
 impl Model for CounterModel {
@@ -30,6 +36,9 @@ pub enum CounterMessage {
     Undo,
     Redo,
     ToggleStats,
+    ChangeTab(usize),
+    ToggleSection(usize),
+    ToggleComponentsDemo,
 }
 
 impl Message for CounterMessage {}
@@ -100,6 +109,20 @@ impl Update<CounterModel, CounterMessage> for CounterUpdater {
             CounterMessage::ToggleStats => {
                 new_model.show_stats = !new_model.show_stats;
                 new_model.last_action = Some("Toggled Stats".to_string());
+            }
+            CounterMessage::ChangeTab(tab_index) => {
+                new_model.active_tab = *tab_index;
+                new_model.last_action = Some(format!("Changed Tab to {}", tab_index));
+            }
+            CounterMessage::ToggleSection(section_index) => {
+                if section_index < &new_model.expanded_sections.len() {
+                    new_model.expanded_sections[*section_index] = !new_model.expanded_sections[*section_index];
+                    new_model.last_action = Some(format!("Toggled Section {}", section_index));
+                }
+            }
+            CounterMessage::ToggleComponentsDemo => {
+                new_model.show_components_demo = !new_model.show_components_demo;
+                new_model.last_action = Some("Toggled Components Demo".to_string());
             }
         }
 

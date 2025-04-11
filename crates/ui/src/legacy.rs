@@ -34,6 +34,18 @@ pub enum ElementLegacy {
         is_open: bool,
         events: Vec<Event>,
     },
+    TabContainer {
+        attributes: Vec<Attribute>,
+        tabs: Vec<(String, ElementLegacy)>,
+        active_tab: usize,
+        events: Vec<Event>,
+    },
+    Accordion {
+        attributes: Vec<Attribute>,
+        items: Vec<(String, ElementLegacy, bool)>,
+        allow_multiple: bool,
+        events: Vec<Event>,
+    },
     Custom {
         name: String,
         attributes: Vec<Attribute>,
@@ -143,6 +155,80 @@ fn compile(&self) -> String {
             
             // Close dialog and overlay
             html.push_str("</div></div>");
+            html
+        },
+        ElementLegacy::TabContainer { attributes, tabs, active_tab, events } => {
+            // Container for the entire tab component
+            let mut html = String::from("<div class=\"tab-container\"");
+            html.push_str(&format_attributes(attributes));
+            html.push_str(&format_events(events));
+            html.push_str(">");
+            
+            // Tab headers
+            html.push_str("<div class=\"tab-headers\">");
+            for (index, (label, _)) in tabs.iter().enumerate() {
+                html.push_str(&format!(
+                    "<div class=\"tab-header{}\"{}>{}</div>",
+                    if index == *active_tab { " active" } else { "" },
+                    if !events.is_empty() { 
+                        format!(" data-tab-index=\"{}\" {}", index, format_events(&[events[0].clone()])) 
+                    } else { 
+                        String::new() 
+                    },
+                    label
+                ));
+            }
+            html.push_str("</div>");
+            
+            // Tab content
+            html.push_str("<div class=\"tab-content\">");
+            for (index, (_, content)) in tabs.iter().enumerate() {
+                html.push_str(&format!(
+                    "<div class=\"tab-panel{}\">{}</div>",
+                    if index == *active_tab { " active" } else { " hidden" },
+                    content.compile()
+                ));
+            }
+            html.push_str("</div>");
+            
+            html.push_str("</div>");
+            html
+        },
+        ElementLegacy::Accordion { attributes, items, allow_multiple, events } => {
+            // Container for the accordion
+            let mut html = String::from("<div class=\"accordion\"");
+            html.push_str(&format_attributes(attributes));
+            
+            // Add data attribute for allow_multiple
+            html.push_str(&format!(" data-allow-multiple=\"{}\"", if *allow_multiple { "true" } else { "false" }"));
+            
+            html.push_str(&format_events(events));
+            html.push_str(">");
+            
+            // Accordion items
+            for (index, (label, content, is_expanded)) in items.iter().enumerate() {
+                // Item container
+                html.push_str(&format!("<div class=\"accordion-item\" data-index=\"{}\">", index));
+                
+                // Item header
+                html.push_str(&format!(
+                    "<div class=\"accordion-header\"{}>{}<span class=\"accordion-icon\">{}</span></div>",
+                    if !events.is_empty() { format_events(&[events[0].clone()]) } else { String::new() },
+                    label,
+                    if *is_expanded { "▼" } else { "▶" }
+                ));
+                
+                // Item content
+                html.push_str(&format!(
+                    "<div class=\"accordion-content{}\">{}</div>",
+                    if *is_expanded { "" } else { " hidden" },
+                    content.compile()
+                ));
+                
+                html.push_str("</div>");
+            }
+            
+            html.push_str("</div>");
             html
         },
         ElementLegacy::Custom { name, attributes, children, events } => {

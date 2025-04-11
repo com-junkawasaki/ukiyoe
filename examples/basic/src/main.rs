@@ -12,8 +12,8 @@ use gftd_core::{App, ElmApp, Message, Model, Update, View};
 use gftd_pal::{Event, EventLoop, WindowEvent};
 #[cfg(feature = "ui")]
 use gftd_ui::{
-    AlignItems, Button, Color, Container, Element, FlexDirection, JustifyContent, Layout,
-    ListDirection, ListView, Style, Text,
+    Accordion, AlignItems, Button, Color, Container, Dimension, Element, FlexDirection, 
+    JustifyContent, Layout, ListDirection, ListView, Style, StyleProperties, TabContainer, Text,
 };
 
 // Import the model and updater from our lib.rs
@@ -57,6 +57,9 @@ impl View<CounterModel> for CounterViewer {
         if old_model.show_stats != new_model.show_stats
             || old_model.history.len() != new_model.history.len()
             || old_model.history_position != new_model.history_position
+            || old_model.active_tab != new_model.active_tab
+            || old_model.expanded_sections != new_model.expanded_sections
+            || old_model.show_components_demo != new_model.show_components_demo
         {
             let new_scene = self.view(new_model)?;
             let modified = new_scene.nodes.keys().cloned().collect();
@@ -211,10 +214,171 @@ fn create_main_container(model: &CounterModel) -> Element {
             "Show Stats"
         })
         .on_click(CounterMessage::ToggleStats)
-        .with_style(Style::new().margin_top(20.0)),
+        .with_style(Style::new().margin_top(10.0)),
     );
 
+    // Toggle components demo button
+    container = container.with_child(
+        Button::new(if model.show_components_demo {
+            "Hide Components Demo"
+        } else {
+            "Show Components Demo"
+        })
+        .on_click(CounterMessage::ToggleComponentsDemo)
+        .with_style(Style::new().margin_top(10.0)),
+    );
+
+    // Add Components Demo if enabled
+    if model.show_components_demo {
+        container = container.with_child(create_components_demo(model));
+    }
+
     container.into()
+}
+
+// Helper function to create components demo
+#[cfg(feature = "ui")]
+fn create_components_demo(model: &CounterModel) -> Element {
+    // Create a container for the components demo
+    let demo_container = Container::new()
+        .with_layout(Layout::new().direction(FlexDirection::Column).spacing(20.0))
+        .with_style(
+            Style::new()
+                .margin_top(30.0)
+                .padding(20.0)
+                .background_color(Color::rgb(0.95, 0.95, 0.95))
+                .border(1.0, Color::rgb(0.8, 0.8, 0.8))
+                .border_radius(5.0)
+        )
+        .with_child(
+            Text::new("UI Components Demo").with_style(
+                Style::new()
+                    .font_size(20.0)
+                    .font_weight("bold")
+                    .margin_bottom(10.0),
+            )
+        );
+
+    // Create tab container
+    let tab_container = TabContainer::new()
+        .with_tab("Information", 
+            Container::new()
+                .with_style(Style::new().padding(15.0))
+                .with_child(Text::new("This demo shows the new TabContainer component.").with_style(Style::new().font_size(16.0)))
+                .with_child(Text::new("You can click on the tabs to switch between content.").with_style(Style::new().font_size(16.0).margin_top(10.0)))
+                .into()
+        )
+        .with_tab("Counter", 
+            Container::new()
+                .with_style(Style::new().padding(15.0))
+                .with_child(Text::new(format!("Current count: {}", model.count)).with_style(Style::new().font_size(18.0).font_weight("bold")))
+                .with_child(
+                    Container::new()
+                        .with_layout(Layout::new().direction(FlexDirection::Row).spacing(10.0).margin_top(10.0))
+                        .with_child(Button::new("-").on_click(CounterMessage::Decrement))
+                        .with_child(Button::new("+").on_click(CounterMessage::Increment))
+                )
+                .into()
+        )
+        .with_tab("History", 
+            Container::new()
+                .with_style(Style::new().padding(15.0))
+                .with_child(
+                    if model.history.is_empty() {
+                        Text::new("No history available.").with_style(Style::new().font_size(16.0)).into()
+                    } else {
+                        let mut history_list = Container::new()
+                            .with_layout(Layout::new().direction(FlexDirection::Column).spacing(8.0));
+                        
+                        for (index, &value) in model.history.iter().enumerate() {
+                            let is_current = index == model.history_position;
+                            history_list = history_list.with_child(
+                                Container::new()
+                                    .with_style(
+                                        Style::new()
+                                            .background_color(if is_current {
+                                                Color::rgb(0.2, 0.6, 1.0)
+                                            } else {
+                                                Color::rgb(0.9, 0.9, 0.9)
+                                            })
+                                            .padding(8.0)
+                                            .border_radius(4.0)
+                                    )
+                                    .with_child(Text::new(format!("Step {}: Value {}", index + 1, value)).with_style(
+                                        Style::new().font_size(14.0).color(if is_current {
+                                            Color::rgb(1.0, 1.0, 1.0)
+                                        } else {
+                                            Color::rgb(0.2, 0.2, 0.2)
+                                        }),
+                                    ))
+                            );
+                        }
+                        
+                        Container::new()
+                            .with_child(Text::new("History:").with_style(Style::new().font_size(18.0).font_weight("bold").margin_bottom(10.0)))
+                            .with_child(history_list)
+                            .into()
+                    }
+                )
+                .into()
+        )
+        .with_active_tab(model.active_tab)
+        .with_width(Dimension::Percent(100.0))
+        .with_height(Dimension::Pixels(300.0))
+        .with_style(StyleProperties::new().with_attr("border", "1px solid #d0d0d0").with_attr("border-radius", "6px"))
+        .with_on_tab_change("TAB_CHANGED", None);
+    
+    // Create accordion
+    let accordion = Accordion::new()
+        .with_item("About this Demo", 
+            Text::new("This accordion component can be collapsed and expanded. Click the headers to toggle sections.")
+                .with_style(Style::new().padding(15.0).font_size(16.0))
+                .into(),
+            model.expanded_sections.get(0).cloned().unwrap_or(true)
+        )
+        .with_item("Counter Controls", 
+            Container::new()
+                .with_style(Style::new().padding(15.0))
+                .with_child(Text::new(format!("Current count: {}", model.count)).with_style(Style::new().font_size(16.0)))
+                .with_child(
+                    Container::new()
+                        .with_layout(Layout::new().direction(FlexDirection::Row).spacing(10.0).margin_top(10.0))
+                        .with_child(Button::new("-").on_click(CounterMessage::Decrement))
+                        .with_child(Button::new("Reset").on_click(CounterMessage::Reset))
+                        .with_child(Button::new("+").on_click(CounterMessage::Increment))
+                )
+                .into(),
+            model.expanded_sections.get(1).cloned().unwrap_or(false)
+        )
+        .with_item("History Actions", 
+            Container::new()
+                .with_style(Style::new().padding(15.0))
+                .with_child(Text::new("You can undo and redo counter operations:").with_style(Style::new().font_size(16.0)))
+                .with_child(
+                    Container::new()
+                        .with_layout(Layout::new().direction(FlexDirection::Row).spacing(10.0).margin_top(10.0))
+                        .with_child(Button::new("Undo").on_click(CounterMessage::Undo))
+                        .with_child(Button::new("Redo").on_click(CounterMessage::Redo))
+                )
+                .into(),
+            model.expanded_sections.get(2).cloned().unwrap_or(false)
+        )
+        .with_width(Dimension::Percent(100.0))
+        .with_style(StyleProperties::new().with_attr("border", "1px solid #d0d0d0").with_attr("border-radius", "6px").with_attr("margin-top", "20px"))
+        .with_on_toggle("SECTION_TOGGLED", None);
+
+    // Add components to demo container
+    let demo_container = demo_container
+        .with_child(
+            Text::new("TabContainer Example:").with_style(Style::new().font_size(16.0).font_weight("bold").margin_top(10.0))
+        )
+        .with_child(tab_container)
+        .with_child(
+            Text::new("Accordion Example:").with_style(Style::new().font_size(16.0).font_weight("bold").margin_top(20.0))
+        )
+        .with_child(accordion);
+
+    demo_container.into()
 }
 
 // Helper function to convert Element to Scene
@@ -246,6 +410,22 @@ fn element_to_scene(element: &Element, parent_id: NodeId, scene: &mut Scene) -> 
                     content,
                     font_size: 16.0,
                     color: [0.0, 0.0, 0.0, 1.0],
+                };
+            }
+            "tab-container" => {
+                // Create a container for the tab component
+                node.visual = VisualData::Rectangle {
+                    width: element.get_attribute("width").map(|a| a.to_f64().unwrap_or(300.0)).unwrap_or(300.0),
+                    height: element.get_attribute("height").map(|a| a.to_f64().unwrap_or(200.0)).unwrap_or(200.0),
+                    color: [0.95, 0.95, 0.95, 1.0],
+                };
+            }
+            "accordion" => {
+                // Create a container for the accordion component
+                node.visual = VisualData::Rectangle {
+                    width: element.get_attribute("width").map(|a| a.to_f64().unwrap_or(300.0)).unwrap_or(300.0),
+                    height: element.get_attribute("height").map(|a| a.to_f64().unwrap_or(200.0)).unwrap_or(200.0),
+                    color: [0.95, 0.95, 0.95, 1.0],
                 };
             }
             _ => {}
@@ -315,13 +495,16 @@ fn main() -> Result<()> {
     // Create render target
     let target = backend.create_window_target(&window)?;
 
-    // Create model
+    // Create model with initial tab container and accordion state
     let model = CounterModel {
         count: 0,
         show_stats: false,
         last_action: None,
         history: Vec::new(),
         history_position: 0,
+        active_tab: 0,
+        expanded_sections: vec![true, false, false], // First section expanded by default
+        show_components_demo: false,
     };
 
     // Create viewer and updater
