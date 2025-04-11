@@ -1,0 +1,19 @@
+{
+  "name": "ukiyoe-web",
+  "type": "module",
+  "collaborators": [
+    "Ukiyoe Team"
+  ],
+  "description": "Web frontend for Ukiyoe Render Engine",
+  "version": "0.1.0",
+  "files": [
+    "ukiyoe_web_bg.wasm",
+    "ukiyoe_web.js",
+    "ukiyoe_web.d.ts"
+  ],
+  "main": "ukiyoe_web.js",
+  "types": "ukiyoe_web.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}
