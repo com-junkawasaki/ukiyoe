@@ -74,8 +74,27 @@ The site is a simple static website with the following files:
 - `index.html` - Main landing page
 - `styles.css` - Styling for the site
 - `script.js` - Simple JavaScript for animations and interactions
+- `wasm-test.html` - Basic WebAssembly demo page
+- `ukiyoe-demo.html` - Advanced UI components demo page
 - `.nojekyll` - File to disable Jekyll processing on GitHub Pages
-- `wasm/` - Directory for WebAssembly modules (to be added)
+- `wasm/` - Directory for WebAssembly modules
+
+## Demo Pages
+
+### Simple WASM Demo (`wasm-test.html`)
+
+A basic demonstration of the Ukiyoe WebAssembly module with:
+- Simple button creation
+- State management
+- Basic UI rendering
+
+### Advanced UI Demo (`ukiyoe-demo.html`)
+
+A more complex demonstration featuring:
+- Multiple UI component types (text, cards, progress bars)
+- Component styling with custom colors
+- Two separate demo panels showing different aspects of the library
+- Interactive controls for component management
 
 ## Deployment
 
