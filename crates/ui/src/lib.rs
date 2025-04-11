@@ -4,11 +4,13 @@
 
 pub mod components;
 pub mod dsl;
+pub mod form_validation;
 pub mod layout;
 pub mod listview_example;
 pub mod tab_accordion_example;
 pub mod parser;
 pub mod styling;
+pub mod animation;
 
 #[cfg(not(feature = "core"))]
 pub mod mock;
@@ -17,6 +19,8 @@ pub mod mock;
 mod components_test;
 #[cfg(test)]
 mod dsl_test;
+#[cfg(test)]
+mod form_validation_test;
 #[cfg(test)]
 mod layout_test;
 #[cfg(test)]
@@ -30,6 +34,8 @@ mod parser_test;
 #[cfg(test)]
 mod styling_test;
 #[cfg(test)]
+mod animation_test;
+#[cfg(test)]
 pub use components::{
     Accordion, AccordionItem, Attribute, Avatar, Button, Card, Checkbox, Container, Dropdown, FlexItem, Grid,
     GridArea, GridContainer, GridItem, GridSize, GridTrack, Icon, Image, Input, Label, LayoutType,
@@ -37,6 +43,7 @@ pub use components::{
     SelectOption, Shadow, Slider, Switch, TabContainer, Text, TextStyle,
 };
 pub use dsl::{Attribute, Element, Event};
+pub use form_validation::{FormField, FormState, FormValidator, ValidationResult, ValidationRule};
 pub use layout::{AlignItems, FlexDirection, JustifyContent, Layout};
 pub use listview_example::{
     create_basic_list_view, create_horizontal_list_view, create_nested_list_view,
@@ -58,9 +65,14 @@ pub mod prelude {
         RadioButton, Select, TabContainer, Text, TextField, BasicContainer,
     };
     pub use crate::dsl::{Attribute, Element, Event};
+    pub use crate::form_validation::{FormField, FormState, FormValidator, ValidationRule};
     pub use crate::layout::{AlignItems, FlexDirection, JustifyContent, Layout};
     pub use crate::styling::{
         Border, BorderStyle, Color, Dimension, Spacing, Style, StyleProperties, TextAlign,
+    };
+    pub use crate::animation::{
+        Animation, AnimationManager, AnimationProperty, AnimationState, 
+        EasingFunction, Transition, TransitionType, SlideDirection
     };
 }
 
