@@ -19,6 +19,14 @@ log = "0.4"
 # Optional: smaller code size
 wee_alloc = { version = "0.4.5", optional = true }
 
+# Ukiyoe backend
+ukiyoe-backends = { path = "../backends" }
+ukiyoe-core = { path = "../core" }
+ukiyoe-ui = { path = "../ui" }
+wgpu = { version = "0.18", features = ["webgpu"] }
+pollster = "0.3"
+anyhow = "1.0"
+
 [dependencies.web-sys]
 version = "0.3"
 features = [
@@ -26,8 +34,32 @@ features = [
     "Document",
     "Element",
     "HtmlElement",
+    "HtmlCanvasElement",
     "Node",
     "Window",
+    # WebGPU features
+    "Gpu",
+    "GpuAdapter",
+    "GpuAddressMode",
+    "GpuBindGroup",
+    "GpuBindGroupLayout",
+    "GpuBuffer",
+    "GpuBufferUsage",
+    "GpuCanvasContext",
+    "GpuCanvasAlphaMode",
+    "GpuCanvasConfiguration",
+    "GpuCompareFunction",
+    "GpuDevice",
+    "GpuDeviceDescriptor",
+    "GpuFilterMode",
+    "GpuRenderPassEncoder",
+    "GpuRenderPipeline",
+    "GpuSampler",
+    "GpuShaderModule",
+    "GpuTexture",
+    "GpuTextureFormat",
+    "GpuTextureView",
+    "Navigator",
 ]
 
 [features]

@@ -40,6 +40,17 @@
         .nav a:hover {
             text-decoration: underline;
         }
+        #ukiyoe-canvas {
+            display: block;
+            border: 1px solid #ddd;
+            background-color: #f5f5f5;
+            margin-top: 10px;
+        }
+        .render-info {
+            margin-top: 10px;
+            font-style: italic;
+            color: #666;
+        }
     </style>
 </head>
 <body>
@@ -63,6 +74,32 @@
     <script type="module">
         import init, { UkiyoeApp } from './wasm/ukiyoe_web.js';
 
+        let animationFrameId = null;
+        
+        // Check WebGPU support
+        function checkWebGPUSupport() {
+            return 'gpu' in navigator;
+        }
+        
+        // Function to update animation frames for WebGPU rendering
+        function updateAnimationFrame() {
+            try {
+                window.app.render_wgpu_frame();
+                animationFrameId = requestAnimationFrame(updateAnimationFrame);
+            } catch (error) {
+                console.error("Error in animation frame:", error);
+                cancelAnimationFrame(animationFrameId);
+                
+                const demoContainer = document.getElementById('wasm-demo');
+                demoContainer.innerHTML += `
+                    <div class="error">
+                        <p>Error in WebGPU rendering:</p>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
         async function run() {
             try {
                 console.log("Initializing WASM module...");
@@ -72,10 +109,22 @@
                 const demoContainer = document.getElementById('wasm-demo');
                 demoContainer.innerHTML = '<div>WASM module loaded successfully!</div>';
                 
+                const isWebGPUSupported = checkWebGPUSupport();
+                console.log("WebGPU support:", isWebGPUSupported ? "Yes" : "No");
+                
                 window.app = new UkiyoeApp('wasm-demo');
                 window.app.init();
                 
                 renderApp();
+                
+                // If WebGPU is supported, start animation loop
+                if (isWebGPUSupported) {
+                    // Start the animation frame after a short delay to ensure everything is initialized
+                    setTimeout(() => {
+                        console.log("Starting WebGPU animation loop");
+                        updateAnimationFrame();
+                    }, 500);
+                }
                 
                 document.getElementById('add-button').addEventListener('click', () => {
                     const buttonNames = [
@@ -95,9 +144,22 @@
                 });
                 
                 document.getElementById('reset').addEventListener('click', () => {
+                    // Cancel any existing animation frame
+                    if (animationFrameId) {
+                        cancelAnimationFrame(animationFrameId);
+                        animationFrameId = null;
+                    }
+                    
                     window.app = new UkiyoeApp('wasm-demo');
                     window.app.init();
                     renderApp();
+                    
+                    // Restart animation if WebGPU is supported
+                    if (isWebGPUSupported) {
+                        setTimeout(() => {
+                            updateAnimationFrame();
+                        }, 500);
+                    }
                 });
             } catch (error) {
                 console.error("Error loading WASM module:", error);
@@ -113,6 +175,15 @@
         function renderApp() {
             const demoContainer = document.getElementById('wasm-demo');
             demoContainer.innerHTML = window.app.render();
+            
+            // Add information about the rendering mode
+            const isWebGPUSupported = checkWebGPUSupport();
+            const renderInfo = document.createElement('div');
+            renderInfo.className = 'render-info';
+            renderInfo.textContent = isWebGPUSupported 
+                ? 'Rendering mode: WebGPU (hardware accelerated)'
+                : 'Rendering mode: HTML (fallback)';
+            demoContainer.appendChild(renderInfo);
             
             document.querySelectorAll('.ukiyoe-button').forEach(button => {
                 button.addEventListener('click', () => {
