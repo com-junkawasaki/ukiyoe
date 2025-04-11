@@ -184,7 +184,9 @@
                 <h2>WebGPU/WASM Rendering</h2>
                 <div class="fps-counter" id="wasm-fps">0 FPS</div>
             </div>
-            <div class="render-area" id="wasm-container"></div>
+            <div class="render-area" id="wasm-container">
+                <div style="padding: 20px; text-align: center;">WASM initializing...</div>
+            </div>
         </div>
     </div>
 
@@ -223,7 +225,25 @@
     </div>
 
     <script type="module">
-        import init, { UkiyoeApp } from './wasm/ukiyoe_web.js';
+        // First, attempt to import the WASM module
+        import('./wasm/ukiyoe_web.js')
+            .then(module => {
+                const { default: initWasm, UkiyoeApp } = module;
+                // Once imported, initialize the app
+                initWasm().then(() => {
+                    console.log("WASM module initialized");
+                    setupApp(UkiyoeApp);
+                }).catch(error => {
+                    console.error("Failed to initialize WASM:", error);
+                    document.getElementById('wasm-container').innerHTML = 
+                        `<div style="padding: 20px; color: red;">Error initializing WASM: ${error.message}</div>`;
+                });
+            })
+            .catch(error => {
+                console.error("Error importing WASM module:", error);
+                document.getElementById('wasm-container').innerHTML = 
+                    `<div style="padding: 20px; color: red;">Error importing WASM module: ${error.message}</div>`;
+            });
 
         // Performance tracking variables
         let cssFrameCount = 0;
@@ -252,49 +272,49 @@
             return 'gpu' in navigator;
         }
         
-        // Initialize the demo
-        async function initDemo() {
-            try {
-                console.log("Initializing WASM module...");
-                await init();
-                console.log("WASM module initialized");
+        // Setup the application after WASM is loaded
+        function setupApp(UkiyoeApp) {
+            // Set up event listeners
+            document.getElementById('start-test').addEventListener('click', startTest);
+            document.getElementById('stop-test').addEventListener('click', stopTest);
+            document.getElementById('reset-test').addEventListener('click', resetTest);
+            
+            const elementCountSlider = document.getElementById('element-count');
+            elementCountSlider.addEventListener('input', function() {
+                elementCount = parseInt(this.value);
+                document.getElementById('element-count-value').textContent = elementCount;
                 
-                // Set up event listeners
-                document.getElementById('start-test').addEventListener('click', startTest);
-                document.getElementById('stop-test').addEventListener('click', stopTest);
-                document.getElementById('reset-test').addEventListener('click', resetTest);
+                if (isRunning) {
+                    resetTest();
+                    startTest();
+                }
+            });
+            
+            // Initialize the performance graph
+            initPerformanceGraph();
+            
+            // Initialize WebGPU if supported
+            if (checkWebGPUSupport()) {
+                console.log("WebGPU is supported!");
                 
-                const elementCountSlider = document.getElementById('element-count');
-                elementCountSlider.addEventListener('input', function() {
-                    elementCount = parseInt(this.value);
-                    document.getElementById('element-count-value').textContent = elementCount;
-                    
-                    if (isRunning) {
-                        resetTest();
-                        startTest();
-                    }
-                });
-                
-                // Initialize the performance graph
-                initPerformanceGraph();
-                
-                // Initialize WebGPU if supported
-                if (checkWebGPUSupport()) {
-                    console.log("WebGPU is supported!");
+                try {
                     wasmApp = new UkiyoeApp('wasm-container');
                     wasmApp.init();
-                } else {
-                    console.log("WebGPU is not supported");
+                    
+                    // Set window.app for consistent API usage
+                    window.app = wasmApp;
+                    
                     document.getElementById('wasm-container').innerHTML = 
-                        '<div style="padding: 20px; text-align: center;">WebGPU not supported in your browser</div>';
+                        '<div style="padding: 20px; text-align: center;">WebGPU ready. Click "Start Test" to begin.</div>';
+                } catch (error) {
+                    console.error("Error initializing WebGPU:", error);
+                    document.getElementById('wasm-container').innerHTML = 
+                        `<div style="padding: 20px; color: red;">Error initializing WebGPU: ${error.message}</div>`;
                 }
-                
-            } catch (error) {
-                console.error("Error initializing:", error);
-                document.getElementById('css-container').innerHTML = 
-                    `<div style="padding: 20px; color: red;">Error: ${error.message}</div>`;
+            } else {
+                console.log("WebGPU is not supported");
                 document.getElementById('wasm-container').innerHTML = 
-                    `<div style="padding: 20px; color: red;">Error: ${error.message}</div>`;
+                    '<div style="padding: 20px; text-align: center;">WebGPU not supported in your browser</div>';
             }
         }
         
@@ -378,9 +398,15 @@
                 wasmLastFrameTime = timestamp;
                 wasmFrameCount++;
                 
-                // Call WASM to render a frame
-                if (wasmApp) {
-                    wasmApp.render_wgpu_frame();
+                // Try different approaches to render a frame
+                if (window.app && typeof window.app.render_wgpu_frame === 'function') {
+                    window.app.render_wgpu_frame();
+                } else if (wasmApp && typeof wasmApp.render === 'function') {
+                    // Fallback to render method if render_wgpu_frame is not available
+                    document.getElementById('wasm-container').innerHTML = wasmApp.render();
+                } else {
+                    // Just let the animation loop run without actual rendering
+                    console.log("No rendering method available");
                 }
                 
                 // Update performance graph
@@ -454,24 +480,33 @@
         // Initialize the WebGPU elements through WASM
         function createWasmElements() {
             if (wasmApp) {
-                // Check if the method exists, otherwise use an alternative approach
-                if (typeof wasmApp.set_element_count === 'function') {
-                    // Use the native method if available
-                    wasmApp.set_element_count(elementCount);
-                } else {
-                    // Workaround: Create multiple buttons to simulate elements
-                    console.log("Using workaround for element count");
-                    // Clear existing elements first
-                    wasmApp = new UkiyoeApp('wasm-container');
-                    wasmApp.init();
-                    
-                    // Add buttons based on element count (limited to a reasonable number)
-                    const actualCount = Math.min(elementCount, 500);
-                    for (let i = 0; i < actualCount; i++) {
-                        // Create a unique ID for each element
-                        const buttonId = `element-${i}`;
-                        wasmApp.add_button(buttonId, () => {});
+                try {
+                    // Check if the method exists, otherwise use an alternative approach
+                    if (typeof wasmApp.set_element_count === 'function') {
+                        // Use the native method if available
+                        wasmApp.set_element_count(elementCount);
+                    } else {
+                        // Workaround: Create multiple buttons to simulate elements
+                        console.log("Using workaround for element count");
+                        
+                        // Clear existing elements first and reinitialize
+                        document.getElementById('wasm-container').innerHTML = ''; // Clear container
+                        wasmApp = new UkiyoeApp('wasm-container');
+                        wasmApp.init();
+                        window.app = wasmApp;
+                        
+                        // Add buttons based on element count (limited to avoid overloading)
+                        const actualCount = Math.min(elementCount, 200);
+                        for (let i = 0; i < actualCount; i++) {
+                            // Create a unique ID for each element
+                            const buttonId = `element-${i}`;
+                            wasmApp.add_button(buttonId, () => {});
+                        }
                     }
+                } catch (error) {
+                    console.error("Error creating WASM elements:", error);
+                    document.getElementById('wasm-container').innerHTML = 
+                        `<div style="padding: 20px; color: red;">Error creating elements: ${error.message}</div>`;
                 }
             }
         }
@@ -481,6 +516,9 @@
             const canvas = document.getElementById('performance-graph');
             const container = document.getElementById('graph-container');
             
+            // Make sure the elements exist before trying to access them
+            if (!canvas || !container) return;
+            
             canvas.width = container.clientWidth;
             canvas.height = container.clientHeight;
             
@@ -489,16 +527,21 @@
             
             // Handle window resize
             window.addEventListener('resize', () => {
-                canvas.width = container.clientWidth;
-                canvas.height = container.clientHeight;
-                updatePerformanceGraph();
+                if (canvas && container) {
+                    canvas.width = container.clientWidth;
+                    canvas.height = container.clientHeight;
+                    updatePerformanceGraph();
+                }
             });
         }
         
         // Update the performance graph with new data
         function updatePerformanceGraph() {
             const canvas = document.getElementById('performance-graph');
+            if (!canvas) return;
+            
             const ctx = canvas.getContext('2d');
+            if (!ctx) return;
             
             // Clear canvas
             ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -512,27 +555,29 @@
         
         // Helper to draw a line on the graph
         function drawGraphLine(ctx, data, color, height) {
-            if (data.length < 2) return;
+            if (!data || data.length < 2) return;
             
             ctx.beginPath();
             ctx.strokeStyle = color;
             ctx.lineWidth = 2;
             
-            const timeRange = data[data.length - 1].time - data[0].time;
-            
-            for (let i = 0; i < data.length; i++) {
-                const x = (i / (data.length - 1)) * ctx.canvas.width;
-                // Scale FPS to fit in the graph (max 120 FPS)
-                const y = height - (Math.min(data[i].fps, 120) / 120) * height;
-                
-                if (i === 0) {
-                    ctx.moveTo(x, y);
-                } else {
-                    ctx.lineTo(x, y);
+            try {
+                for (let i = 0; i < data.length; i++) {
+                    const x = (i / (data.length - 1)) * ctx.canvas.width;
+                    // Scale FPS to fit in the graph (max 120 FPS)
+                    const y = height - (Math.min(data[i].fps, 120) / 120) * height;
+                    
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
                 }
+                
+                ctx.stroke();
+            } catch (error) {
+                console.error("Error drawing graph line:", error);
             }
-            
-            ctx.stroke();
         }
         
         // Start the performance test
@@ -552,15 +597,20 @@
             // Clear graph data
             graphData = { css: [], wasm: [] };
             
-            // Create elements
-            createElements();
-            createWasmElements();
-            
-            // Start animation loops
-            cssAnimationId = requestAnimationFrame(updateCSSAnimation);
-            
-            if (wasmApp) {
-                wasmAnimationId = requestAnimationFrame(updateWasmAnimation);
+            try {
+                // Create elements
+                createElements();
+                createWasmElements();
+                
+                // Start animation loops
+                cssAnimationId = requestAnimationFrame(updateCSSAnimation);
+                
+                if (wasmApp || window.app) {
+                    wasmAnimationId = requestAnimationFrame(updateWasmAnimation);
+                }
+            } catch (error) {
+                console.error("Error starting test:", error);
+                stopTest();
             }
         }
         
@@ -570,8 +620,15 @@
             isRunning = false;
             
             // Stop animation loops
-            cancelAnimationFrame(cssAnimationId);
-            cancelAnimationFrame(wasmAnimationId);
+            if (cssAnimationId) {
+                cancelAnimationFrame(cssAnimationId);
+                cssAnimationId = null;
+            }
+            
+            if (wasmAnimationId) {
+                cancelAnimationFrame(wasmAnimationId);
+                wasmAnimationId = null;
+            }
             
             // Calculate and display final results
             console.log(`CSS: ${cssFps.toFixed(1)} FPS, WASM: ${wasmFps.toFixed(1)} FPS`);
@@ -590,11 +647,20 @@
                     if (typeof wasmApp.cleanup === 'function') {
                         wasmApp.cleanup();
                     }
+                    
                     // Re-initialize the WASM app
                     wasmApp = new UkiyoeApp('wasm-container');
                     wasmApp.init();
+                    
+                    // Update window.app reference
+                    window.app = wasmApp;
+                    
+                    document.getElementById('wasm-container').innerHTML = 
+                        '<div style="padding: 20px; text-align: center;">WebGPU ready. Click "Start Test" to begin.</div>';
                 } catch (error) {
                     console.error("Error resetting WASM app:", error);
+                    document.getElementById('wasm-container').innerHTML = 
+                        `<div style="padding: 20px; color: red;">Error resetting: ${error.message}</div>`;
                 }
             }
             
@@ -602,20 +668,6 @@
             graphData = { css: [], wasm: [] };
             updatePerformanceGraph();
         }
-        
-        // Main initialization
-        // Wait for the module to be available
-        async function run() {
-            try {
-                await initDemo();
-                console.log("Demo is ready");
-            } catch (error) {
-                console.error("Failed to initialize:", error);
-            }
-        }
-        
-        // Start the initialization process when the document is ready
-        document.addEventListener('DOMContentLoaded', run);
     </script>
 </body>
 </html> 
