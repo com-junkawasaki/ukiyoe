@@ -2975,3 +2975,6 @@ impl From<Tooltip> for Element {
         container.into()
     }
 }
+
+// CustomScrollbar コンポーネントを追加
+pub use components::custom_scrollbar::{CustomScrollbar, ScrollbarAppearance, ScrollOrientation};
