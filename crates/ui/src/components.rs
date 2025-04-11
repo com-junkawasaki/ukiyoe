@@ -1915,8 +1915,25 @@ pub struct TabContainer {
     pub height: Option<Dimension>,
     /// Event for tab change
     pub on_tab_change: Option<Event>,
+    /// Event for keyboard navigation
+    pub on_key_navigation: Option<Event>,
     /// Additional attributes
     pub attributes: Vec<Attribute>,
+}
+
+impl Default for TabContainer {
+    fn default() -> Self {
+        Self {
+            tabs: Vec::new(),
+            active_tab: 0,
+            style: None,
+            width: None,
+            height: None,
+            on_tab_change: None,
+            on_key_navigation: None,
+            attributes: Vec::new(),
+        }
+    }
 }
 
 impl TabContainer {
@@ -1932,7 +1949,7 @@ impl TabContainer {
 
     /// Add a tab to the container (builder pattern)
     pub fn with_tab(mut self, label: impl Into<String>, content: impl Into<Element>) -> Self {
-        self.tabs.push((label.into(), content.into()));
+        self.add_tab(label, content);
         self
     }
 
@@ -1960,7 +1977,7 @@ impl TabContainer {
         self
     }
 
-    /// Set the event handler for tab changes
+    /// Set the event handler for tab change
     pub fn with_on_tab_change(
         mut self,
         event_id: impl Into<String>,
@@ -1977,6 +1994,37 @@ impl TabContainer {
 
         self.on_tab_change = Some(Event {
             name: "tabchange".to_string(),
+            event_id,
+            params: event_params,
+        });
+
+        self
+    }
+    
+    /// Set the event handler for keyboard navigation
+    pub fn with_keyboard_navigation(
+        mut self,
+        event_id: impl Into<String>,
+        params: Option<Vec<(String, String)>>,
+    ) -> Self {
+        let event_id = event_id.into();
+        let mut event_params = std::collections::HashMap::new();
+
+        if let Some(params) = params {
+            for (key, value) in params {
+                event_params.insert(key, value);
+            }
+        }
+
+        // Add keyboard attribute
+        self.attributes.push(Attribute::String(
+            "data-keyboard-nav".to_string(),
+            "true".to_string(),
+            "".to_string(),
+        ));
+
+        self.on_key_navigation = Some(Event {
+            name: "keydown".to_string(),
             event_id,
             params: event_params,
         });
@@ -2007,13 +2055,34 @@ impl From<TabContainer> for Element {
             container = container.with_style(style);
         }
 
+        // Add any attributes including keyboard navigation
+        for attr in tabs.attributes.clone() {
+            container = container.with_attribute(attr);
+        }
+        
+        // Add keyboard navigation event if specified
+        if let Some(key_event) = tabs.on_key_navigation {
+            container = container.with_event(key_event);
+            // Add tabindex attribute to make the container focusable
+            container = container.with_attribute(Attribute::String(
+                "tabindex".to_string(),
+                "0".to_string(),
+                "".to_string(),
+            ));
+        }
+
         // Create tab headers
         let mut tab_headers = Container::new()
             .with_style(
                 Style::new()
                     .flex_direction(FlexDirection::Row)
                     .border_bottom(1.0, Color::rgba(0.8, 0.8, 0.8, 1.0))
-            );
+            )
+            .with_attribute(Attribute::String(
+                "role".to_string(),
+                "tablist".to_string(),
+                "".to_string(),
+            ));
 
         // Create tab content container
         let mut content_container = Container::new()
@@ -2039,25 +2108,80 @@ impl From<TabContainer> for Element {
                         })
                         .border_bottom(if is_active { 2.0 } else { 0.0 }, Color::rgba(0.4, 0.6, 1.0, 1.0))
                 )
-                .with_child(Text::new(label));
+                .with_child(Text::new(label.clone()))
+                .with_attribute(Attribute::String(
+                    "role".to_string(),
+                    "tab".to_string(),
+                    "".to_string(),
+                ))
+                .with_attribute(Attribute::String(
+                    "aria-selected".to_string(),
+                    if is_active { "true" } else { "false" }.to_string(),
+                    "".to_string(),
+                ))
+                .with_attribute(Attribute::String(
+                    "id".to_string(),
+                    format!("tab-{}", index),
+                    "".to_string(),
+                ))
+                .with_attribute(Attribute::String(
+                    "aria-controls".to_string(),
+                    format!("panel-{}", index),
+                    "".to_string(),
+                ))
+                .with_attribute(Attribute::String(
+                    "tabindex".to_string(),
+                    if is_active { "0" } else { "-1" }.to_string(),
+                    "".to_string(),
+                ));
 
-                // Add event for tab switching if provided
-                if let Some(ref event) = tabs.on_tab_change {
-                    let mut tab_event = event.clone();
-                    tab_event.params.insert("tabIndex".to_string(), index.to_string());
-                    tab_headers = tab_headers.with_child(
-                        Container::new()
-                            .with_child(tab_header)
-                            .with_event(tab_event)
-                    );
-                } else {
-                    tab_headers = tab_headers.with_child(tab_header);
-                }
+            // Add event for tab switching if provided
+            if let Some(ref event) = tabs.on_tab_change {
+                let mut tab_event = event.clone();
+                tab_event.params.insert("tabIndex".to_string(), index.to_string());
+                tab_event.params.insert("tabLabel".to_string(), label);
+                tab_headers = tab_headers.with_child(
+                    Container::new()
+                        .with_child(tab_header)
+                        .with_event(tab_event)
+                );
+            } else {
+                tab_headers = tab_headers.with_child(tab_header);
+            }
 
-                // Only add the active tab content
-                if is_active {
-                    content_container = content_container.with_child(content);
-                }
+            // Create tab panel with accessibility attributes
+            let panel = Container::new()
+                .with_child(content)
+                .with_attribute(Attribute::String(
+                    "role".to_string(),
+                    "tabpanel".to_string(),
+                    "".to_string(),
+                ))
+                .with_attribute(Attribute::String(
+                    "id".to_string(),
+                    format!("panel-{}", index),
+                    "".to_string(),
+                ))
+                .with_attribute(Attribute::String(
+                    "aria-labelledby".to_string(),
+                    format!("tab-{}", index),
+                    "".to_string(),
+                ))
+                .with_attribute(Attribute::String(
+                    "tabindex".to_string(),
+                    "0".to_string(),
+                    "".to_string(),
+                ))
+                .with_style(
+                    if !is_active {
+                        Style::new().display("none")
+                    } else {
+                        Style::new()
+                    }
+                );
+
+            // Add to content container
+            content_container = content_container.with_child(panel);
         }
 
         // Assemble the final container
@@ -2082,8 +2206,12 @@ pub struct Accordion {
     pub width: Option<Dimension>,
     /// Event for item expansion/collapse
     pub on_toggle: Option<Event>,
+    /// Event for keyboard navigation
+    pub on_key_navigation: Option<Event>,
     /// Additional attributes
     pub attributes: Vec<Attribute>,
+    /// Custom animation duration in milliseconds
+    pub animation_duration: Option<u32>,
 }
 
 impl Accordion {
@@ -2121,6 +2249,12 @@ impl Accordion {
         self
     }
 
+    /// Set the animation duration in milliseconds
+    pub fn with_animation_duration(mut self, duration: u32) -> Self {
+        self.animation_duration = Some(duration);
+        self
+    }
+
     /// Set the event handler for item toggle
     pub fn with_on_toggle(
         mut self,
@@ -2138,6 +2272,37 @@ impl Accordion {
 
         self.on_toggle = Some(Event {
             name: "toggle".to_string(),
+            event_id,
+            params: event_params,
+        });
+
+        self
+    }
+    
+    /// Set the event handler for keyboard navigation
+    pub fn with_keyboard_navigation(
+        mut self,
+        event_id: impl Into<String>,
+        params: Option<Vec<(String, String)>>,
+    ) -> Self {
+        let event_id = event_id.into();
+        let mut event_params = std::collections::HashMap::new();
+
+        if let Some(params) = params {
+            for (key, value) in params {
+                event_params.insert(key, value);
+            }
+        }
+
+        // Add keyboard attribute
+        self.attributes.push(Attribute::String(
+            "data-keyboard-nav".to_string(),
+            "true".to_string(),
+            "".to_string(),
+        ));
+
+        self.on_key_navigation = Some(Event {
+            name: "keydown".to_string(),
             event_id,
             params: event_params,
         });
@@ -2168,9 +2333,55 @@ impl From<Accordion> for Element {
         if let Some(style) = accordion.style {
             container = container.with_style(style);
         }
+        
+        // Add attributes to container
+        for attr in accordion.attributes.clone() {
+            container = container.with_attribute(attr);
+        }
+        
+        // Add allow_multiple data attribute
+        container = container.with_attribute(Attribute::String(
+            "data-allow-multiple".to_string(),
+            accordion.allow_multiple.to_string(),
+            "".to_string(),
+        ));
+        
+        // Add animation duration if specified
+        if let Some(duration) = accordion.animation_duration {
+            container = container.with_attribute(Attribute::String(
+                "data-animation-duration".to_string(),
+                duration.to_string(),
+                "".to_string(),
+            ));
+        }
+        
+        // Add keyboard navigation event if specified
+        if let Some(key_event) = accordion.on_key_navigation {
+            container = container.with_event(key_event);
+        }
+        
+        // Add ARIA attributes
+        container = container.with_attribute(Attribute::String(
+            "role".to_string(),
+            "presentation".to_string(),
+            "".to_string(),
+        ));
 
         // Add each accordion item
         for (index, (label, content, is_expanded)) in accordion.items.into_iter().enumerate() {
+            // Create item container
+            let mut item_container = Container::new()
+                .with_style(
+                    Style::new()
+                        .border_bottom(if index > 0 { 1.0 } else { 0.0 }, Color::rgba(0.8, 0.8, 0.8, 0.5))
+                        .flex_direction(FlexDirection::Column)
+                )
+                .with_attribute(Attribute::String(
+                    "data-index".to_string(),
+                    index.to_string(),
+                    "".to_string(),
+                ));
+            
             // Create header
             let header = Container::new()
                 .with_style(
@@ -2179,6 +2390,31 @@ impl From<Accordion> for Element {
                         .background_color(Color::rgba(0.95, 0.95, 0.95, 1.0))
                         .cursor("pointer")
                 )
+                .with_attribute(Attribute::String(
+                    "role".to_string(),
+                    "button".to_string(), 
+                    "".to_string(),
+                ))
+                .with_attribute(Attribute::String(
+                    "aria-expanded".to_string(),
+                    is_expanded.to_string(),
+                    "".to_string(),
+                ))
+                .with_attribute(Attribute::String(
+                    "aria-controls".to_string(),
+                    format!("accordion-content-{}", index),
+                    "".to_string(),
+                ))
+                .with_attribute(Attribute::String(
+                    "id".to_string(),
+                    format!("accordion-header-{}", index),
+                    "".to_string(),
+                ))
+                .with_attribute(Attribute::String(
+                    "tabindex".to_string(),
+                    "0".to_string(),
+                    "".to_string(),
+                ))
                 .with_child(
                     Container::new()
                         .with_style(
@@ -2191,32 +2427,66 @@ impl From<Accordion> for Element {
                         .with_child(
                             Text::new(if is_expanded { "▼" } else { "▶" })
                                 .with_style(Style::new().font_size(12.0))
+                                .with_attribute(Attribute::String(
+                                    "aria-hidden".to_string(),
+                                    "true".to_string(),
+                                    "".to_string(),
+                                ))
                         )
                 );
 
-                // Add event for toggling if provided
-                let mut header_container = Container::new().with_child(header);
-                if let Some(ref event) = accordion.on_toggle {
-                    let mut toggle_event = event.clone();
-                    toggle_event.params.insert("itemIndex".to_string(), index.to_string());
-                    toggle_event.params.insert("expanded".to_string(), (!is_expanded).to_string());
-                    header_container = header_container.with_event(toggle_event);
-                }
+            // Add event for toggling if provided
+            let mut header_container = Container::new().with_child(header);
+            if let Some(ref event) = accordion.on_toggle {
+                let mut toggle_event = event.clone();
+                toggle_event.params.insert("sectionIndex".to_string(), index.to_string());
+                toggle_event.params.insert("isExpanded".to_string(), (!is_expanded).to_string());
+                header_container = header_container.with_event(toggle_event);
+            }
 
-                // Create content container (only visible if expanded)
-                let content_container = Container::new()
-                    .with_style(
-                        Style::new()
-                            .padding(10.0)
-                            .border_top(1.0, Color::rgba(0.8, 0.8, 0.8, 1.0))
-                            .display(if is_expanded { "flex" } else { "none" })
-                    )
-                    .with_child(content);
+            // Create content container with accessibility attributes
+            let content_container = Container::new()
+                .with_style(
+                    Style::new()
+                        .padding(if is_expanded { 10.0 } else { 0.0 })
+                        .background_color(Color::rgba(1.0, 1.0, 1.0, 1.0))
+                        .max_height(if is_expanded { Dimension::None } else { Dimension::Pixels(0.0) })
+                        .overflow("hidden")
+                        .transition(format!("max-height {}ms, padding {}ms", 
+                            accordion.animation_duration.unwrap_or(300),
+                            accordion.animation_duration.unwrap_or(300)
+                        ))
+                )
+                .with_attribute(Attribute::String(
+                    "role".to_string(),
+                    "region".to_string(),
+                    "".to_string(),
+                ))
+                .with_attribute(Attribute::String(
+                    "id".to_string(),
+                    format!("accordion-content-{}", index),
+                    "".to_string(),
+                ))
+                .with_attribute(Attribute::String(
+                    "aria-labelledby".to_string(),
+                    format!("accordion-header-{}", index),
+                    "".to_string(),
+                ))
+                .with_attribute(Attribute::String(
+                    "aria-hidden".to_string(),
+                    (!is_expanded).to_string(),
+                    "".to_string(),
+                ))
+                .with_child(content);
 
-                // Add item to the accordion
-                container = container
-                    .with_child(header_container)
-                    .with_child(content_container);
+            // Add header and content to the item container
+            item_container = item_container
+                .with_child(header_container)
+                .with_child(content_container);
+
+            // Add item to main container
+            container = container
+                .with_child(item_container);
         }
 
         container.into()
@@ -2226,3 +2496,482 @@ impl From<Accordion> for Element {
 // AnimatedButton コンポーネントを追加
 pub mod components;
 pub use components::animated_button::{AnimatedButton, AnimatedButtonOptions, AnimationPreset};
+
+/// ScrollArea component with custom scrollbar
+#[derive(Debug, Clone)]
+pub struct ScrollArea {
+    /// Child content to make scrollable
+    pub content: Element,
+    /// Width of the scroll area
+    pub width: Option<Dimension>,
+    /// Height of the scroll area
+    pub height: Option<Dimension>,
+    /// Whether to show the scrollbar
+    pub show_scrollbar: bool,
+    /// Scrollbar width in pixels
+    pub scrollbar_width: f64,
+    /// Scrollbar color
+    pub scrollbar_color: Color,
+    /// Scrollbar thumb color
+    pub scrollbar_thumb_color: Color,
+    /// Scrollbar corner radius
+    pub scrollbar_radius: f64,
+    /// Orientation of the scroll (vertical, horizontal, or both)
+    pub orientation: ScrollOrientation,
+    /// Style for the scroll area
+    pub style: Option<StyleProperties>,
+    /// Event for scroll
+    pub on_scroll: Option<Event>,
+    /// Additional attributes
+    pub attributes: Vec<Attribute>,
+}
+
+/// Scroll orientation options
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ScrollOrientation {
+    /// Vertical scrolling only
+    Vertical,
+    /// Horizontal scrolling only
+    Horizontal,
+    /// Both vertical and horizontal scrolling
+    Both,
+}
+
+impl Default for ScrollArea {
+    fn default() -> Self {
+        Self {
+            content: Element::default(),
+            width: None,
+            height: None,
+            show_scrollbar: true,
+            scrollbar_width: 8.0,
+            scrollbar_color: Color::rgba(0.8, 0.8, 0.8, 0.2),
+            scrollbar_thumb_color: Color::rgba(0.5, 0.5, 0.5, 0.6),
+            scrollbar_radius: 4.0,
+            orientation: ScrollOrientation::Vertical,
+            style: None,
+            on_scroll: None,
+            attributes: Vec::new(),
+        }
+    }
+}
+
+impl ScrollArea {
+    /// Create a new scroll area
+    pub fn new(content: impl Into<Element>) -> Self {
+        Self {
+            content: content.into(),
+            ..Default::default()
+        }
+    }
+
+    /// Set the width of the scroll area
+    pub fn with_width(mut self, width: impl Into<Dimension>) -> Self {
+        self.width = Some(width.into());
+        self
+    }
+
+    /// Set the height of the scroll area
+    pub fn with_height(mut self, height: impl Into<Dimension>) -> Self {
+        self.height = Some(height.into());
+        self
+    }
+
+    /// Set whether to show the scrollbar
+    pub fn with_show_scrollbar(mut self, show: bool) -> Self {
+        self.show_scrollbar = show;
+        self
+    }
+
+    /// Set the scrollbar width
+    pub fn with_scrollbar_width(mut self, width: f64) -> Self {
+        self.scrollbar_width = width;
+        self
+    }
+
+    /// Set the scrollbar color
+    pub fn with_scrollbar_color(mut self, color: impl Into<Color>) -> Self {
+        self.scrollbar_color = color.into();
+        self
+    }
+
+    /// Set the scrollbar thumb color
+    pub fn with_scrollbar_thumb_color(mut self, color: impl Into<Color>) -> Self {
+        self.scrollbar_thumb_color = color.into();
+        self
+    }
+
+    /// Set the scrollbar corner radius
+    pub fn with_scrollbar_radius(mut self, radius: f64) -> Self {
+        self.scrollbar_radius = radius;
+        self
+    }
+
+    /// Set the scroll orientation
+    pub fn with_orientation(mut self, orientation: ScrollOrientation) -> Self {
+        self.orientation = orientation;
+        self
+    }
+    
+    /// Set to vertical orientation (convenience method)
+    pub fn vertical(mut self) -> Self {
+        self.orientation = ScrollOrientation::Vertical;
+        self
+    }
+    
+    /// Set to horizontal orientation (convenience method)
+    pub fn horizontal(mut self) -> Self {
+        self.orientation = ScrollOrientation::Horizontal;
+        self
+    }
+    
+    /// Set to both orientations (convenience method)
+    pub fn both(mut self) -> Self {
+        self.orientation = ScrollOrientation::Both;
+        self
+    }
+
+    /// Set the style for the scroll area
+    pub fn with_style(mut self, style: impl Into<StyleProperties>) -> Self {
+        self.style = Some(style.into());
+        self
+    }
+
+    /// Set the event handler for scroll
+    pub fn with_on_scroll(
+        mut self,
+        event_id: impl Into<String>,
+        params: Option<Vec<(String, String)>>,
+    ) -> Self {
+        let event_id = event_id.into();
+        let mut event_params = std::collections::HashMap::new();
+
+        if let Some(params) = params {
+            for (key, value) in params {
+                event_params.insert(key, value);
+            }
+        }
+
+        self.on_scroll = Some(Event {
+            name: "scroll".to_string(),
+            event_id,
+            params: event_params,
+        });
+
+        self
+    }
+    
+    /// Add an attribute to the scroll area
+    pub fn with_attribute(mut self, attribute: Attribute) -> Self {
+        self.attributes.push(attribute);
+        self
+    }
+}
+
+impl Component for ScrollArea {
+    fn build(self) -> Element {
+        self.into()
+    }
+}
+
+impl From<ScrollArea> for Element {
+    fn from(scroll_area: ScrollArea) -> Self {
+        // Determine overflow style based on orientation
+        let overflow = match scroll_area.orientation {
+            ScrollOrientation::Vertical => "auto hidden",
+            ScrollOrientation::Horizontal => "hidden auto",
+            ScrollOrientation::Both => "auto",
+        };
+
+        // Create main container
+        let mut container = Container::new()
+            .with_style(
+                Style::new()
+                    .position("relative")
+                    .width_dim(scroll_area.width.unwrap_or(Dimension::Percent(100.0)))
+                    .height_dim(scroll_area.height.unwrap_or(Dimension::Percent(100.0)))
+                    .overflow_custom(overflow)
+            );
+
+        // Add custom scrollbar styles
+        if scroll_area.show_scrollbar {
+            let scrollbar_styles = StyleProperties::new()
+                // Webkit scrollbar styles
+                .with_attr("::-webkit-scrollbar", &format!("width: {}px; height: {}px;", 
+                    scroll_area.scrollbar_width, scroll_area.scrollbar_width))
+                .with_attr("::-webkit-scrollbar-track", &format!("background: {}; border-radius: {}px;",
+                    scroll_area.scrollbar_color.to_css_string(),
+                    scroll_area.scrollbar_radius))
+                .with_attr("::-webkit-scrollbar-thumb", &format!("background: {}; border-radius: {}px;",
+                    scroll_area.scrollbar_thumb_color.to_css_string(),
+                    scroll_area.scrollbar_radius))
+                .with_attr("::-webkit-scrollbar-corner", &format!("background: {};",
+                    scroll_area.scrollbar_color.to_css_string()));
+                    
+            container = container.with_style(scrollbar_styles);
+        }
+
+        // Add any custom styles
+        if let Some(style) = scroll_area.style {
+            container = container.with_style(style);
+        }
+
+        // Add attributes
+        for attr in scroll_area.attributes {
+            container = container.with_attribute(attr);
+        }
+
+        // Add scroll event if provided
+        if let Some(scroll_event) = scroll_area.on_scroll {
+            container = container.with_event(scroll_event);
+        }
+
+        // Add accessibility attributes
+        container = container
+            .with_attribute(Attribute::String(
+                "role".to_string(),
+                "scrollbox".to_string(),
+                "".to_string(),
+            ))
+            .with_attribute(Attribute::String(
+                "tabindex".to_string(),
+                "0".to_string(),
+                "".to_string(),
+            ));
+
+        // Add content
+        container = container.with_child(scroll_area.content);
+
+        container.into()
+    }
+}
+
+/// Tooltip component
+#[derive(Debug, Clone)]
+pub struct Tooltip {
+    /// Content to show tooltip for
+    pub content: Element,
+    /// Tooltip text
+    pub text: String,
+    /// Position of the tooltip
+    pub position: TooltipPosition,
+    /// Width of the tooltip
+    pub width: Option<Dimension>,
+    /// Delay before showing tooltip (in milliseconds)
+    pub show_delay: u32,
+    /// Delay before hiding tooltip (in milliseconds)
+    pub hide_delay: u32,
+    /// Style for the tooltip
+    pub style: Option<StyleProperties>,
+    /// Additional attributes
+    pub attributes: Vec<Attribute>,
+}
+
+/// Tooltip position options
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TooltipPosition {
+    /// Above the element
+    Top,
+    /// Below the element
+    Bottom,
+    /// To the left of the element
+    Left,
+    /// To the right of the element
+    Right,
+}
+
+impl Default for Tooltip {
+    fn default() -> Self {
+        Self {
+            content: Element::default(),
+            text: String::new(),
+            position: TooltipPosition::Top,
+            width: None,
+            show_delay: 300,
+            hide_delay: 100,
+            style: None,
+            attributes: Vec::new(),
+        }
+    }
+}
+
+impl Tooltip {
+    /// Create a new tooltip
+    pub fn new(content: impl Into<Element>, text: impl Into<String>) -> Self {
+        Self {
+            content: content.into(),
+            text: text.into(),
+            ..Default::default()
+        }
+    }
+
+    /// Set the position of the tooltip
+    pub fn with_position(mut self, position: TooltipPosition) -> Self {
+        self.position = position;
+        self
+    }
+    
+    /// Set position to top (convenience method)
+    pub fn top(mut self) -> Self {
+        self.position = TooltipPosition::Top;
+        self
+    }
+    
+    /// Set position to bottom (convenience method)
+    pub fn bottom(mut self) -> Self {
+        self.position = TooltipPosition::Bottom;
+        self
+    }
+    
+    /// Set position to left (convenience method)
+    pub fn left(mut self) -> Self {
+        self.position = TooltipPosition::Left;
+        self
+    }
+    
+    /// Set position to right (convenience method)
+    pub fn right(mut self) -> Self {
+        self.position = TooltipPosition::Right;
+        self
+    }
+
+    /// Set the width of the tooltip
+    pub fn with_width(mut self, width: impl Into<Dimension>) -> Self {
+        self.width = Some(width.into());
+        self
+    }
+
+    /// Set the delay before showing tooltip
+    pub fn with_show_delay(mut self, delay: u32) -> Self {
+        self.show_delay = delay;
+        self
+    }
+
+    /// Set the delay before hiding tooltip
+    pub fn with_hide_delay(mut self, delay: u32) -> Self {
+        self.hide_delay = delay;
+        self
+    }
+
+    /// Set the style for the tooltip
+    pub fn with_style(mut self, style: impl Into<StyleProperties>) -> Self {
+        self.style = Some(style.into());
+        self
+    }
+    
+    /// Add an attribute to the tooltip
+    pub fn with_attribute(mut self, attribute: Attribute) -> Self {
+        self.attributes.push(attribute);
+        self
+    }
+}
+
+impl Component for Tooltip {
+    fn build(self) -> Element {
+        self.into()
+    }
+}
+
+impl From<Tooltip> for Element {
+    fn from(tooltip: Tooltip) -> Self {
+        // Position class based on tooltip position
+        let position_class = match tooltip.position {
+            TooltipPosition::Top => "tooltip-top",
+            TooltipPosition::Bottom => "tooltip-bottom",
+            TooltipPosition::Left => "tooltip-left",
+            TooltipPosition::Right => "tooltip-right",
+        };
+
+        // Create tooltip container
+        let mut container = Container::new()
+            .with_style(
+                Style::new()
+                    .position("relative")
+                    .display("inline-block")
+            );
+
+        // Add any attributes
+        for attr in tooltip.attributes {
+            container = container.with_attribute(attr);
+        }
+
+        // Add data attributes
+        container = container
+            .with_attribute(Attribute::String(
+                "data-tooltip-position".to_string(),
+                position_class.to_string(),
+                "".to_string(),
+            ))
+            .with_attribute(Attribute::String(
+                "data-tooltip-show-delay".to_string(),
+                tooltip.show_delay.to_string(),
+                "".to_string(),
+            ))
+            .with_attribute(Attribute::String(
+                "data-tooltip-hide-delay".to_string(),
+                tooltip.hide_delay.to_string(),
+                "".to_string(),
+            ));
+
+        // Create tooltip content element
+        let tooltip_element = Container::new()
+            .with_style(
+                Style::new()
+                    .position("absolute")
+                    .background_color(Color::rgba(0.1, 0.1, 0.1, 0.9))
+                    .foreground_color(Color::rgba(1.0, 1.0, 1.0, 1.0))
+                    .padding(8.0)
+                    .border_radius(4.0)
+                    .width_dim(tooltip.width.unwrap_or(Dimension::Pixels(200.0)))
+                    .display("none")
+                    .with_attr("z-index", "10000")
+                    .with_attr("pointer-events", "none")
+                    .with_attr("transition", "opacity 0.2s ease-in-out")
+            )
+            .with_child(Text::new(tooltip.text));
+
+        // Apply position-specific styles
+        match tooltip.position {
+            TooltipPosition::Top => {
+                tooltip_element = tooltip_element.with_style(StyleProperties::new()
+                    .with_attr("bottom", "100%")
+                    .with_attr("left", "50%")
+                    .with_attr("transform", "translateX(-50%)")
+                    .with_attr("margin-bottom", "5px"));
+            },
+            TooltipPosition::Bottom => {
+                tooltip_element = tooltip_element.with_style(StyleProperties::new()
+                    .with_attr("top", "100%")
+                    .with_attr("left", "50%")
+                    .with_attr("transform", "translateX(-50%)")
+                    .with_attr("margin-top", "5px"));
+            },
+            TooltipPosition::Left => {
+                tooltip_element = tooltip_element.with_style(StyleProperties::new()
+                    .with_attr("right", "100%")
+                    .with_attr("top", "50%")
+                    .with_attr("transform", "translateY(-50%)")
+                    .with_attr("margin-right", "5px"));
+            },
+            TooltipPosition::Right => {
+                tooltip_element = tooltip_element.with_style(StyleProperties::new()
+                    .with_attr("left", "100%")
+                    .with_attr("top", "50%")
+                    .with_attr("transform", "translateY(-50%)")
+                    .with_attr("margin-left", "5px"));
+            },
+        }
+
+        // Apply custom styles if provided
+        if let Some(style) = tooltip.style {
+            tooltip_element = tooltip_element.with_style(style);
+        }
+
+        // Assemble the tooltip
+        container = container
+            .with_child(tooltip.content)
+            .with_child(tooltip_element);
+
+        container.into()
+    }
+}

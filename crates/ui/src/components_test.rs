@@ -977,3 +977,173 @@ mod accordion_tests {
         assert_eq!(event.event_id, "ITEM_TOGGLED");
     }
 }
+
+#[cfg(test)]
+mod scroll_area_tests {
+    use super::*;
+    use crate::components::{ScrollArea, ScrollOrientation, Text};
+    use crate::styling::{Color, Dimension};
+
+    #[test]
+    fn test_scroll_area_creation() {
+        let scroll_area = ScrollArea::new(Text::new("Content").into());
+        assert_eq!(scroll_area.orientation, ScrollOrientation::Vertical);
+        assert_eq!(scroll_area.show_scrollbar, true);
+        assert_eq!(scroll_area.scrollbar_width, 8.0);
+    }
+
+    #[test]
+    fn test_scroll_area_with_orientation() {
+        let scroll_area = ScrollArea::new(Text::new("Content").into())
+            .with_orientation(ScrollOrientation::Horizontal);
+        assert_eq!(scroll_area.orientation, ScrollOrientation::Horizontal);
+        
+        // Test convenience methods
+        let scroll_area = ScrollArea::new(Text::new("Content").into()).vertical();
+        assert_eq!(scroll_area.orientation, ScrollOrientation::Vertical);
+        
+        let scroll_area = ScrollArea::new(Text::new("Content").into()).horizontal();
+        assert_eq!(scroll_area.orientation, ScrollOrientation::Horizontal);
+        
+        let scroll_area = ScrollArea::new(Text::new("Content").into()).both();
+        assert_eq!(scroll_area.orientation, ScrollOrientation::Both);
+    }
+    
+    #[test]
+    fn test_scroll_area_scrollbar_properties() {
+        let scroll_area = ScrollArea::new(Text::new("Content").into())
+            .with_scrollbar_width(10.0)
+            .with_scrollbar_color(Color::rgba(0.5, 0.5, 0.5, 0.3))
+            .with_scrollbar_thumb_color(Color::rgba(0.2, 0.2, 0.2, 0.8))
+            .with_scrollbar_radius(6.0);
+            
+        assert_eq!(scroll_area.scrollbar_width, 10.0);
+        assert_eq!(scroll_area.scrollbar_color.r, 0.5);
+        assert_eq!(scroll_area.scrollbar_thumb_color.r, 0.2);
+        assert_eq!(scroll_area.scrollbar_radius, 6.0);
+    }
+    
+    #[test]
+    fn test_scroll_area_to_element_conversion() {
+        let scroll_area = ScrollArea::new(Text::new("Content").into())
+            .with_width(Dimension::Pixels(300.0))
+            .with_height(Dimension::Pixels(200.0));
+            
+        let element: Element = scroll_area.into();
+        
+        // Check that the scroll area has the correct tag and dimensions
+        assert_eq!(element.tag(), "div");
+        for attr in element.attributes() {
+            if attr.name() == "width" {
+                assert!(attr.value().contains("300"));
+            }
+            if attr.name() == "height" {
+                assert!(attr.value().contains("200"));
+            }
+        }
+        
+        // Check that it has one child (the content)
+        assert_eq!(element.children().len(), 1);
+    }
+
+    #[test]
+    fn test_scroll_area_with_events() {
+        let scroll_area = ScrollArea::new(Text::new("Content").into())
+            .with_on_scroll("SCROLL_EVENT", Some(vec![("data".to_string(), "test".to_string())]));
+            
+        assert!(scroll_area.on_scroll.is_some());
+        let event = scroll_area.on_scroll.unwrap();
+        assert_eq!(event.event_id, "SCROLL_EVENT");
+        assert_eq!(event.params.get("data"), Some(&"test".to_string()));
+    }
+}
+
+#[cfg(test)]
+mod tooltip_tests {
+    use super::*;
+    use crate::components::{Tooltip, TooltipPosition, Text, Button};
+    use crate::styling::{Dimension, StyleProperties};
+
+    #[test]
+    fn test_tooltip_creation() {
+        let content = Button::new("Hover me");
+        let tooltip = Tooltip::new(content.into(), "This is a tooltip");
+        
+        assert_eq!(tooltip.text, "This is a tooltip");
+        assert_eq!(tooltip.position, TooltipPosition::Top);
+        assert_eq!(tooltip.show_delay, 300);
+        assert_eq!(tooltip.hide_delay, 100);
+    }
+
+    #[test]
+    fn test_tooltip_position() {
+        let content = Button::new("Hover me");
+        
+        let tooltip = Tooltip::new(content.clone().into(), "Top tooltip")
+            .with_position(TooltipPosition::Top);
+        assert_eq!(tooltip.position, TooltipPosition::Top);
+        
+        let tooltip = Tooltip::new(content.clone().into(), "Bottom tooltip")
+            .with_position(TooltipPosition::Bottom);
+        assert_eq!(tooltip.position, TooltipPosition::Bottom);
+        
+        let tooltip = Tooltip::new(content.clone().into(), "Left tooltip")
+            .with_position(TooltipPosition::Left);
+        assert_eq!(tooltip.position, TooltipPosition::Left);
+        
+        let tooltip = Tooltip::new(content.clone().into(), "Right tooltip")
+            .with_position(TooltipPosition::Right);
+        assert_eq!(tooltip.position, TooltipPosition::Right);
+        
+        // Test convenience methods
+        let tooltip = Tooltip::new(content.clone().into(), "Top tooltip").top();
+        assert_eq!(tooltip.position, TooltipPosition::Top);
+        
+        let tooltip = Tooltip::new(content.clone().into(), "Bottom tooltip").bottom();
+        assert_eq!(tooltip.position, TooltipPosition::Bottom);
+        
+        let tooltip = Tooltip::new(content.clone().into(), "Left tooltip").left();
+        assert_eq!(tooltip.position, TooltipPosition::Left);
+        
+        let tooltip = Tooltip::new(content.into(), "Right tooltip").right();
+        assert_eq!(tooltip.position, TooltipPosition::Right);
+    }
+    
+    #[test]
+    fn test_tooltip_delay() {
+        let tooltip = Tooltip::new(Button::new("Hover me").into(), "Tooltip")
+            .with_show_delay(500)
+            .with_hide_delay(200);
+            
+        assert_eq!(tooltip.show_delay, 500);
+        assert_eq!(tooltip.hide_delay, 200);
+    }
+    
+    #[test]
+    fn test_tooltip_to_element_conversion() {
+        let tooltip = Tooltip::new(Button::new("Hover me").into(), "Tooltip")
+            .with_width(Dimension::Pixels(150.0))
+            .with_style(StyleProperties::new().with_attr("color", "red"));
+            
+        let element: Element = tooltip.into();
+        
+        // Check that the tooltip container has the correct tag
+        assert_eq!(element.tag(), "div");
+        
+        // Check that it has two children (the content and the tooltip)
+        assert_eq!(element.children().len(), 2);
+    }
+    
+    #[test]
+    fn test_tooltip_attributes() {
+        let tooltip = Tooltip::new(Button::new("Hover me").into(), "Tooltip")
+            .with_attribute(Attribute::String("data-test".to_string(), "value".to_string(), "".to_string()));
+            
+        let element: Element = tooltip.into();
+        
+        // Check that the attribute is present
+        let attrs = element.attributes();
+        let has_attr = attrs.iter().any(|attr| attr.name() == "data-test" && attr.value() == "value");
+        assert!(has_attr);
+    }
+}

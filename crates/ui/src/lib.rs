@@ -67,21 +67,19 @@ pub use styling::{
 };
 
 pub mod prelude {
+    pub use crate::animation::AnimationPreset;
+    pub use crate::components::animated_button::{AnimatedButton, AnimatedButtonOptions};
     pub use crate::components::{
-        Accordion, Button, Checkbox, Container, GridContainer, Image, ListView,
-        RadioButton, Select, TabContainer, Text, TextField, BasicContainer,
-        AnimatedButton, AnimatedButtonOptions, AnimationPreset,
+        Accordion, Button, Checkbox, Container, FlexItem, Grid,
+        GridContainer, GridSize, Image, ListView, ListDirection, Modal, 
+        RadioButton, Select, ScrollArea, ScrollOrientation, TabContainer, Text, TextStyle,
+        TextField, Tooltip, TooltipPosition, BasicContainer,
     };
     pub use crate::dsl::{Attribute, Element, Event};
-    pub use crate::form_validation::{FormField, FormState, FormValidator, ValidationRule};
-    pub use crate::layout::{AlignItems, FlexDirection, JustifyContent, Layout};
-    pub use crate::styling::{
-        Border, BorderStyle, Color, Dimension, Spacing, Style, StyleProperties, TextAlign,
+    pub use crate::layout::{
+        AlignContent, AlignItems, FlexDirection, FlexWrap, JustifyContent, Layout,
     };
-    pub use crate::animation::{
-        Animation, AnimationManager, AnimationProperty, AnimationState, 
-        EasingFunction, Transition, TransitionType, SlideDirection
-    };
+    pub use crate::styling::{Border, Color, Dimension, Spacing, Style, StyleProperties, TextAlign};
 }
 
 // Re-export components for easy use
@@ -91,3 +89,7 @@ pub use components::Text;
 pub use components::TabContainer;
 pub use components::Accordion;
 pub use components::animated_button::AnimatedButton;
+pub use components::ScrollArea;
+pub use components::ScrollOrientation;
+pub use components::Tooltip;
+pub use components::TooltipPosition;
