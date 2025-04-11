@@ -2222,3 +2222,7 @@ impl From<Accordion> for Element {
         container.into()
     }
 }
+
+// AnimatedButton コンポーネントを追加
+pub mod components;
+pub use components::animated_button::{AnimatedButton, AnimatedButtonOptions, AnimationPreset};

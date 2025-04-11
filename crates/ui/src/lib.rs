@@ -8,6 +8,7 @@ pub mod form_validation;
 pub mod layout;
 pub mod listview_example;
 pub mod tab_accordion_example;
+pub mod animated_button_example;
 pub mod parser;
 pub mod styling;
 pub mod animation;
@@ -55,6 +56,7 @@ pub use tab_accordion_example::{
     create_combined_example, tab_accordion_demo_app, TabAccordionModel, TabAccordionMessage,
     update_tab_accordion,
 };
+pub use animated_button_example::animated_button_demo_app;
 pub use styling::{
     Border, BorderStyle, Color, Dimension, Spacing, Style, StyleProperties, TextAlign,
 };
@@ -63,6 +65,7 @@ pub mod prelude {
     pub use crate::components::{
         Accordion, Button, Checkbox, Container, GridContainer, Image, ListView,
         RadioButton, Select, TabContainer, Text, TextField, BasicContainer,
+        AnimatedButton, AnimatedButtonOptions, AnimationPreset,
     };
     pub use crate::dsl::{Attribute, Element, Event};
     pub use crate::form_validation::{FormField, FormState, FormValidator, ValidationRule};
@@ -82,3 +85,4 @@ pub use components::Button;
 pub use components::Text;
 pub use components::TabContainer;
 pub use components::Accordion;
+pub use components::animated_button::AnimatedButton;
