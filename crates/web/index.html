@@ -126,10 +126,145 @@
         .gftd-list-item:hover {
             background-color: #f5f5f5;
         }
+
+        /* Canvas styling */
+        #ukiyoe-canvas {
+            width: 100%;
+            height: 400px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            margin-top: 2rem;
+        }
     </style>
+    <script>
+        // WASMが読み込まれたら初期化する関数
+        function initUkiyoe(wasm, bindings) {
+            console.log("Initializing Ukiyoe application...");
+            
+            try {
+                // アプリケーションの初期化
+                console.log("Creating UkiyoeApp instance...");
+                const app = new bindings.UkiyoeApp("ukiyoe-canvas");
+                
+                // WebGPUのサポートを確認
+                if (!window.navigator.gpu) {
+                    console.warn("WebGPU is not supported in this browser. Some features may not work.");
+                } else {
+                    console.log("WebGPU is supported in this browser");
+                }
+                
+                // canvasを初期化
+                console.log("Initializing canvas...");
+                app.init();
+                
+                // フレームの描画を開始
+                console.log("Starting render loop...");
+                function renderLoop() {
+                    try {
+                        app.render_wgpu_frame();
+                    } catch (error) {
+                        console.error("Error in render loop:", error);
+                    }
+                    requestAnimationFrame(renderLoop);
+                }
+                
+                // ループ開始
+                requestAnimationFrame(renderLoop);
+                
+                // ボタンのイベントハンドラ設定
+                console.log("Setting up particle buttons...");
+                
+                document.getElementById("particles-10").addEventListener("click", () => {
+                    console.log("Setting particles to 10");
+                    try {
+                        app.set_element_count(10);
+                    } catch (error) {
+                        console.error("Error setting particles to 10:", error);
+                    }
+                });
+                
+                document.getElementById("particles-100").addEventListener("click", () => {
+                    console.log("Setting particles to 100");
+                    try {
+                        app.set_element_count(100);
+                    } catch (error) {
+                        console.error("Error setting particles to 100:", error);
+                    }
+                });
+                
+                document.getElementById("particles-1000").addEventListener("click", () => {
+                    console.log("Setting particles to 1000");
+                    try {
+                        app.set_element_count(1000);
+                    } catch (error) {
+                        console.error("Error setting particles to 1000:", error);
+                    }
+                });
+                
+                // 他のコントロールの追加例
+                console.log("Available methods on the app instance:", Object.keys(app));
+                
+                // グローバル変数に格納（デバッグ用）
+                window.ukiyoeApp = app;
+                console.log("Ukiyoe application initialized successfully!");
+            } catch (error) {
+                console.error("Failed to initialize Ukiyoe application:", error);
+            }
+        }
+        
+        // TrunkApplicationStartedイベントをリッスン
+        document.addEventListener("TrunkApplicationStarted", (e) => {
+            const { wasm } = e.detail;
+            console.log("WASM loaded via Trunk, bindings available:", !!window.wasmBindings);
+            
+            try {
+                if (!window.wasmBindings) {
+                    console.error("wasmBindings is not available");
+                    return;
+                }
+                
+                // 利用可能なエクスポートを表示
+                console.log("Available exports:", Object.keys(window.wasmBindings));
+                
+                initUkiyoe(wasm, window.wasmBindings);
+            } catch (error) {
+                console.error("Error in TrunkApplicationStarted handler:", error);
+            }
+        });
+    </script>
 </head>
 <body>
-    <div id="app"></div>
+    <div id="app">
+        <div class="gftd-navbar">
+            <div class="navbar-brand">
+                <h1>Ukiyoe Demo</h1>
+            </div>
+            <div class="navbar-links">
+                <a href="#" class="navbar-link">Home</a>
+                <a href="#" class="navbar-link">Documentation</a>
+                <a href="#" class="navbar-link">GitHub</a>
+            </div>
+        </div>
+        
+        <div class="gftd-app">
+            <div class="gftd-content">
+                <h2>WebAssembly Render Demo</h2>
+                <p>This demo demonstrates the Ukiyoe renderer running in WebAssembly.</p>
+                
+                <canvas id="ukiyoe-canvas"></canvas>
+                
+                <div class="demo-selector">
+                    <h3>Particle Settings</h3>
+                    <div class="demo-buttons">
+                        <button id="particles-10">10 Particles</button>
+                        <button id="particles-100">100 Particles</button>
+                        <button id="particles-1000">1000 Particles</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
     <!-- Trunkが自動的にスクリプトタグを挿入します -->
 </body>
 </html> 

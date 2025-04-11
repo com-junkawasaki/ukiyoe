@@ -54,6 +54,9 @@ features = [
   'ResizeObserver',
   'ResizeObserverEntry',
   'Navigator',
+  'DomTokenList',
+  'NodeList',
+  'HtmlCollection'
 ]
 
 [dev-dependencies]

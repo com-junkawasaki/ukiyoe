@@ -1023,10 +1023,55 @@ impl UkiyoeApp {
 
     #[wasm_bindgen]
     pub fn set_element_count(&self, count: usize) {
+        console::log_1(&format!("UkiyoeApp::set_element_count({}) called", count).into());
+        
         if self.using_wgpu {
-            let render_engine = self.render_engine.clone();
-            let mut engine = render_engine.borrow_mut();
-            engine.set_element_count(count);
+            // RefCell直接参照を避け、単純に関数コールのみ行う
+            let engine = self.render_engine.clone();
+            
+            // クロージャでレンダーエンジンを操作
+            let window = web_sys::window().unwrap();
+            let closure = Closure::once_into_js(move || {
+                if let Ok(mut engine) = engine.try_borrow_mut() {
+                    engine.set_element_count(count);
+                    console::log_1(&"Successfully set element count".into());
+                } else {
+                    console::error_1(&"Failed to borrow render engine".into());
+                }
+            });
+            
+            // 非同期実行でエラーを回避
+            let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(
+                closure.as_ref().unchecked_ref(),
+                0, // すぐに実行
+            );
+        } else {
+            // フォールバック: WebGPUがない場合でもUIを反応させる
+            console::log_1(&"WebGPU not available, using fallback for particle count".into());
+            
+            // スタイル変更のみを行う
+            if let Some(window) = web_sys::window() {
+                if let Some(document) = window.document() {
+                    // 古いアクティブなボタンから.activeクラスを削除
+                    if let Ok(buttons) = document.query_selector_all(".demo-buttons button.active") {
+                        for i in 0..buttons.length() {
+                            if let Some(button) = buttons.get(i) {
+                                if let Some(element) = button.dyn_ref::<web_sys::Element>() {
+                                    let _ = element.class_list().remove_1("active");
+                                }
+                            }
+                        }
+                    }
+                    
+                    // 新しく選択されたボタンに.activeクラスを追加
+                    let button_id = format!("particles-{}", count);
+                    if let Some(button) = document.get_element_by_id(&button_id) {
+                        if let Some(element) = button.dyn_ref::<web_sys::Element>() {
+                            let _ = element.class_list().add_1("active");
+                        }
+                    }
+                }
+            }
         }
     }
 
