@@ -326,4 +326,10 @@ pub trait RenderBackend: Send + Sync {
 
     /// Get the name of the backend
     fn name(&self) -> &str;
+    
+    /// Convert to Any reference for downcasting
+    fn as_any(&self) -> &dyn Any;
+    
+    /// Convert to mutable Any reference for downcasting
+    fn as_any_mut(&mut self) -> &mut dyn Any;
 }

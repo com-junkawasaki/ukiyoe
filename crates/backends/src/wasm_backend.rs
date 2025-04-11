@@ -6,6 +6,7 @@ use web_sys::HtmlCanvasElement;
 
 /// A simplified WebAssembly renderer backend implementation
 /// This is a temporary implementation to enable WASM builds
+#[cfg(target_arch = "wasm32")]
 pub struct WasmBackend {
     canvas: Option<HtmlCanvasElement>,
     target_id: u64,
@@ -15,6 +16,7 @@ pub struct WasmBackend {
     next_id: u64,
 }
 
+#[cfg(target_arch = "wasm32")]
 impl WasmBackend {
     pub fn new() -> Result<Self> {
         Ok(Self {
@@ -34,13 +36,22 @@ impl WasmBackend {
     }
 }
 
+// In WebAssembly, everything is single-threaded so these are safe to implement
+#[cfg(target_arch = "wasm32")]
+unsafe impl Send for WasmBackend {}
+
+#[cfg(target_arch = "wasm32")]
+unsafe impl Sync for WasmBackend {}
+
 // Simple target for WASM rendering
+#[cfg(target_arch = "wasm32")]
 struct WasmTarget {
     id: u64,
     width: u32,
     height: u32,
 }
 
+#[cfg(target_arch = "wasm32")]
 impl WasmTarget {
     fn new(id: u64, width: u32, height: u32) -> Self {
         Self {
@@ -51,6 +62,7 @@ impl WasmTarget {
     }
 }
 
+#[cfg(target_arch = "wasm32")]
 impl RenderTarget for WasmTarget {
     fn id(&self) -> u64 {
         self.id
@@ -65,6 +77,7 @@ impl RenderTarget for WasmTarget {
     }
 }
 
+#[cfg(target_arch = "wasm32")]
 impl RenderBackend for WasmBackend {
     fn init(&mut self) -> Result<()> {
         // No special initialization needed for WASM

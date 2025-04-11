@@ -123,7 +123,7 @@ pub struct WgpuBackend {
     device: Option<wgpu::Device>,
     queue: Option<wgpu::Queue>,
     current_encoder: Option<wgpu::CommandEncoder>,
-    current_render_pass: Option<wgpu::RenderPass<'static>>,
+    current_render_pass: Option<Box<wgpu::RenderPass<'static>>>,
     shaders: HashMap<u64, wgpu::ShaderModule>,
     next_shader_id: u64,
     textures: HashMap<u64, TextureResource>,
@@ -427,7 +427,8 @@ impl RenderBackend for WgpuBackend {
                 ),
             );
 
-            self.current_render_pass = Some(render_pass);
+            // Boxで包んで'staticライフタイムの問題を回避
+            self.current_render_pass = Some(Box::new(render_pass));
         }
 
         Ok(())
@@ -448,29 +449,29 @@ impl RenderBackend for WgpuBackend {
         match command {
             RenderCommand::Clear {
                 color,
-                depth,
-                stencil,
+                depth: _depth,
+                stencil: _stencil,
             } => {
                 // Get current render pass
-                let render_pass = self.current_render_pass.as_mut().ok_or_else(|| {
-                    anyhow!("No active render pass for Clear command")
-                })?;
-
-                render_pass.set_blend_constant(wgpu::Color::WHITE);
-
-                // Apply clear values
-                if let Some(color) = color {
-                    render_pass.set_viewport(
-                        0.0,
-                        0.0,
-                        // TODO: Get actual dimensions
-                        800.0,
-                        600.0,
-                        0.0,
-                        1.0,
-                    );
+                if let Some(render_pass) = &mut self.current_render_pass {
+                    render_pass.set_blend_constant(wgpu::Color::WHITE);
+                    
+                    // Apply clear values
+                    if let Some(_color) = color {
+                        render_pass.set_viewport(
+                            0.0,
+                            0.0,
+                            // TODO: Get actual dimensions
+                            800.0,
+                            600.0,
+                            0.0,
+                            1.0,
+                        );
+                    }
+                    Ok(())
+                } else {
+                    Err(anyhow!("No active render pass for Clear command"))
                 }
-                Ok(())
             }
             RenderCommand::DrawTriangles {
                 vertex_start,
@@ -540,78 +541,78 @@ impl RenderBackend for WgpuBackend {
                 self.bound_textures.remove(&slot);
                 Ok(())
             }
-            RenderCommand::ClearColor([r, g, b, a]) => {
+            RenderCommand::ClearColor([_r, _g, _b, _a]) => {
                 // Get current render pass
-                let render_pass = self.current_render_pass.as_mut().ok_or_else(|| {
-                    anyhow!("No active render pass for ClearColor command")
-                })?;
-
-                // In wgpu, render passes are created with a clear color,
-                // so we would need to set viewport or use another approach
-                render_pass.set_viewport(
-                    0.0,
-                    0.0,
-                    // Use dimensions from the active surface
-                    self.width as f32,
-                    self.height as f32,
-                    0.0,
-                    1.0,
-                );
-                Ok(())
+                if let Some(render_pass) = &mut self.current_render_pass {
+                    // In wgpu, render passes are created with a clear color,
+                    // so we would need to set viewport or use another approach
+                    render_pass.set_viewport(
+                        0.0,
+                        0.0,
+                        // Use dimensions from the active surface
+                        self.width as f32,
+                        self.height as f32,
+                        0.0,
+                        1.0,
+                    );
+                    Ok(())
+                } else {
+                    Err(anyhow!("No active render pass for ClearColor command"))
+                }
             }
             RenderCommand::BindPipeline(pipeline_id) => {
                 // Get current render pass
-                let render_pass = self.current_render_pass.as_mut().ok_or_else(|| {
-                    anyhow!("No active render pass for BindPipeline command")
-                })?;
-
-                // Get the pipeline from storage
-                if let Some(pipeline) = self.pipelines.get(&pipeline_id) {
-                    render_pass.set_pipeline(pipeline);
+                if let Some(render_pass) = &mut self.current_render_pass {
+                    // Get the pipeline from storage
+                    if let Some(pipeline) = self.pipelines.get(&pipeline_id) {
+                        render_pass.set_pipeline(pipeline);
+                        Ok(())
+                    } else {
+                        Err(anyhow!("Pipeline not found: {}", pipeline_id))
+                    }
                 } else {
-                    return Err(anyhow!("Pipeline not found: {}", pipeline_id));
+                    Err(anyhow!("No active render pass for BindPipeline command"))
                 }
-                Ok(())
             }
             RenderCommand::BindVertexBuffer(buffer_id, slot) => {
                 // Get current render pass
-                let render_pass = self.current_render_pass.as_mut().ok_or_else(|| {
-                    anyhow!("No active render pass for BindVertexBuffer command")
-                })?;
-
-                // Get the buffer from storage
-                if let Some(buffer) = self.buffers.get(&buffer_id) {
-                    render_pass.set_vertex_buffer(slot, buffer.slice(..));
+                if let Some(render_pass) = &mut self.current_render_pass {
+                    // Get the buffer from storage
+                    if let Some(buffer) = self.buffers.get(&buffer_id) {
+                        render_pass.set_vertex_buffer(slot, buffer.slice(..));
+                        Ok(())
+                    } else {
+                        Err(anyhow!("Buffer not found: {}", buffer_id))
+                    }
                 } else {
-                    return Err(anyhow!("Buffer not found: {}", buffer_id));
+                    Err(anyhow!("No active render pass for BindVertexBuffer command"))
                 }
-                Ok(())
             }
             RenderCommand::BindBindGroup(index, bind_group_id) => {
                 // Get current render pass
-                let render_pass = self.current_render_pass.as_mut().ok_or_else(|| {
-                    anyhow!("No active render pass for BindBindGroup command")
-                })?;
-
-                // Get the bind group from storage
-                if let Some(bind_group) = self.bind_groups.get(&bind_group_id) {
-                    render_pass.set_bind_group(index, bind_group, &[]);
+                if let Some(render_pass) = &mut self.current_render_pass {
+                    // Get the bind group from storage
+                    if let Some(bind_group) = self.bind_groups.get(&bind_group_id) {
+                        render_pass.set_bind_group(index, bind_group, &[]);
+                        Ok(())
+                    } else {
+                        Err(anyhow!("Bind group not found: {}", bind_group_id))
+                    }
                 } else {
-                    return Err(anyhow!("Bind group not found: {}", bind_group_id));
+                    Err(anyhow!("No active render pass for BindBindGroup command"))
                 }
-                Ok(())
             }
             RenderCommand::DrawInstanced(vertex_count, instance_count, first_vertex, first_instance) => {
                 // Get current render pass
-                let render_pass = self.current_render_pass.as_mut().ok_or_else(|| {
-                    anyhow!("No active render pass for DrawInstanced command")
-                })?;
-
-                // Draw the instances - convert to proper Range objects
-                let vertices = first_vertex..(first_vertex + vertex_count);
-                let instances = first_instance..(first_instance + instance_count);
-                render_pass.draw(vertices, instances);
-                Ok(())
+                if let Some(render_pass) = &mut self.current_render_pass {
+                    // Draw the instances - convert to proper Range objects
+                    let vertices = first_vertex..(first_vertex + vertex_count);
+                    let instances = first_instance..(first_instance + instance_count);
+                    render_pass.draw(vertices, instances);
+                    Ok(())
+                } else {
+                    Err(anyhow!("No active render pass for DrawInstanced command"))
+                }
             }
         }
     }
@@ -931,3 +932,4 @@ unsafe impl Send for WgpuBackend {}
 
 #[cfg(target_arch = "wasm32")]
 unsafe impl Sync for WgpuBackend {}
+
