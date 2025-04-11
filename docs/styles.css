@@ -95,12 +95,111 @@ section h2 {
     text-align: center;
 }
 
-.demo-placeholder {
+/* Additional Demo Styles */
+.demo-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin: 30px 0;
+}
+
+.demo-button {
+    display: inline-block;
+    padding: 12px 25px;
+    background-color: #3498db;
+    color: white;
+    text-decoration: none;
+    border-radius: 5px;
+    font-weight: 500;
+    transition: background-color 0.2s, transform 0.2s;
+}
+
+.demo-button:hover {
+    background-color: #2980b9;
+    transform: translateY(-3px);
+    text-decoration: none;
+}
+
+.demo-details {
     background-color: white;
     border-radius: 8px;
-    padding: 60px 30px;
+    padding: 30px;
     margin-top: 30px;
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    text-align: left;
+}
+
+.demo-details h3 {
+    margin-top: 25px;
+    margin-bottom: 15px;
+    color: #2c3e50;
+    font-size: 1.5rem;
+}
+
+.demo-details h3:first-child {
+    margin-top: 0;
+}
+
+.demo-details ul {
+    margin-left: 20px;
+    margin-top: 10px;
+}
+
+.demo-details li {
+    margin-bottom: 8px;
+}
+
+/* WASM Demo Styles */
+.wasm-demo {
+    background-color: white;
+    border-radius: 8px;
+    padding: 30px;
+    margin-top: 30px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    min-height: 200px;
+    position: relative;
+}
+
+.loading {
+    text-align: center;
+    color: #666;
+    font-style: italic;
+}
+
+.error {
+    color: #e74c3c;
+    padding: 20px;
+    text-align: center;
+}
+
+.ukiyoe-demo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+}
+
+.ukiyoe-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+.ukiyoe-button {
+    background-color: #3498db;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 10px 15px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.2s;
+}
+
+.ukiyoe-button:hover {
+    background-color: #2980b9;
 }
 
 /* Footer styles */
@@ -136,5 +235,15 @@ footer a {
     
     .feature-grid {
         grid-template-columns: 1fr;
+    }
+    
+    .demo-buttons {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .demo-button {
+        width: 100%;
+        max-width: 250px;
     }
 } 
