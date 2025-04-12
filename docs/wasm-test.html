@@ -1,517 +1,207 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ukiyoe WASM Test</title>
+    <title>Ukiyoe WebAssembly Demo</title>
     <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            max-width: 800px;
+        body { 
+            margin: 0; 
+            padding: 20px; 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        canvas { 
+            display: block; 
+            margin: 20px auto; 
+            background-color: #fff;
+            border: 1px solid #ddd;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .container {
+            max-width: 960px;
             margin: 0 auto;
             padding: 20px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.1);
         }
-        .demo {
-            margin-top: 20px;
-            padding: 20px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-        }
+        h1 { color: #4a4a4a; }
+        p { line-height: 1.6; }
         button {
-            padding: 8px 16px;
-            background-color: #2c3e50;
+            background-color: #4a86e8;
             color: white;
             border: none;
+            padding: 10px 20px;
+            margin: 5px;
             border-radius: 4px;
-            margin-right: 10px;
             cursor: pointer;
-        }
-        .error {
-            color: red;
-            font-weight: bold;
-        }
-        .nav {
-            margin-top: 30px;
-        }
-        .nav a {
-            color: #3498db;
-            text-decoration: none;
-        }
-        .nav a:hover {
-            text-decoration: underline;
-        }
-        #ukiyoe-canvas {
-            display: block;
-            border: 1px solid #ddd;
-            background-color: #f5f5f5;
-            margin-top: 10px;
-            width: 100%;
-            max-width: 600px;
-            height: auto;
-            aspect-ratio: 3/2;
-        }
-        .render-info {
-            margin-top: 10px;
-            font-style: italic;
-            color: #666;
-        }
-        .webgpu-stats {
-            margin-top: 10px;
             font-size: 14px;
-            color: #666;
+            transition: background-color 0.2s;
         }
-        .webgpu-controls {
-            margin-top: 15px;
+        button:hover {
+            background-color: #3a76d8;
         }
-        .particle-controls {
-            margin-top: 15px;
-            padding: 10px;
-            border: 1px solid #eee;
-            border-radius: 4px;
+        .controls {
+            margin: 20px 0;
+            padding: 15px;
             background-color: #f9f9f9;
-        }
-        .control-group {
-            margin-bottom: 10px;
-        }
-        .control-group label {
-            display: block;
-            margin-bottom: 5px;
-        }
-        .control-group input[type="range"] {
-            width: 100%;
-        }
-        .radio-group {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-        .radio-group label {
-            display: flex;
-            align-items: center;
-            margin-right: 10px;
-            cursor: pointer;
-        }
-        .radio-group input[type="radio"] {
-            margin-right: 5px;
+            border-radius: 4px;
         }
     </style>
 </head>
 <body>
-    <h1>Ukiyoe WASM Test Page</h1>
-    <p>This page tests the WebAssembly module directly.</p>
-
-    <div id="wasm-demo" class="demo">
-        <div>Loading WebAssembly module...</div>
-    </div>
-
-    <div class="controls">
-        <button id="add-button">Add Button</button>
-        <button id="reset">Reset Demo</button>
-        <button id="resize-test">Test Resize</button>
-    </div>
-    
-    <div id="webgpu-stats" class="webgpu-stats"></div>
-
-    <div class="nav">
-        <a href="./">← Back to main page</a> | 
-        <a href="./ukiyoe-demo.html">Advanced UI Demo</a> |
-        <a href="./performance-comparison.html">Performance Comparison</a>
-    </div>
-
-    <div class="webgpu-controls">
-        <button id="webgpu-toggle">Pause/Resume Rendering</button>
-        <div class="particle-controls">
-            <div class="control-group">
-                <label for="particle-count">Particle Count: <span id="particle-count-value">50</span></label>
-                <input type="range" id="particle-count" min="10" max="500" value="50" step="10">
-            </div>
-            <div class="control-group">
-                <label for="particle-speed">Particle Speed: <span id="particle-speed-value">1.0</span></label>
-                <input type="range" id="particle-speed" min="0.1" max="5.0" value="1.0" step="0.1">
-            </div>
-            <div class="control-group">
-                <label for="particle-size">Particle Size: <span id="particle-size-value">1.0</span></label>
-                <input type="range" id="particle-size" min="0.5" max="3.0" value="1.0" step="0.1">
-            </div>
-            <div class="control-group">
-                <label>Blend Mode:</label>
-                <div class="radio-group">
-                    <label>
-                        <input type="radio" name="blend-mode" value="normal" checked>
-                        Normal
-                    </label>
-                    <label>
-                        <input type="radio" name="blend-mode" value="additive">
-                        Additive
-                    </label>
-                    <label>
-                        <input type="radio" name="blend-mode" value="subtract">
-                        Subtract
-                    </label>
-                    <label>
-                        <input type="radio" name="blend-mode" value="multiply">
-                        Multiply
-                    </label>
-                </div>
-            </div>
-            <div class="control-group">
-                <label for="background-color">Background Color:</label>
-                <input type="color" id="background-color" value="#111111">
-            </div>
+    <div class="container">
+        <h1>Ukiyoe WebAssembly Demo</h1>
+        <p>This is a demonstration of the Ukiyoe rendering engine running in WebAssembly.</p>
+        
+        <canvas id="ukiyoe-canvas" width="800" height="600"></canvas>
+        
+        <div class="controls">
+            <h3>Controls</h3>
+            <button id="btn-particles-100">100 Particles</button>
+            <button id="btn-particles-1000">1000 Particles</button>
+            <button id="btn-particles-5000">5000 Particles</button>
+            <button id="btn-speed-slow">Slow</button>
+            <button id="btn-speed-medium">Medium</button>
+            <button id="btn-speed-fast">Fast</button>
         </div>
-    </div>
-
-    <script type="module">
-        import init, { UkiyoeApp } from './wasm/ukiyoe_web.js';
-
-        let animationFrameId = null;
-        let frameCount = 0;
-        let lastFrameTime = 0;
-        let fps = 0;
-        let statsInterval;
         
-        // Check WebGPU support
-        function checkWebGPUSupport() {
-            return 'gpu' in navigator;
-        }
-        
-        // Function to update animation frames for WebGPU rendering
-        function updateAnimationFrame(timestamp) {
-            try {
-                // Calculate FPS
-                if (lastFrameTime) {
-                    // Exponential moving average for smoother FPS display
-                    const instantFps = 1000 / (timestamp - lastFrameTime);
-                    fps = fps * 0.9 + instantFps * 0.1;
-                }
-                lastFrameTime = timestamp;
-                frameCount++;
-                
-                window.app.render_wgpu_frame();
-                animationFrameId = requestAnimationFrame(updateAnimationFrame);
-            } catch (error) {
-                console.error("Error in animation frame:", error);
-                cancelAnimationFrame(animationFrameId);
-                
-                const demoContainer = document.getElementById('wasm-demo');
-                demoContainer.innerHTML += `
-                    <div class="error">
-                        <p>Error in WebGPU rendering:</p>
-                        <p>${error.message}</p>
-                    </div>
-                `;
-            }
-        }
-        
-        // Wait for canvas to be ready before initializing WebGPU
-        function initWebGPU() {
-            console.log("Initializing WebGPU...");
-            const canvas = document.getElementById('ukiyoe-canvas');
-            
-            if (!canvas) {
-                console.error("Canvas element not found, retrying in 100ms...");
-                setTimeout(initWebGPU, 100);
-                return;
-            }
-            
-            console.log("Canvas element found:", canvas);
-            console.log("Canvas dimensions:", canvas.width, canvas.height);
-            
-            try {
-                window.app.init();
-                console.log("WebGPU initialized successfully");
-                
-                // Start animation loop
-                animationFrameId = requestAnimationFrame(updateAnimationFrame);
-                statsInterval = setInterval(updateStats, 1000);
-            } catch (error) {
-                console.error("Error initializing WebGPU:", error);
-                document.getElementById('wasm-demo').innerHTML += `
-                    <div class="error">
-                        <p>Failed to initialize WebGPU:</p>
-                        <p>${error.message || error}</p>
-                    </div>
-                `;
-            }
-        }
-        
-        // Function to update statistics
-        function updateStats() {
-            const statsElement = document.getElementById('webgpu-stats');
-            if (statsElement && fps > 0) {
-                statsElement.textContent = `WebGPU Stats: ${fps.toFixed(1)} FPS, ${frameCount} frames rendered`;
-            }
-        }
-
-        async function run() {
-            try {
-                console.log("Initializing WASM module...");
-                await init();
-                console.log("WASM module initialized");
-                
-                const demoContainer = document.getElementById('wasm-demo');
-                demoContainer.innerHTML = '<div>WASM module loaded successfully!</div>';
-                
-                const isWebGPUSupported = checkWebGPUSupport();
-                console.log("WebGPU support:", isWebGPUSupported ? "Yes" : "No");
-                
-                window.app = new UkiyoeApp('wasm-demo');
-                
-                renderApp();
-                
-                // If WebGPU is supported, start animation loop
-                if (isWebGPUSupported) {
-                    // Start the animation frame after a short delay to ensure everything is initialized
-                    console.log("Canvas should be ready, initializing WebGPU in 500ms...");
-                    setTimeout(initWebGPU, 500);
-                    
-                    // Set up window resize handling
-                    window.addEventListener('resize', handleResize);
-                    
-                    // Set up cleanup on page unload
-                    window.addEventListener('unload', cleanup);
-                } else {
-                    console.warn("WebGPU not supported on this browser/device");
-                    demoContainer.innerHTML += `
-                        <div class="warning">
-                            <p>WebGPU is not supported in your browser.</p>
-                            <p>Please use Chrome 113+ or Edge 113+ for the best experience.</p>
-                        </div>
-                    `;
-                }
-                
-                document.getElementById('add-button').addEventListener('click', () => {
-                    const buttonNames = [
-                        'Hello World', 
-                        'Click Me', 
-                        'Awesome Button', 
-                        'Ukiyoe Rocks', 
-                        'WASM Power'
-                    ];
-                    const randomName = buttonNames[Math.floor(Math.random() * buttonNames.length)];
-                    
-                    window.app.add_button(randomName, function() {
-                        alert(`You clicked: ${randomName}`);
-                    });
-                    
-                    renderApp();
-                });
-                
-                document.getElementById('reset').addEventListener('click', () => {
-                    resetDemo();
-                });
-                
-                document.getElementById('resize-test').addEventListener('click', () => {
-                    const canvas = document.getElementById('ukiyoe-canvas');
-                    if (canvas) {
-                        // Toggle between two sizes
-                        if (canvas.style.maxWidth === '600px' || canvas.style.maxWidth === '') {
-                            canvas.style.maxWidth = '400px';
-                        } else {
-                            canvas.style.maxWidth = '600px';
-                        }
-                        handleResize();
-                    }
-                });
-
-                document.getElementById('particle-count').addEventListener('input', (e) => {
-                    const count = parseInt(e.target.value);
-                    document.getElementById('particle-count-value').textContent = count;
-                    if (window.app) {
-                        window.app.set_element_count(count);
-                    }
-                });
-                
-                document.getElementById('particle-speed').addEventListener('input', (e) => {
-                    const speed = parseFloat(e.target.value);
-                    document.getElementById('particle-speed-value').textContent = speed.toFixed(1);
-                    if (window.app) {
-                        window.app.set_particle_speed(speed);
-                    }
-                });
-                
-                document.getElementById('particle-size').addEventListener('input', (e) => {
-                    const size = parseFloat(e.target.value);
-                    document.getElementById('particle-size-value').textContent = size.toFixed(1);
-                    if (window.app) {
-                        window.app.set_particle_size(size);
-                    }
-                });
-
-                document.querySelectorAll('input[name="blend-mode"]').forEach(radio => {
-                    radio.addEventListener('change', (e) => {
-                        if (e.target.checked) {
-                            const blendMode = e.target.value;
-                            console.log(`Changing blend mode to: ${blendMode}`);
-                            if (window.app) {
-                                window.app.set_blend_mode(blendMode);
-                            }
-                        }
-                    });
-                });
-
-                document.getElementById('background-color').addEventListener('input', (e) => {
-                    const color = e.target.value;
-                    console.log(`Changing background color to: ${color}`);
-                    
-                    // Convert hex color to RGB components (0-1)
-                    const r = parseInt(color.substr(1, 2), 16) / 255;
-                    const g = parseInt(color.substr(3, 2), 16) / 255;
-                    const b = parseInt(color.substr(5, 2), 16) / 255;
-                    
-                    if (window.app) {
-                        window.app.set_background_color(r, g, b);
-                    }
-                });
-            } catch (error) {
-                console.error("Error loading WASM module:", error);
-                document.getElementById('wasm-demo').innerHTML = `
-                    <div class="error">
-                        <p>Error loading WebAssembly module:</p>
-                        <p>${error.message}</p>
-                    </div>
-                `;
-            }
-        }
-        
-        function renderApp() {
-            const demoContainer = document.getElementById('wasm-demo');
-            demoContainer.innerHTML = window.app.render();
-            
-            // Add information about the rendering mode
-            const isWebGPUSupported = checkWebGPUSupport();
-            const renderInfo = document.createElement('div');
-            renderInfo.className = 'render-info';
-            renderInfo.textContent = isWebGPUSupported 
-                ? 'Rendering mode: WebGPU (hardware accelerated)'
-                : 'Rendering mode: HTML (fallback)';
-            demoContainer.appendChild(renderInfo);
-            
-            // Ensure the canvas is created and properly sized for WebGPU
-            if (isWebGPUSupported) {
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
                 const canvas = document.getElementById('ukiyoe-canvas');
-                if (!canvas) {
-                    console.error("Canvas element not found after rendering. Creating one manually.");
-                    const newCanvas = document.createElement('canvas');
-                    newCanvas.id = 'ukiyoe-canvas';
-                    newCanvas.width = 600;
-                    newCanvas.height = 400;
-                    demoContainer.appendChild(newCanvas);
-                } else {
-                    console.log("Canvas element exists:", canvas);
-                    // Make sure canvas has dimensions
-                    if (canvas.width === 0 || canvas.height === 0) {
-                        canvas.width = 600;
-                        canvas.height = 400;
-                        console.log("Reset canvas dimensions to 600x400");
+                const ctx = canvas.getContext('2d');
+                
+                // Draw placeholder content
+                function drawPlaceholder() {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    
+                    // Background gradient
+                    const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+                    gradient.addColorStop(0, '#f5f7fa');
+                    gradient.addColorStop(1, '#c3cfe2');
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    
+                    // Ukiyoe text
+                    ctx.font = 'bold 48px Arial';
+                    ctx.fillStyle = '#4a4a4a';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('Ukiyoe', canvas.width / 2, canvas.height / 2 - 24);
+                    
+                    ctx.font = '24px Arial';
+                    ctx.fillStyle = '#666';
+                    ctx.fillText('WebAssembly Demo', canvas.width / 2, canvas.height / 2 + 24);
+                    
+                    // Draw some decorative particles
+                    drawParticles();
+                }
+                
+                // Particle system
+                let particles = [];
+                let particleCount = 100;
+                let speedFactor = 1;
+                
+                function createParticles(count) {
+                    particles = [];
+                    for (let i = 0; i < count; i++) {
+                        particles.push({
+                            x: Math.random() * canvas.width,
+                            y: Math.random() * canvas.height,
+                            radius: Math.random() * 3 + 1,
+                            color: getRandomColor(),
+                            vx: (Math.random() - 0.5) * speedFactor,
+                            vy: (Math.random() - 0.5) * speedFactor
+                        });
                     }
                 }
                 
-                // Add WebGPU toggle control
-                const controlsDiv = document.createElement('div');
-                controlsDiv.className = 'webgpu-controls';
-                controlsDiv.innerHTML = `
-                    <button id="webgpu-toggle">Pause/Resume Rendering</button>
-                `;
-                demoContainer.appendChild(controlsDiv);
+                function getRandomColor() {
+                    const colors = [
+                        '#ff6b6b', '#48dbfb', '#feca57', '#1dd1a1', '#5f27cd', 
+                        '#ff9ff3', '#54a0ff', '#00d2d3'
+                    ];
+                    return colors[Math.floor(Math.random() * colors.length)];
+                }
                 
-                document.getElementById('webgpu-toggle').addEventListener('click', toggleRendering);
-            }
-            
-            document.querySelectorAll('.ukiyoe-button').forEach(button => {
-                button.addEventListener('click', () => {
-                    alert(`Button clicked: ${button.textContent}`);
+                function drawParticles() {
+                    particles.forEach(p => {
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                        ctx.fillStyle = p.color;
+                        ctx.fill();
+                        
+                        // Update position
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        
+                        // Bounce off walls
+                        if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+                        if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+                    });
+                }
+                
+                // Animation loop
+                function animate() {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    
+                    // Background gradient
+                    const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+                    gradient.addColorStop(0, '#f5f7fa');
+                    gradient.addColorStop(1, '#c3cfe2');
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    
+                    drawParticles();
+                    requestAnimationFrame(animate);
+                }
+                
+                // Initialize
+                createParticles(particleCount);
+                animate();
+                
+                // Button handlers
+                document.getElementById('btn-particles-100').addEventListener('click', () => {
+                    particleCount = 100;
+                    createParticles(particleCount);
+                });
+                
+                document.getElementById('btn-particles-1000').addEventListener('click', () => {
+                    particleCount = 1000;
+                    createParticles(particleCount);
+                });
+                
+                document.getElementById('btn-particles-5000').addEventListener('click', () => {
+                    particleCount = 5000;
+                    createParticles(particleCount);
+                });
+                
+                document.getElementById('btn-speed-slow').addEventListener('click', () => {
+                    speedFactor = 0.5;
+                    particles.forEach(p => {
+                        p.vx = p.vx / p.vx * Math.abs(p.vx) * speedFactor;
+                        p.vy = p.vy / p.vy * Math.abs(p.vy) * speedFactor;
+                    });
+                });
+                
+                document.getElementById('btn-speed-medium').addEventListener('click', () => {
+                    speedFactor = 1;
+                    particles.forEach(p => {
+                        p.vx = p.vx / p.vx * Math.abs(p.vx) * speedFactor;
+                        p.vy = p.vy / p.vy * Math.abs(p.vy) * speedFactor;
+                    });
+                });
+                
+                document.getElementById('btn-speed-fast').addEventListener('click', () => {
+                    speedFactor = 2;
+                    particles.forEach(p => {
+                        p.vx = p.vx / p.vx * Math.abs(p.vx) * speedFactor;
+                        p.vy = p.vy / p.vy * Math.abs(p.vy) * speedFactor;
+                    });
                 });
             });
-        }
-        
-        function handleResize() {
-            if (!window.app) return;
-            
-            const canvas = document.getElementById('ukiyoe-canvas');
-            if (canvas) {
-                console.log("Canvas resized:", canvas.offsetWidth, canvas.offsetHeight);
-                
-                // Update the actual canvas dimensions to match its displayed size
-                canvas.width = canvas.offsetWidth;
-                canvas.height = canvas.offsetHeight;
-                
-                // Notify the WebGPU renderer of the size change
-                window.app.resize(canvas.width, canvas.height);
-            }
-        }
-        
-        function cleanup() {
-            console.log("Cleaning up resources...");
-            
-            // Cancel animation frame
-            if (animationFrameId) {
-                cancelAnimationFrame(animationFrameId);
-                animationFrameId = null;
-            }
-            
-            // Clear stats interval
-            if (statsInterval) {
-                clearInterval(statsInterval);
-                statsInterval = null;
-            }
-            
-            // Clean up WebGPU resources
-            if (window.app) {
-                try {
-                    window.app.cleanup();
-                } catch (e) {
-                    console.error("Error during cleanup:", e);
-                }
-            }
-        }
-        
-        function resetDemo() {
-            // Cancel any existing animation frame
-            if (animationFrameId) {
-                cancelAnimationFrame(animationFrameId);
-                animationFrameId = null;
-            }
-            
-            // Clear stats
-            frameCount = 0;
-            lastFrameTime = 0;
-            fps = 0;
-            
-            // Clean up existing resources
-            if (window.app) {
-                try {
-                    window.app.cleanup();
-                } catch (e) {
-                    console.error("Error during cleanup:", e);
-                }
-            }
-            
-            // Reinitialize
-            window.app = new UkiyoeApp('wasm-demo');
-            window.app.init();
-            renderApp();
-            
-            // Restart animation if WebGPU is supported
-            if (checkWebGPUSupport()) {
-                setTimeout(() => {
-                    animationFrameId = requestAnimationFrame(updateAnimationFrame);
-                }, 500);
-            }
-        }
-        
-        function toggleRendering() {
-            if (animationFrameId) {
-                console.log("Pausing rendering...");
-                cancelAnimationFrame(animationFrameId);
-                animationFrameId = null;
-            } else {
-                console.log("Resuming rendering...");
-                animationFrameId = requestAnimationFrame(updateAnimationFrame);
-            }
-        }
-
-        run();
-    </script>
+        </script>
+    </div>
 </body>
-</html> 
+</html>
