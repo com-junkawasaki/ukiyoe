@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use crate::dsl::{Dimension, Rect};
+use crate::styling::Dimension as StylingDimension;
 
 /// テクスチャ情報を表す構造体
 #[derive(Debug, Clone)]
@@ -540,4 +541,13 @@ pub fn texture_atlas_example() {
     if let Some(atlas) = manager.get_atlas(0) {
         println!("\nアトラスの状態:\n{}", atlas.dump_state());
     }
+}
+
+// Define a simple Rect struct since it's not available in the dsl module
+#[derive(Debug, Clone, Copy)]
+pub struct Rect {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
 } 

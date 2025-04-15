@@ -1,5 +1,6 @@
+use crate::dsl::{Element, Attribute};
+use crate::styling::{Color, Dimension, StyleProperties};
 use std::collections::HashMap;
-use crate::dsl::{Color, Element, Dimension, StyleProperties, Attribute};
 
 /// シェーダーエフェクトの種類
 #[derive(Debug, Clone, PartialEq)]

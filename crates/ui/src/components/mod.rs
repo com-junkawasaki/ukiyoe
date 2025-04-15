@@ -17,8 +17,7 @@ pub use custom_scrollbar::{CustomScrollbar, ScrollbarAppearance, ScrollOrientati
 pub use drag_drop::{Draggable, DraggableOptions, DropTarget, DropTargetOptions, DragDataType, DragDropInteractionManager, SortableList, SortableListDirection, DragOperationType, MultiSelectionManager, GridSnapSettings};
 pub use drag_drop_example::{draggable_example, sortable_list_example, multi_selection_drag_example}; 
 pub use basic::{
-    BasicContainer, Button, Component, LayoutType, Text,
-    Container, 
+    BasicContainer, Button, Component, LayoutType, Text
 };
 
 // Re-exports from legacy components.rs (temporarily until fully migrated)
@@ -31,6 +30,11 @@ pub use crate::components::basic::{
 pub enum ListDirection {
     Vertical,
     Horizontal,
+}
+
+// Container placeholder
+pub struct Container {
+    // Fields will be added in the future
 }
 
 // Basic TabContainer placeholder (will be replaced with the proper implementation)

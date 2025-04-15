@@ -788,19 +788,19 @@ impl SortableList {
         self.on_reorder = Some(event_id.into());
         self
     }
-}
 
-impl Component for SortableList {
-    fn build(self) -> Element {
-        // コンテナのレイアウトを設定
-        let direction = match self.direction {
+    fn get_flex_direction(&self) -> FlexDirection {
+        match self.direction {
             SortableListDirection::Vertical => FlexDirection::Column,
             SortableListDirection::Horizontal => FlexDirection::Row,
-        };
-        
+        }
+    }
+    
+    pub fn build(&self) -> Element {
+        // Get the flex direction based on list direction
         let layout = Layout::new()
-            .direction(direction)
-            .gap(self.gap);
+            .direction(self.get_flex_direction())
+            .spacing(self.gap);
         
         // コンテナスタイル
         let style = self.container_style.unwrap_or_else(|| Style::new());
