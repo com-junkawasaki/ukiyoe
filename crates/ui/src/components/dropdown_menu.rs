@@ -3,11 +3,12 @@
 //! This module provides a dropdown menu component that can be toggled open/closed
 //! and contains a list of selectable items.
 
+use std::collections::HashMap;
+
 use crate::dsl::{Attribute, Element, Event};
+use crate::components::Component;
 use crate::layout::{AlignItems, FlexDirection, JustifyContent, Layout};
 use crate::styling::{Border, Color, Dimension, Spacing, Style, StyleProperties};
-use crate::prelude::*;
-use std::collections::HashMap;
 
 /// Dropdown Menu Component
 #[derive(Debug, Clone)]

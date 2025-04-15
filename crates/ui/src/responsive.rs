@@ -1,8 +1,9 @@
 use std::collections::HashMap;
 
-use crate::dsl::{Attribute, Component, Container, Dimension, Element, Style, StyleProperties};
-use crate::styling::{Style, Color};
-use crate::components::Text;
+use crate::dsl::{Attribute, Element};
+use crate::styling::{Style, Color, StyleProperties, Dimension};
+use crate::components::{Text, Container, Component};
+use crate::dsl::Event;
 
 /// ブレークポイントの定義
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
