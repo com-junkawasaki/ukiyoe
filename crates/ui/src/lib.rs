@@ -66,7 +66,7 @@ pub use styling::{
 };
 
 pub mod prelude {
-    pub use crate::animation::AnimationPreset;
+    pub use crate::animation::AnimationProperty;
     pub use crate::components::animated_button::{AnimatedButton, AnimatedButtonOptions};
     pub use crate::components::{
         Accordion, Button, Checkbox, Container, FlexItem, Grid,

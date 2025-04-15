@@ -1,3 +1,8 @@
+/// Legacy HTML rendering functions
+///
+/// These utility functions render UI elements to HTML.
+/// This is mainly for compatibility with older code and should not be used for new projects.
+
 #[derive(Clone, Debug)]
 pub enum ElementLegacy {
     Container {

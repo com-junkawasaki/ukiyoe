@@ -20,12 +20,6 @@ pub use basic::{
     BasicContainer, Button, Component, LayoutType, Text
 };
 
-// Re-exports from legacy components.rs (temporarily until fully migrated)
-// Note: These should be moved to proper modules and this import should be removed in the future
-pub use crate::components::basic::{
-    BasicContainer, Button, Component, Text
-};
-
 // ListDirection is now re-exported through ListView
 pub enum ListDirection {
     Vertical,
