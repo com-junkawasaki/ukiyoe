@@ -1,5 +1,7 @@
-use crate::components::drag_drop::{Draggable, DropTarget, DragDataType, SortableList, SortableListDirection, DragOperationType};
-use crate::dsl::{Container, Element, Text, Style, Color, Layout, FlexDirection, JustifyContent, AlignItems};
+use crate::components::drag_drop::{Draggable, DraggableOptions, DropTarget, DropTargetOptions, DragDataType, DragOperationType, SortableList, SortableListDirection};
+use crate::dsl::{Container, Element, Text, Color, FlexDirection, JustifyContent, AlignItems};
+use crate::styling::Style;
+use crate::layout::Layout;
 
 /// ドラッグ＆ドロップの使用例
 pub fn draggable_example() -> Element {

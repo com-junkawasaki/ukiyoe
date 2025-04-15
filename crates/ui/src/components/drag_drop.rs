@@ -1,7 +1,10 @@
-use crate::dsl::{Attribute, Component, Element, EventType, Style};
-use crate::components::Container;
+use crate::dsl::{Attribute, Component, Element, EventType};
+use crate::styling::Style;
+use crate::components::basic::Component;
+use crate::dsl::Container;
+use crate::layout::{Layout, FlexDirection};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// ドラッグデータの種類
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -916,7 +919,6 @@ impl MultiSelectionManager {
 mod tests {
     use super::*;
     use crate::dsl::{Element, Container, Text};
-    use crate::styling::Style;
     
     #[test]
     fn test_draggable_component() {

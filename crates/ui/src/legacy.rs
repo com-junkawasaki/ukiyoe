@@ -327,4 +327,331 @@ fn compile(&self) -> String {
             html
         },
     }
+}
+
+//! Legacy HTML rendering functions
+//!
+//! These utility functions render UI elements to HTML.
+//! This is mainly for compatibility with older code and should not be used for new projects.
+
+use crate::dsl::Attribute;
+use crate::dsl::Event;
+use std::collections::HashMap;
+
+// Import required types
+use crate::dsl::{Element, EventType};
+
+/// Formats a list of attributes into an HTML string
+fn format_attributes(attributes: &[Attribute]) -> String {
+    let mut result = String::new();
+    for attr in attributes {
+        match attr {
+            Attribute::String(name, value, _) => {
+                result.push_str(&format!(" {}=\"{}\"", name, value));
+            }
+            Attribute::Number(name, value, _) => {
+                result.push_str(&format!(" {}=\"{}\"", name, value));
+            }
+            Attribute::Bool(name, value, _) => {
+                if *value {
+                    result.push_str(&format!(" {}=\"true\"", name));
+                }
+            }
+            Attribute::StringArray(name, values, _) => {
+                let joined = values.join(" ");
+                result.push_str(&format!(" {}=\"{}\"", name, joined));
+            }
+            Attribute::NumberArray(name, values, _) => {
+                let joined = values
+                    .iter()
+                    .map(|v| v.to_string())
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                result.push_str(&format!(" {}=\"{}\"", name, joined));
+            }
+            // For more complex attributes, we'll need more specific handling
+            _ => {}
+        }
+    }
+    result
+}
+
+/// Format events as HTML data attributes
+fn format_events(events: &[Event]) -> String {
+    let mut result = String::new();
+    for event in events {
+        let params_json = if event.params.is_empty() {
+            "{}".to_string()
+        } else {
+            // Convert params to JSON
+            let params_str = event
+                .params
+                .iter()
+                .map(|(k, v)| format!("\"{}\":\"{}\"", k, v))
+                .collect::<Vec<_>>()
+                .join(",");
+            format!("{{{}}}", params_str)
+        };
+        
+        result.push_str(&format!(
+            " data-event-{}=\"{}\" data-event-{}-params='{}'",
+            event.name, event.event_id, event.name, params_json
+        ));
+    }
+    result
+}
+
+/// Generate HTML for a UI element
+pub fn generate_html(element: &Element) -> String {
+    match element {
+        // ... existing code ...
+        Element::Container {
+            attributes,
+            children,
+            events,
+        } => {
+            let mut html = String::from("<div");
+            html.push_str(&format_attributes(attributes));
+            html.push_str(&format_events(events));
+            html.push_str(">");
+            
+            for child in children {
+                html.push_str(&generate_html(child));
+            }
+            
+            html.push_str("</div>");
+            html
+        }
+        Element::Text {
+            attributes,
+            events,
+            content,
+        } => {
+            let mut html = String::from("<span");
+            html.push_str(&format_attributes(attributes));
+            html.push_str(&format_events(events));
+            html.push_str(">");
+            html.push_str(content);
+            html.push_str("</span>");
+            html
+        }
+        Element::Image {
+            attributes,
+            events,
+            src,
+        } => {
+            let mut html = String::from("<img");
+            html.push_str(&format!(" src=\"{}\"", src));
+            html.push_str(&format_attributes(attributes));
+            html.push_str(&format_events(events));
+            html.push_str(">");
+            html
+        }
+        Element::Input {
+            attributes,
+            events,
+            value,
+            kind,
+        } => {
+            let mut html = String::from("<input");
+            html.push_str(&format!(" type=\"{}\"", kind));
+            html.push_str(&format!(" value=\"{}\"", value));
+            html.push_str(&format_attributes(attributes));
+            html.push_str(&format_events(events));
+            html.push_str(">");
+            html
+        }
+        Element::Button {
+            attributes,
+            events,
+            children,
+        } => {
+            let mut html = String::from("<button");
+            html.push_str(&format_attributes(attributes));
+            html.push_str(&format_events(events));
+            html.push_str(">");
+            
+            for child in children {
+                html.push_str(&generate_html(child));
+            }
+            
+            html.push_str("</button>");
+            html
+        }
+        Element::Select {
+            attributes,
+            events,
+            options,
+            value,
+        } => {
+            let mut html = String::from("<select");
+            html.push_str(&format_attributes(attributes));
+            
+            // For select elements, we usually want the change event
+            if !events.is_empty() {
+                let mut toggle_events: Vec<Event> = events.iter()
+                    .filter(|e| e.name == "change")
+                    .cloned()
+                    .collect();
+                
+                if toggle_events.is_empty() && !events.is_empty() {
+                    // If no change event, use the first event
+                    toggle_events.push(events[0].clone());
+                }
+                
+                html.push_str(&format_events(&toggle_events));
+            }
+            
+            html.push_str(">");
+            
+            // Add a placeholder option if provided
+            if options.is_empty() {
+                html.push_str("<option value=\"\" disabled selected>Select an option</option>");
+            }
+            
+            // Add all options
+            for (option_value, label) in options {
+                let selected = if let Some(selected_value) = value {
+                    selected_value == option_value
+                } else {
+                    false
+                };
+                
+                html.push_str(&format!(
+                    "<option value=\"{}\"{}>{}</option>",
+                    option_value,
+                    if selected { " selected" } else { "" },
+                    label
+                ));
+            }
+            
+            html.push_str("</select>");
+            html
+        }
+        Element::TabContainer {
+            attributes,
+            tabs,
+            active_tab,
+            events,
+        } => {
+            let mut html = String::from("<div class=\"tab-container\"");
+            html.push_str(&format_attributes(attributes));
+            html.push_str(&format_events(events));
+            html.push_str(">");
+            
+            // Tab headers
+            html.push_str("<div class=\"tab-headers\">");
+            
+            for (index, (label, _)) in tabs.iter().enumerate() {
+                let is_active = *active_tab == index;
+                
+                html.push_str(&format!(
+                    "<div class=\"tab-header{}\"{}>{}</div>",
+                    if is_active { " active" } else { "" },
+                    if !events.is_empty() {
+                        format!(" data-tab-index=\"{}\" {}", index, format_events(&[events[0].clone()])) 
+                    } else { 
+                        String::new() 
+                    },
+                    label
+                ));
+            }
+            
+            html.push_str("</div>");
+            
+            // Tab content
+            html.push_str("<div class=\"tab-content\">");
+            
+            if let Some((_, content)) = tabs.get(*active_tab) {
+                html.push_str(&generate_html(content));
+            }
+            
+            html.push_str("</div>");
+            html.push_str("</div>");
+            html
+        }
+        Element::Accordion {
+            attributes,
+            items,
+            events,
+            ..
+        } => {
+            let mut html = String::from("<div class=\"accordion\"");
+            html.push_str(&format_attributes(attributes));
+            html.push_str(&format_events(events));
+            html.push_str(">");
+            
+            for (index, (label, content, is_expanded)) in items.iter().enumerate() {
+                html.push_str(&format!(
+                    "<div class=\"accordion-item\">
+                        <div class=\"accordion-header{}\" {}>
+                            {}
+                            <span class=\"accordion-icon\">{}</span>
+                        </div>
+                        <div class=\"accordion-content{}\" style=\"{}\">{}</div>
+                    </div>",
+                    if *is_expanded { " expanded" } else { "" },
+                    if !events.is_empty() { format_events(&[events[0].clone()]) } else { String::new() },
+                    label,
+                    if *is_expanded { "−" } else { "+" },
+                    if *is_expanded { " expanded" } else { "" },
+                    if *is_expanded { "display: block;" } else { "display: none;" },
+                    generate_html(content)
+                ));
+            }
+            
+            html.push_str("</div>");
+            html
+        }
+        Element::Dropdown {
+            attributes,
+            label,
+            content,
+            is_open,
+            events,
+        } => {
+            let mut html = String::from("<div class=\"dropdown\"");
+            html.push_str(&format_attributes(attributes));
+            
+            // For dropdowns, we usually want the toggle event
+            if !events.is_empty() {
+                let mut toggle_events: Vec<Event> = events.iter()
+                    .filter(|e| e.name == "toggle")
+                    .cloned()
+                    .collect();
+                
+                if toggle_events.is_empty() && !events.is_empty() {
+                    // If no toggle event, use the first event
+                    toggle_events.push(events[0].clone());
+                }
+                
+                html.push_str(&format_events(&toggle_events));
+            }
+            
+            html.push_str(">");
+            
+            // Dropdown label/trigger
+            html.push_str(&format!(
+                "<div class=\"dropdown-label\">{} <span class=\"dropdown-icon\">{}</span></div>",
+                generate_html(label),
+                if *is_open { "▲" } else { "▼" }
+            ));
+            
+            // Dropdown content
+            html.push_str(&format!(
+                "<div class=\"dropdown-content{}\" style=\"{}\">{}",
+                if *is_open { " open" } else { "" },
+                if *is_open { "display: block;" } else { "display: none;" },
+                generate_html(content)
+            ));
+            
+            html.push_str("</div>");
+            html.push_str("</div>");
+            html
+        }
+        _ => {
+            // For other elements we don't have specific HTML representations yet
+            "<div>Unsupported element</div>".to_string()
+        }
+    }
 } 

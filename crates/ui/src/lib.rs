@@ -7,12 +7,11 @@ pub mod dsl;
 pub mod form_validation;
 pub mod layout;
 pub mod listview_example;
-pub mod tab_accordion_example;
-pub mod animated_button_example;
 pub mod parser;
 pub mod styling;
 pub mod animation;
 pub mod legacy;
+pub mod responsive;
 
 #[cfg(not(feature = "core"))]
 pub mod mock;
@@ -55,13 +54,13 @@ pub use listview_example::{
     create_basic_list_view, create_horizontal_list_view, create_nested_list_view,
     create_styled_list_view, list_view_demo_app,
 };
-pub use tab_accordion_example::{
+pub use components::tab_accordion_example::{
     create_basic_tab_container, create_styled_tab_container,
     create_basic_accordion, create_styled_accordion,
     create_combined_example, tab_accordion_demo_app, TabAccordionModel, TabAccordionMessage,
     update_tab_accordion,
 };
-pub use animated_button_example::animated_button_demo_app;
+pub use components::animated_button_example::animated_button_demo_app;
 pub use styling::{
     Border, BorderStyle, Color, Dimension, Spacing, Style, StyleProperties, TextAlign,
 };
@@ -83,13 +82,13 @@ pub mod prelude {
 }
 
 // Re-export components for easy use
-pub use components::BasicContainer;
-pub use components::Button;
-pub use components::Text;
-pub use components::TabContainer;
-pub use components::Accordion;
+pub use components::dropdown_menu::DropdownMenu;
 pub use components::animated_button::AnimatedButton;
-pub use components::ScrollArea;
-pub use components::ScrollOrientation;
-pub use components::Tooltip;
-pub use components::TooltipPosition;
+pub use components::custom_scrollbar::{CustomScrollbar, ScrollOrientation};
+
+// Re-export from components.rs for compatibility
+pub use crate::components::{
+    BasicContainer, Button, Text, TabContainer, 
+    Accordion, ScrollArea, Tooltip, TooltipPosition,
+    Container, ListView, ListDirection
+};

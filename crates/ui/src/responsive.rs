@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 
 use crate::dsl::{Attribute, Component, Container, Dimension, Element, Style, StyleProperties};
+use crate::styling::{Style, Color};
+use crate::components::Text;
 
 /// ブレークポイントの定義
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -649,4 +651,105 @@ pub fn responsive_layout_examples() -> Vec<Element> {
         .build();
     
     vec![wrapper]
+}
+
+/// Responsive container that adapts its view based on screen size.
+pub struct ResponsiveContainer {
+    /// Child elements for mobile view (small screens)
+    pub mobile_view: Option<Element>,
+    /// Child elements for tablet view (medium screens)
+    pub tablet_view: Option<Element>,
+    /// Child elements for desktop view (large screens)
+    pub desktop_view: Option<Element>,
+    /// Default view if no size-specific view is available
+    pub default_view: Option<Element>,
+    /// Mobile view max width breakpoint
+    pub mobile_max_width: f64,
+    /// Tablet view max width breakpoint
+    pub tablet_max_width: f64,
+    /// Style for the container
+    pub style: Option<Style>,
+    /// Additional attributes
+    pub attributes: Vec<Attribute>,
+    /// Events
+    pub events: Vec<Event>,
+}
+
+// Example code using the responsive container
+pub fn responsive_demo() -> Element {
+    Container::new()
+        .with_child(
+            Text::new("レスポンシブコンテナのデモ")
+                .with_style(Style::new().font_size(24.0))
+        )
+        .with_child(
+            ResponsiveContainer::new()
+                .with_style(Style::new()
+                    .padding(10.0)
+                    .background_color(Color::rgba(0.9, 0.9, 0.9, 1.0))
+                )
+                .with_mobile_view(
+                    Container::new()
+                        .with_style(Style::new()
+                            .padding(10.0)
+                            .background_color(Color::rgba(1.0, 0.8, 0.8, 1.0))
+                        )
+                        .with_child(Text::new("モバイルビュー (480px以下)"))
+                )
+                .with_tablet_view(
+                    Container::new()
+                        .with_style(Style::new()
+                            .padding(10.0)
+                            .background_color(Color::rgba(0.8, 1.0, 0.8, 1.0))
+                        )
+                        .with_child(Text::new("タブレットビュー (481px - 1024px)"))
+                )
+                .with_desktop_view(
+                    Container::new()
+                        .with_style(Style::new()
+                            .padding(10.0)
+                            .background_color(Color::rgba(0.8, 0.8, 1.0, 1.0))
+                        )
+                        .with_child(Text::new("デスクトップビュー (1025px以上)"))
+                )
+                .build()
+        )
+        .with_child(
+            ResponsiveContainer::new()
+                .with_mobile_only(
+                    Container::new()
+                        .with_style(Style::new().padding(20.0).background_color(Color::rgba(0.8, 0.2, 0.2, 1.0)))
+                        .with_child(Text::new("列1").with_style(Style::new().color(Color::rgb(1.0, 1.0, 1.0)))),
+                )
+                .with_tablet_only(
+                    Container::new()
+                        .with_style(Style::new().padding(20.0).background_color(Color::rgba(0.2, 0.8, 0.2, 1.0)))
+                        .with_child(Text::new("列2").with_style(Style::new().color(Color::rgb(1.0, 1.0, 1.0)))),
+                )
+                .with_desktop_only(
+                    Container::new()
+                        .with_style(Style::new().padding(20.0).background_color(Color::rgba(0.2, 0.2, 0.8, 1.0)))
+                        .with_child(Text::new("列3").with_style(Style::new().color(Color::rgb(1.0, 1.0, 1.0)))),
+                )
+                .build()
+        )
+        .with_child(
+            Container::new()
+                .with_style(Style::new().padding(15.0).background_color(Color::rgba(1.0, 0.5, 0.5, 1.0)))
+                .with_child(Text::new("モバイルでのみ表示").with_style(Style::new().color(Color::rgb(1.0, 1.0, 1.0))))
+                .with_attribute(Attribute::String("data-device".to_string(), "mobile-only".to_string(), "".to_string()))
+        )
+        .with_child(
+            Container::new()
+                .with_style(Style::new().padding(15.0).background_color(Color::rgba(0.5, 1.0, 0.5, 1.0)))
+                .with_child(Text::new("タブレットでのみ表示").with_style(Style::new().color(Color::rgb(1.0, 1.0, 1.0))))
+                .with_attribute(Attribute::String("data-device".to_string(), "tablet-only".to_string(), "".to_string()))
+        )
+        .with_child(
+            Container::new()
+                .with_style(Style::new().padding(15.0).background_color(Color::rgba(0.5, 0.5, 1.0, 1.0)))
+                .with_child(Text::new("デスクトップでのみ表示").with_style(Style::new().color(Color::rgb(1.0, 1.0, 1.0))))
+                .with_attribute(Attribute::String("data-device".to_string(), "desktop-only".to_string(), "".to_string()))
+        )
+        .build()
 } 
