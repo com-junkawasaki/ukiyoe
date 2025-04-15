@@ -22,6 +22,16 @@ pub use wgpu::WgpuBackend;
 #[cfg(target_arch = "wasm32")]
 pub use wasm_backend::WasmBackend;
 
+// Export WASM-specific types for external use
+#[cfg(target_arch = "wasm32")]
+pub use wasm_backend::{
+    BlendState, BlendComponent, BlendFactor, BlendOperation,
+    BufferDescriptor, BufferUsage, VertexAttribute,
+    BindGroupLayoutEntry, BindGroupDescriptor, BindGroupEntry,
+    BindingResource, PipelineLayout, RenderPipelineDescriptor,
+    ShaderStage, BindingType,
+};
+
 /// Create a backend appropriate for the current platform
 pub fn create_backend() -> anyhow::Result<Box<dyn RenderBackend>> {
     cfg_if::cfg_if! {

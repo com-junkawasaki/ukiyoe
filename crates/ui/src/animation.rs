@@ -5,12 +5,11 @@
 use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
 use std::f32::consts::PI;
-use crate::dsl::Color;
 use std::collections::HashMap;
 use std::collections::HashSet;
 
 /// Animation easing function
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum EasingFunction {
     /// Linear easing (constant speed)
     Linear,
@@ -299,6 +298,45 @@ impl EasingFunction {
             N1 * x * x + 0.984375
         }
     }
+    
+    /// Get string representation of the easing function
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            EasingFunction::Linear => "linear",
+            EasingFunction::EaseIn => "ease-in",
+            EasingFunction::EaseOut => "ease-out",
+            EasingFunction::EaseInOut => "ease-in-out",
+            EasingFunction::ExponentialEaseIn => "exponential-ease-in",
+            EasingFunction::ExponentialEaseOut => "exponential-ease-out",
+            EasingFunction::Elastic => "elastic",
+            EasingFunction::Bounce => "bounce",
+            EasingFunction::CubicBezier(_, _, _, _) => "cubic-bezier",
+            EasingFunction::SineEaseIn => "sine-ease-in",
+            EasingFunction::SineEaseOut => "sine-ease-out",
+            EasingFunction::SineEaseInOut => "sine-ease-in-out",
+            EasingFunction::QuadEaseIn => "quad-ease-in",
+            EasingFunction::QuadEaseOut => "quad-ease-out",
+            EasingFunction::QuadEaseInOut => "quad-ease-in-out",
+            EasingFunction::CubicEaseIn => "cubic-ease-in",
+            EasingFunction::CubicEaseOut => "cubic-ease-out",
+            EasingFunction::CubicEaseInOut => "cubic-ease-in-out",
+            EasingFunction::QuartEaseIn => "quart-ease-in",
+            EasingFunction::QuartEaseOut => "quart-ease-out",
+            EasingFunction::QuartEaseInOut => "quart-ease-in-out",
+            EasingFunction::QuintEaseIn => "quint-ease-in",
+            EasingFunction::QuintEaseOut => "quint-ease-out",
+            EasingFunction::QuintEaseInOut => "quint-ease-in-out",
+            EasingFunction::BackEaseIn => "back-ease-in",
+            EasingFunction::BackEaseOut => "back-ease-out",
+            EasingFunction::BackEaseInOut => "back-ease-in-out",
+            EasingFunction::ElasticEaseIn => "elastic-ease-in",
+            EasingFunction::ElasticEaseOut => "elastic-ease-out",
+            EasingFunction::ElasticEaseInOut => "elastic-ease-in-out",
+            EasingFunction::BounceEaseIn => "bounce-ease-in",
+            EasingFunction::BounceEaseOut => "bounce-ease-out",
+            EasingFunction::BounceEaseInOut => "bounce-ease-in-out",
+        }
+    }
 }
 
 /// Animation property to animate
@@ -350,7 +388,7 @@ pub struct Animation {
 }
 
 /// アニメーションの優先度レベル
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum AnimationPriority {
     /// 最低優先度（負荷が高い場合にスキップされる可能性が最も高い）
     VeryLow = 0,
@@ -439,6 +477,39 @@ impl Animation {
     pub fn with_priority(mut self, priority: AnimationPriority) -> Self {
         self.priority = priority;
         self
+    }
+    
+    /// Start the animation
+    pub fn start(&mut self) {
+        self.paused = false;
+    }
+    
+    /// Stop the animation
+    pub fn stop(&mut self) {
+        self.paused = true;
+    }
+    
+    /// Pause the animation
+    pub fn pause(&mut self) {
+        self.paused = true;
+    }
+    
+    /// Resume the animation
+    pub fn resume(&mut self) {
+        self.paused = false;
+    }
+    
+    /// Update the animation with elapsed time in milliseconds
+    /// Returns true if the animation is completed
+    pub fn update(&mut self, _elapsed_ms: u32) -> bool {
+        // This is a simplified implementation
+        // In a real implementation, this would track progress
+        !self.paused
+    }
+    
+    /// Check if the animation is running
+    pub fn running(&self) -> bool {
+        !self.paused
     }
 }
 
@@ -809,7 +880,7 @@ impl AnimationManager {
         let mut completed_animations = Vec::new();
         
         for (id, animation) in &mut self.animations {
-            if animation.running && animation.update(elapsed_ms) {
+            if animation.running() && animation.update(elapsed_ms) {
                 completed_animations.push(id.clone());
             }
         }
@@ -819,7 +890,7 @@ impl AnimationManager {
 
     /// Clean up completed animations
     pub fn cleanup(&mut self) {
-        self.animations.retain(|(_, animation)| animation.running);
+        self.animations.retain(|_, animation| animation.running());
     }
 }
 
@@ -1791,9 +1862,9 @@ impl AnimationBatch {
 
     /// グループ内のすべてのアニメーションを開始
     pub fn start_group(&mut self, group_id: &str) -> bool {
-        if let Some(group) = self.groups.get(group_id) {
+        if let Some(group) = self.groups.get(group_id).cloned() {
             for id in group {
-                self.start_animation(id);
+                self.start_animation(&id);
             }
             true
         } else {

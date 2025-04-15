@@ -16,7 +16,7 @@ use gftd_backends::WasmBackend;
 
 // Import WebAssembly-specific types from the backend
 #[cfg(target_arch = "wasm32")]
-use gftd_backends::wasm_backend::{
+use gftd_backends::{
     BlendState, BlendFactor, BlendOperation, BlendComponent,
     VertexAttribute, BufferDescriptor, BufferUsage,
     BindGroupLayoutEntry, BindingResource, BindGroupEntry,
