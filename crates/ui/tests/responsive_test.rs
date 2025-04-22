@@ -1,4 +1,4 @@
-use ukiyoe_ui::{
+use hokusai_ui::{
     responsive::{
         Breakpoint, MediaQuery, MediaQueryDirection, 
         ResponsiveContainer, ResponsiveGridRow, ResponsiveVisibility,
@@ -74,7 +74,7 @@ fn test_responsive_container_creation() {
             
             // レスポンシブ関連の属性があることを確認
             let has_responsive_attr = attributes.iter().any(|attr| {
-                if let ukiyoe_ui::dsl::Attribute::String(name, value, _) = attr {
+                if let hokusai_ui::dsl::Attribute::String(name, value, _) = attr {
                     name == "data-is-responsive" && value == "true"
                 } else {
                     false
@@ -84,7 +84,7 @@ fn test_responsive_container_creation() {
             
             // スタイル属性があることを確認
             let has_style_attr = attributes.iter().any(|attr| {
-                matches!(attr, ukiyoe_ui::dsl::Attribute::Style(_))
+                matches!(attr, hokusai_ui::dsl::Attribute::Style(_))
             });
             assert!(has_style_attr, "スタイル属性が見つかりません");
         },
@@ -112,7 +112,7 @@ fn test_responsive_grid_creation() {
         Element::Container { attributes, children } => {
             // flexレイアウトが設定されていることを確認
             let has_flex_style = attributes.iter().any(|attr| {
-                if let ukiyoe_ui::dsl::Attribute::Style(style) = attr {
+                if let hokusai_ui::dsl::Attribute::Style(style) = attr {
                     style.properties.iter().any(|(key, value)| {
                         key == "display" && value == "flex"
                     })
@@ -124,7 +124,7 @@ fn test_responsive_grid_creation() {
             
             // ギャップが設定されていることを確認
             let has_gap_style = attributes.iter().any(|attr| {
-                if let ukiyoe_ui::dsl::Attribute::Style(style) = attr {
+                if let hokusai_ui::dsl::Attribute::Style(style) = attr {
                     style.properties.iter().any(|(key, value)| {
                         key == "gap" && value == "10px"
                     })
@@ -140,7 +140,7 @@ fn test_responsive_grid_creation() {
             // 列にレスポンシブ幅属性があることを確認
             if let Element::Container { attributes, .. } = &children[0] {
                 let has_responsive_width_attr = attributes.iter().any(|attr| {
-                    if let ukiyoe_ui::dsl::Attribute::String(name, _, _) = attr {
+                    if let hokusai_ui::dsl::Attribute::String(name, _, _) = attr {
                         name.starts_with("data-responsive-width-")
                     } else {
                         false
@@ -170,7 +170,7 @@ fn test_responsive_visibility() {
             
             // 表示制御属性があることを確認
             let has_visibility_attr = attributes.iter().any(|attr| {
-                if let ukiyoe_ui::dsl::Attribute::String(name, value, _) = attr {
+                if let hokusai_ui::dsl::Attribute::String(name, value, _) = attr {
                     name == "data-responsive-visibility" && value == "true"
                 } else {
                     false
@@ -180,7 +180,7 @@ fn test_responsive_visibility() {
             
             // モバイル表示条件があることを確認
             let has_mobile_visible_attr = attributes.iter().any(|attr| {
-                if let ukiyoe_ui::dsl::Attribute::String(name, value, _) = attr {
+                if let hokusai_ui::dsl::Attribute::String(name, value, _) = attr {
                     name == "data-visible-on-0" && value.contains("max-width: 768px")
                 } else {
                     false
@@ -190,7 +190,7 @@ fn test_responsive_visibility() {
             
             // デスクトップ非表示条件があることを確認
             let has_desktop_hidden_attr = attributes.iter().any(|attr| {
-                if let ukiyoe_ui::dsl::Attribute::String(name, value, _) = attr {
+                if let hokusai_ui::dsl::Attribute::String(name, value, _) = attr {
                     name == "data-hidden-on-0" && value.contains("min-width: 992px")
                 } else {
                     false

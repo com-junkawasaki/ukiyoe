@@ -15,4 +15,4 @@ port = 8012
 [[hooks]]
 stage = "pre_build"
 command = "cargo"
-command_arguments = ["build", "--package", "ukiyoe-web", "--lib"] 
+command_arguments = ["build", "--package", "hokusai-web", "--lib"] 

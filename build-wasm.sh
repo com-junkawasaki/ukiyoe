@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-echo "Building simplified WASM module for Ukiyoe..."
+echo "Building simplified WASM module for Hokusai..."
 
 # Make sure wasm32 target is installed
 rustup target add wasm32-unknown-unknown
@@ -20,7 +20,7 @@ cat > docs/wasm-test.html << 'EOF'
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ukiyoe WebAssembly Demo</title>
+    <title>Hokusai WebAssembly Demo</title>
     <style>
         body { 
             margin: 0; 
@@ -70,10 +70,10 @@ cat > docs/wasm-test.html << 'EOF'
 </head>
 <body>
     <div class="container">
-        <h1>Ukiyoe WebAssembly Demo</h1>
-        <p>This is a demonstration of the Ukiyoe rendering engine running in WebAssembly.</p>
+        <h1>Hokusai WebAssembly Demo</h1>
+        <p>This is a demonstration of the Hokusai rendering engine running in WebAssembly.</p>
         
-        <canvas id="ukiyoe-canvas" width="800" height="600"></canvas>
+        <canvas id="hokusai-canvas" width="800" height="600"></canvas>
         
         <div class="controls">
             <h3>Controls</h3>
@@ -87,7 +87,7 @@ cat > docs/wasm-test.html << 'EOF'
         
         <script>
             document.addEventListener('DOMContentLoaded', function() {
-                const canvas = document.getElementById('ukiyoe-canvas');
+                const canvas = document.getElementById('hokusai-canvas');
                 const ctx = canvas.getContext('2d');
                 
                 // Draw placeholder content
@@ -101,11 +101,11 @@ cat > docs/wasm-test.html << 'EOF'
                     ctx.fillStyle = gradient;
                     ctx.fillRect(0, 0, canvas.width, canvas.height);
                     
-                    // Ukiyoe text
+                    // Hokusai text
                     ctx.font = 'bold 48px Arial';
                     ctx.fillStyle = '#4a4a4a';
                     ctx.textAlign = 'center';
-                    ctx.fillText('Ukiyoe', canvas.width / 2, canvas.height / 2 - 24);
+                    ctx.fillText('Hokusai', canvas.width / 2, canvas.height / 2 - 24);
                     
                     ctx.font = '24px Arial';
                     ctx.fillStyle = '#666';

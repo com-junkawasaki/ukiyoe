@@ -1,8 +1,8 @@
 [workspace]
-name = "ukiyoe"
+name = "hokusai"
 version = "0.1.0"
 edition = "2021"
-description = "Ukiyoe Render Engine - ELM-based declarative UI rendering engine for cross-platform apps"
+description = "Hokusai Render Engine - ELM-based declarative UI rendering engine for cross-platform apps"
 authors = ["Jun Kawasaki"]
 license = "MIT"
 

@@ -128,7 +128,7 @@
         }
 
         /* Canvas styling */
-        #ukiyoe-canvas {
+        #hokusai-canvas {
             width: 100%;
             height: 400px;
             background-color: #f8f9fa;
@@ -138,13 +138,13 @@
     </style>
     <script>
         // WASMが読み込まれたら初期化する関数
-        function initUkiyoe(wasm, bindings) {
-            console.log("Initializing Ukiyoe application...");
+        function initHokusai(wasm, bindings) {
+            console.log("Initializing Hokusai application...");
             
             try {
                 // アプリケーションの初期化
-                console.log("Creating UkiyoeApp instance...");
-                const app = new bindings.UkiyoeApp("ukiyoe-canvas");
+                console.log("Creating HokusaiApp instance...");
+                const app = new bindings.HokusaiApp("hokusai-canvas");
                 
                 // WebGPUのサポートを確認
                 if (!window.navigator.gpu) {
@@ -205,10 +205,10 @@
                 console.log("Available methods on the app instance:", Object.keys(app));
                 
                 // グローバル変数に格納（デバッグ用）
-                window.ukiyoeApp = app;
-                console.log("Ukiyoe application initialized successfully!");
+                window.hokusaiApp = app;
+                console.log("Hokusai application initialized successfully!");
             } catch (error) {
-                console.error("Failed to initialize Ukiyoe application:", error);
+                console.error("Failed to initialize Hokusai application:", error);
             }
         }
         
@@ -226,18 +226,18 @@
                 // 利用可能なエクスポートを表示
                 console.log("Available exports:", Object.keys(window.wasmBindings));
                 
-                initUkiyoe(wasm, window.wasmBindings);
+                initHokusai(wasm, window.wasmBindings);
             } catch (error) {
                 console.error("Error in TrunkApplicationStarted handler:", error);
             }
         });
     </script>
-<link rel="modulepreload" href="/ukiyoe-web-ea40ec04f6f01d29.js" crossorigin="anonymous" integrity="sha384-enrWj3AwDPSdYaBo2AAfSXgQIv1xLLH3iymIxAMTXlnMopCAEgGHCz5UsQPWysnY"><link rel="preload" href="/ukiyoe-web-ea40ec04f6f01d29_bg.wasm" crossorigin="anonymous" integrity="sha384-UP/sftE2Xu2CrUf9t2E5KqBlZcf+i7ViEd8bN6gd1Ua5d+A+kuAZtpj20QqMoOpW" as="fetch" type="application/wasm"></head>
+<link rel="modulepreload" href="/hokusai-web-ea40ec04f6f01d29.js" crossorigin="anonymous" integrity="sha384-enrWj3AwDPSdYaBo2AAfSXgQIv1xLLH3iymIxAMTXlnMopCAEgGHCz5UsQPWysnY"><link rel="preload" href="/hokusai-web-ea40ec04f6f01d29_bg.wasm" crossorigin="anonymous" integrity="sha384-UP/sftE2Xu2CrUf9t2E5KqBlZcf+i7ViEd8bN6gd1Ua5d+A+kuAZtpj20QqMoOpW" as="fetch" type="application/wasm"></head>
 <body>
     <div id="app">
         <div class="gftd-navbar">
             <div class="navbar-brand">
-                <h1>Ukiyoe Demo</h1>
+                <h1>Hokusai Demo</h1>
             </div>
             <div class="navbar-links">
                 <a href="#" class="navbar-link">Home</a>
@@ -249,9 +249,9 @@
         <div class="gftd-app">
             <div class="gftd-content">
                 <h2>WebAssembly Render Demo</h2>
-                <p>This demo demonstrates the Ukiyoe renderer running in WebAssembly.</p>
+                <p>This demo demonstrates the Hokusai renderer running in WebAssembly.</p>
                 
-                <canvas id="ukiyoe-canvas"></canvas>
+                <canvas id="hokusai-canvas"></canvas>
                 
                 <div class="demo-selector">
                     <h3>Particle Settings</h3>
@@ -268,8 +268,8 @@
     <!-- Trunkが自動的にスクリプトタグを挿入します -->
 
 <script type="module">
-import init, * as bindings from '/ukiyoe-web-ea40ec04f6f01d29.js';
-const wasm = await init({ module_or_path: '/ukiyoe-web-ea40ec04f6f01d29_bg.wasm' });
+import init, * as bindings from '/hokusai-web-ea40ec04f6f01d29.js';
+const wasm = await init({ module_or_path: '/hokusai-web-ea40ec04f6f01d29_bg.wasm' });
 
 
 window.wasmBindings = bindings;

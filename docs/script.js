@@ -1,5 +1,5 @@
 /**
- * Ukiyoe Modern UI Rendering Engine
+ * Hokusai Modern UI Rendering Engine
  * Simple landing page script
  */
 

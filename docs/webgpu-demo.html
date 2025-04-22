@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ukiyoe WebGPU Particle Demo</title>
+    <title>Hokusai WebGPU Particle Demo</title>
     <link rel="stylesheet" href="styles.css">
     <style>
         /* Basic styling for the app */
@@ -129,7 +129,7 @@
         }
 
         /* Canvas styling */
-        #ukiyoe-canvas {
+        #hokusai-canvas {
             width: 100%;
             height: 400px;
             background-color: #f8f9fa;
@@ -157,22 +157,22 @@
     <div id="app">
         <div class="gftd-navbar">
             <div class="navbar-brand">
-                <h1>Ukiyoe WebGPU Demo</h1>
+                <h1>Hokusai WebGPU Demo</h1>
             </div>
             <div class="navbar-links">
                 <a href="index.html" class="navbar-link">Home</a>
-                <a href="ukiyoe-demo.html" class="navbar-link">UI Demo</a>
-                <a href="https://github.com/junkawasaki/ukiyoe" class="navbar-link">GitHub</a>
+                <a href="hokusai-demo.html" class="navbar-link">UI Demo</a>
+                <a href="https://github.com/junkawasaki/hokusai" class="navbar-link">GitHub</a>
             </div>
         </div>
         
         <div class="gftd-app">
             <div class="gftd-content">
                 <h2>WebGPU Particle Simulation</h2>
-                <p>This demo demonstrates the Ukiyoe renderer's WebGPU capabilities running in WebAssembly.</p>
+                <p>This demo demonstrates the Hokusai renderer's WebGPU capabilities running in WebAssembly.</p>
                 <p><strong>Note:</strong> This demo requires a browser with WebGPU support (Chrome 113+, Edge 113+, or other Chromium-based browsers).</p>
                 
-                <canvas id="ukiyoe-canvas"></canvas>
+                <canvas id="hokusai-canvas"></canvas>
                 
                 <div class="demo-selector">
                     <h3>Particle Settings</h3>
@@ -190,7 +190,7 @@
     
     <div class="nav">
         <a href="./">← Back to main page</a> | 
-        <a href="./ukiyoe-demo.html">UI Demo</a> |
+        <a href="./hokusai-demo.html">UI Demo</a> |
         <a href="./performance-comparison.html">Performance Comparison</a>
     </div>
     
@@ -224,17 +224,17 @@
             
             // Load the WASM module
             const script = document.createElement('script');
-            script.src = 'wasm/ukiyoe_web.js';
+            script.src = 'wasm/hokusai_web.js';
             script.type = 'module';
             
             script.onload = function() {
                 // Import WASM module
-                import('./wasm/ukiyoe_web.js')
+                import('./wasm/hokusai_web.js')
                     .then(module => {
                         return module.default().then(wasm => {
                             window.wasmBindings = module;
                             // Initialize the application
-                            initUkiyoe(wasm, module);
+                            initHokusai(wasm, module);
                         });
                     })
                     .catch(error => {
@@ -248,13 +248,13 @@
         });
         
         // WASMが読み込まれたら初期化する関数
-        function initUkiyoe(wasm, bindings) {
-            console.log("Initializing Ukiyoe application...");
+        function initHokusai(wasm, bindings) {
+            console.log("Initializing Hokusai application...");
             
             try {
                 // アプリケーションの初期化
-                console.log("Creating UkiyoeApp instance...");
-                const app = new bindings.UkiyoeApp("ukiyoe-canvas");
+                console.log("Creating HokusaiApp instance...");
+                const app = new bindings.HokusaiApp("hokusai-canvas");
                 
                 // WebGPUのサポートを確認
                 if (!window.navigator.gpu) {
@@ -325,10 +325,10 @@
                 }
                 
                 // グローバル変数に格納（デバッグ用）
-                window.ukiyoeApp = app;
-                console.log("Ukiyoe application initialized successfully!");
+                window.hokusaiApp = app;
+                console.log("Hokusai application initialized successfully!");
             } catch (error) {
-                console.error("Failed to initialize Ukiyoe application:", error);
+                console.error("Failed to initialize Hokusai application:", error);
                 document.getElementById('webgpu-status').innerHTML = 
                     `<p style="color: red;">Error initializing WebGPU: ${error.message}</p>`;
             }

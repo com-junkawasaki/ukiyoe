@@ -1,7 +1,7 @@
 /* tslint:disable */
 /* eslint-disable */
 export function start(): void;
-export class UkiyoeApp {
+export class HokusaiApp {
   free(): void;
   constructor(element_id: string);
   render(): string;
@@ -13,11 +13,11 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
   readonly memory: WebAssembly.Memory;
-  readonly __wbg_ukiyoeapp_free: (a: number, b: number) => void;
-  readonly ukiyoeapp_new: (a: number, b: number) => number;
-  readonly ukiyoeapp_render: (a: number) => [number, number];
-  readonly ukiyoeapp_add_button: (a: number, b: number, c: number, d: any) => void;
-  readonly ukiyoeapp_init: (a: number) => void;
+  readonly __wbg_hokusaiapp_free: (a: number, b: number) => void;
+  readonly hokusaiapp_new: (a: number, b: number) => number;
+  readonly hokusaiapp_render: (a: number) => [number, number];
+  readonly hokusaiapp_add_button: (a: number, b: number, c: number, d: any) => void;
+  readonly hokusaiapp_init: (a: number) => void;
   readonly start: () => void;
   readonly __wbindgen_export_0: WebAssembly.Table;
   readonly __wbindgen_malloc: (a: number, b: number) => number;

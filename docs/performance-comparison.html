@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ukiyoe CSS vs WebGPU Performance Comparison</title>
+    <title>Hokusai CSS vs WebGPU Performance Comparison</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -163,7 +163,7 @@
     </style>
 </head>
 <body>
-    <h1>Ukiyoe Rendering Performance Comparison</h1>
+    <h1>Hokusai Rendering Performance Comparison</h1>
     <p>This page compares the performance of CSS animations and WebGPU/WASM rendering.</p>
 
     <div class="slider-container">
@@ -221,18 +221,18 @@
     <div class="nav">
         <a href="./">← Home</a> | 
         <a href="./wasm-test.html">WASM Test</a> | 
-        <a href="./ukiyoe-demo.html">UI Demo</a>
+        <a href="./hokusai-demo.html">UI Demo</a>
     </div>
 
     <script type="module">
         // First, attempt to import the WASM module
-        import('./wasm/ukiyoe_web.js')
+        import('./wasm/hokusai_web.js')
             .then(module => {
-                const { default: initWasm, UkiyoeApp } = module;
+                const { default: initWasm, HokusaiApp } = module;
                 // Once imported, initialize the app
                 initWasm().then(() => {
                     console.log("WASM module initialized");
-                    setupApp(UkiyoeApp);
+                    setupApp(HokusaiApp);
                 }).catch(error => {
                     console.error("Failed to initialize WASM:", error);
                     document.getElementById('wasm-container').innerHTML = 
@@ -273,7 +273,7 @@
         }
         
         // Setup the application after WASM is loaded
-        function setupApp(UkiyoeApp) {
+        function setupApp(HokusaiApp) {
             // Set up event listeners
             document.getElementById('start-test').addEventListener('click', startTest);
             document.getElementById('stop-test').addEventListener('click', stopTest);
@@ -298,7 +298,7 @@
                 console.log("WebGPU is supported!");
                 
                 try {
-                    wasmApp = new UkiyoeApp('wasm-container');
+                    wasmApp = new HokusaiApp('wasm-container');
                     wasmApp.init();
                     
                     // Set window.app for consistent API usage
@@ -491,7 +491,7 @@
                         
                         // Clear existing elements first and reinitialize
                         document.getElementById('wasm-container').innerHTML = ''; // Clear container
-                        wasmApp = new UkiyoeApp('wasm-container');
+                        wasmApp = new HokusaiApp('wasm-container');
                         wasmApp.init();
                         window.app = wasmApp;
                         
@@ -649,7 +649,7 @@
                     }
                     
                     // Re-initialize the WASM app
-                    wasmApp = new UkiyoeApp('wasm-container');
+                    wasmApp = new HokusaiApp('wasm-container');
                     wasmApp.init();
                     
                     // Update window.app reference

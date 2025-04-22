@@ -151,22 +151,22 @@ function __wbg_adapter_27(arg0, arg1) {
     wasm._dyn_core__ops__function__FnMut_____Output___R_as_wasm_bindgen__closure__WasmClosure___describe__invoke__h8a6f7a15b26a6948(arg0, arg1);
 }
 
-const UkiyoeAppFinalization = (typeof FinalizationRegistry === 'undefined')
+const HokusaiAppFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
-    : new FinalizationRegistry(ptr => wasm.__wbg_ukiyoeapp_free(ptr >>> 0, 1));
+    : new FinalizationRegistry(ptr => wasm.__wbg_hokusaiapp_free(ptr >>> 0, 1));
 
-export class UkiyoeApp {
+export class HokusaiApp {
 
     __destroy_into_raw() {
         const ptr = this.__wbg_ptr;
         this.__wbg_ptr = 0;
-        UkiyoeAppFinalization.unregister(this);
+        HokusaiAppFinalization.unregister(this);
         return ptr;
     }
 
     free() {
         const ptr = this.__destroy_into_raw();
-        wasm.__wbg_ukiyoeapp_free(ptr, 0);
+        wasm.__wbg_hokusaiapp_free(ptr, 0);
     }
     /**
      * @param {string} element_id
@@ -174,9 +174,9 @@ export class UkiyoeApp {
     constructor(element_id) {
         const ptr0 = passStringToWasm0(element_id, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
-        const ret = wasm.ukiyoeapp_new(ptr0, len0);
+        const ret = wasm.hokusaiapp_new(ptr0, len0);
         this.__wbg_ptr = ret >>> 0;
-        UkiyoeAppFinalization.register(this, this.__wbg_ptr, this);
+        HokusaiAppFinalization.register(this, this.__wbg_ptr, this);
         return this;
     }
     /**
@@ -186,7 +186,7 @@ export class UkiyoeApp {
         let deferred1_0;
         let deferred1_1;
         try {
-            const ret = wasm.ukiyoeapp_render(this.__wbg_ptr);
+            const ret = wasm.hokusaiapp_render(this.__wbg_ptr);
             deferred1_0 = ret[0];
             deferred1_1 = ret[1];
             return getStringFromWasm0(ret[0], ret[1]);
@@ -201,19 +201,19 @@ export class UkiyoeApp {
     add_button(text, callback) {
         const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
-        wasm.ukiyoeapp_add_button(this.__wbg_ptr, ptr0, len0, callback);
+        wasm.hokusaiapp_add_button(this.__wbg_ptr, ptr0, len0, callback);
     }
     /**
      * @param {number} count
      */
     set_element_count(count) {
-        wasm.ukiyoeapp_set_element_count(this.__wbg_ptr, count);
+        wasm.hokusaiapp_set_element_count(this.__wbg_ptr, count);
     }
     init() {
-        wasm.ukiyoeapp_init(this.__wbg_ptr);
+        wasm.hokusaiapp_init(this.__wbg_ptr);
     }
     render_wgpu_frame() {
-        const ret = wasm.ukiyoeapp_render_wgpu_frame(this.__wbg_ptr);
+        const ret = wasm.hokusaiapp_render_wgpu_frame(this.__wbg_ptr);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
@@ -223,13 +223,13 @@ export class UkiyoeApp {
      * @param {number} height
      */
     resize(width, height) {
-        const ret = wasm.ukiyoeapp_resize(this.__wbg_ptr, width, height);
+        const ret = wasm.hokusaiapp_resize(this.__wbg_ptr, width, height);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
     }
     cleanup() {
-        const ret = wasm.ukiyoeapp_cleanup(this.__wbg_ptr);
+        const ret = wasm.hokusaiapp_cleanup(this.__wbg_ptr);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
@@ -238,13 +238,13 @@ export class UkiyoeApp {
      * @param {number} speed
      */
     set_particle_speed(speed) {
-        wasm.ukiyoeapp_set_particle_speed(this.__wbg_ptr, speed);
+        wasm.hokusaiapp_set_particle_speed(this.__wbg_ptr, speed);
     }
     /**
      * @param {number} size
      */
     set_particle_size(size) {
-        wasm.ukiyoeapp_set_particle_size(this.__wbg_ptr, size);
+        wasm.hokusaiapp_set_particle_size(this.__wbg_ptr, size);
     }
     /**
      * @param {string} mode
@@ -252,7 +252,7 @@ export class UkiyoeApp {
     set_blend_mode(mode) {
         const ptr0 = passStringToWasm0(mode, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
-        wasm.ukiyoeapp_set_blend_mode(this.__wbg_ptr, ptr0, len0);
+        wasm.hokusaiapp_set_blend_mode(this.__wbg_ptr, ptr0, len0);
     }
     /**
      * @param {number} r
@@ -260,7 +260,7 @@ export class UkiyoeApp {
      * @param {number} b
      */
     set_background_color(r, g, b) {
-        wasm.ukiyoeapp_set_background_color(this.__wbg_ptr, r, g, b);
+        wasm.hokusaiapp_set_background_color(this.__wbg_ptr, r, g, b);
     }
 }
 
@@ -648,7 +648,7 @@ async function __wbg_init(module_or_path) {
     }
 
     if (typeof module_or_path === 'undefined') {
-        module_or_path = new URL('ukiyoe-web_bg.wasm', import.meta.url);
+        module_or_path = new URL('hokusai-web_bg.wasm', import.meta.url);
     }
     const imports = __wbg_get_imports();
 

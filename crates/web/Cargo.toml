@@ -1,10 +1,10 @@
 [package]
-name = "ukiyoe-web"
+name = "hokusai-web"
 version = "0.1.0"
-authors = ["Ukiyoe Team"]
+authors = ["Hokusai Team"]
 edition = "2021"
-description = "WebAssembly module for Ukiyoe UI framework"
-repository = "https://github.com/junkawasaki/ukiyoe/"
+description = "WebAssembly module for Hokusai UI framework"
+repository = "https://github.com/junkawasaki/hokusai/"
 license = "MIT OR Apache-2.0"
 
 [lib]
@@ -22,7 +22,7 @@ anyhow = "1.0.57"
 rand = { version = "0.8.5", features = ["small_rng"] }
 getrandom = { version = "0.2.6", features = ["js"] }
 
-# Ukiyoe dependencies
+# Hokusai dependencies
 gftd-core = { path = "../core" }
 gftd-pal = { path = "../pal" }
 gftd-backends = { path = "../backends" }

@@ -78,22 +78,22 @@ export function start() {
     wasm.start();
 }
 
-const UkiyoeAppFinalization = (typeof FinalizationRegistry === 'undefined')
+const HokusaiAppFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
-    : new FinalizationRegistry(ptr => wasm.__wbg_ukiyoeapp_free(ptr >>> 0, 1));
+    : new FinalizationRegistry(ptr => wasm.__wbg_hokusaiapp_free(ptr >>> 0, 1));
 
-export class UkiyoeApp {
+export class HokusaiApp {
 
     __destroy_into_raw() {
         const ptr = this.__wbg_ptr;
         this.__wbg_ptr = 0;
-        UkiyoeAppFinalization.unregister(this);
+        HokusaiAppFinalization.unregister(this);
         return ptr;
     }
 
     free() {
         const ptr = this.__destroy_into_raw();
-        wasm.__wbg_ukiyoeapp_free(ptr, 0);
+        wasm.__wbg_hokusaiapp_free(ptr, 0);
     }
     /**
      * @param {string} element_id
@@ -101,9 +101,9 @@ export class UkiyoeApp {
     constructor(element_id) {
         const ptr0 = passStringToWasm0(element_id, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
-        const ret = wasm.ukiyoeapp_new(ptr0, len0);
+        const ret = wasm.hokusaiapp_new(ptr0, len0);
         this.__wbg_ptr = ret >>> 0;
-        UkiyoeAppFinalization.register(this, this.__wbg_ptr, this);
+        HokusaiAppFinalization.register(this, this.__wbg_ptr, this);
         return this;
     }
     /**
@@ -113,7 +113,7 @@ export class UkiyoeApp {
         let deferred1_0;
         let deferred1_1;
         try {
-            const ret = wasm.ukiyoeapp_render(this.__wbg_ptr);
+            const ret = wasm.hokusaiapp_render(this.__wbg_ptr);
             deferred1_0 = ret[0];
             deferred1_1 = ret[1];
             return getStringFromWasm0(ret[0], ret[1]);
@@ -128,10 +128,10 @@ export class UkiyoeApp {
     add_button(text, callback) {
         const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
-        wasm.ukiyoeapp_add_button(this.__wbg_ptr, ptr0, len0, callback);
+        wasm.hokusaiapp_add_button(this.__wbg_ptr, ptr0, len0, callback);
     }
     init() {
-        wasm.ukiyoeapp_init(this.__wbg_ptr);
+        wasm.hokusaiapp_init(this.__wbg_ptr);
     }
 }
 
@@ -245,7 +245,7 @@ async function __wbg_init(module_or_path) {
     }
 
     if (typeof module_or_path === 'undefined') {
-        module_or_path = new URL('ukiyoe_web_bg.wasm', import.meta.url);
+        module_or_path = new URL('hokusai_web_bg.wasm', import.meta.url);
     }
     const imports = __wbg_get_imports();
 

@@ -1,18 +1,18 @@
 {
-  "name": "ukiyoe-web",
+  "name": "hokusai-web",
   "type": "module",
   "collaborators": [
-    "Ukiyoe Team"
+    "Hokusai Team"
   ],
-  "description": "Web frontend for Ukiyoe Render Engine",
+  "description": "Web frontend for Hokusai Render Engine",
   "version": "0.1.0",
   "files": [
-    "ukiyoe_web_bg.wasm",
-    "ukiyoe_web.js",
-    "ukiyoe_web.d.ts"
+    "hokusai_web_bg.wasm",
+    "hokusai_web.js",
+    "hokusai_web.d.ts"
   ],
-  "main": "ukiyoe_web.js",
-  "types": "ukiyoe_web.d.ts",
+  "main": "hokusai_web.js",
+  "types": "hokusai_web.d.ts",
   "sideEffects": [
     "./snippets/*"
   ]

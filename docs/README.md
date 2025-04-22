@@ -63,9 +63,9 @@ To publish this demo on GitHub Pages:
 3. Under "GitHub Pages", set the source to the `docs` folder on the main branch
 4. The site will be available at `https://yourusername.github.io/render.gftd.co.jp`
 
-# Ukiyoe - GitHub Pages Site
+# Hokusai - GitHub Pages Site
 
-This directory contains the static files for the Ukiyoe project's GitHub Pages site. The site serves as a landing page and documentation hub for the Ukiyoe UI rendering engine.
+This directory contains the static files for the Hokusai project's GitHub Pages site. The site serves as a landing page and documentation hub for the Hokusai UI rendering engine.
 
 ## Site Structure
 
@@ -75,7 +75,7 @@ The site is a simple static website with the following files:
 - `styles.css` - Styling for the site
 - `script.js` - Simple JavaScript for animations and interactions
 - `wasm-test.html` - Basic WebAssembly demo page
-- `ukiyoe-demo.html` - Advanced UI components demo page
+- `hokusai-demo.html` - Advanced UI components demo page
 - `.nojekyll` - File to disable Jekyll processing on GitHub Pages
 - `wasm/` - Directory for WebAssembly modules
 
@@ -83,12 +83,12 @@ The site is a simple static website with the following files:
 
 ### Simple WASM Demo (`wasm-test.html`)
 
-A basic demonstration of the Ukiyoe WebAssembly module with:
+A basic demonstration of the Hokusai WebAssembly module with:
 - Simple button creation
 - State management
 - Basic UI rendering
 
-### Advanced UI Demo (`ukiyoe-demo.html`)
+### Advanced UI Demo (`hokusai-demo.html`)
 
 A more complex demonstration featuring:
 - Multiple UI component types (text, cards, progress bars)
@@ -124,4 +124,4 @@ When the Rust WASM components are ready:
 
 ## License
 
-This website and the Ukiyoe project are licensed under the MIT License. See the project root for license details. 
+This website and the Hokusai project are licensed under the MIT License. See the project root for license details. 

@@ -172,14 +172,14 @@ section h2 {
     text-align: center;
 }
 
-.ukiyoe-demo {
+.hokusai-demo {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 20px;
 }
 
-.ukiyoe-buttons {
+.hokusai-buttons {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
@@ -187,7 +187,7 @@ section h2 {
     margin-top: 20px;
 }
 
-.ukiyoe-button {
+.hokusai-button {
     background-color: #3498db;
     color: white;
     border: none;
@@ -198,7 +198,7 @@ section h2 {
     transition: background-color 0.2s;
 }
 
-.ukiyoe-button:hover {
+.hokusai-button:hover {
     background-color: #2980b9;
 }
 

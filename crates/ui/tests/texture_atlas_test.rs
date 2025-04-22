@@ -1,4 +1,4 @@
-use ukiyoe_ui::{
+use hokusai_ui::{
     dsl::Rect,
     components::texture_atlas::{TextureInfo, TextureAtlas, TextureAtlasManager, PackingStrategy, AtlasEntry},
 };

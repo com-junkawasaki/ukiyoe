@@ -1,4 +1,4 @@
-use ukiyoe_ui::{
+use hokusai_ui::{
     dsl::{Color, Element, Container, Text, Style, Attribute},
     components::shader_effects::{
         ShaderEffect, ShaderEffectType, GradientType, GradientDirection, 

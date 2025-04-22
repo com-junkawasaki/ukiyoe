@@ -5,7 +5,7 @@ use std::rc::Rc;
 use anyhow::{Result as AnyhowResult, anyhow};
 use rand::Rng;
 
-// Ukiyoe backend imports for common types
+// Hokusai backend imports for common types
 use gftd_backends::common::{
     RenderBackend, RenderCommand, RenderTarget, ShaderType, VertexFormat,
 };
@@ -92,7 +92,7 @@ impl Button {
 
 impl Component for Button {
     fn render(&self) -> String {
-        format!(r#"<button class="ukiyoe-button" data-id="{}">{}</button>"#, 
+        format!(r#"<button class="hokusai-button" data-id="{}">{}</button>"#, 
             self.text.replace(" ", "-").to_lowercase(), 
             self.text
         )
@@ -939,7 +939,7 @@ impl RenderEngine {
 
 // Application state
 #[wasm_bindgen]
-pub struct UkiyoeApp {
+pub struct HokusaiApp {
     element_id: String,
     buttons: Rc<RefCell<Vec<Button>>>,
     render_engine: Rc<RefCell<RenderEngine>>,
@@ -947,13 +947,13 @@ pub struct UkiyoeApp {
 }
 
 #[wasm_bindgen]
-impl UkiyoeApp {
+impl HokusaiApp {
     #[wasm_bindgen(constructor)]
     pub fn new(element_id: &str) -> Self {
         // Check for WebGPU support
         let using_wgpu = is_webgpu_supported();
         
-        console::log_1(&format!("Creating Ukiyoe WASM app for element: {}", element_id).into());
+        console::log_1(&format!("Creating Hokusai WASM app for element: {}", element_id).into());
         console::log_1(&format!("WebGPU support detected: {}", if using_wgpu { "Yes" } else { "No" }).into());
         
         Self {
@@ -970,17 +970,17 @@ impl UkiyoeApp {
         if self.using_wgpu {
             return format!(
                 r#"
-                <div class="ukiyoe-demo">
-                    <div style="font-size: 24px; color: #2c3e50;">Ukiyoe WASM with wgpu</div>
+                <div class="hokusai-demo">
+                    <div style="font-size: 24px; color: #2c3e50;">Hokusai WASM with wgpu</div>
                     <div style="font-size: 16px; color: #666;">This content is rendered using WebGPU!</div>
-                    <canvas id="ukiyoe-canvas" width="600" height="400"></canvas>
+                    <canvas id="hokusai-canvas" width="600" height="400"></canvas>
                 </div>
                 "#
             );
         }
         
         // Otherwise, fallback to HTML rendering
-        let title = Text::new("Ukiyoe a WASM Demo".to_string())
+        let title = Text::new("Hokusai a WASM Demo".to_string())
             .with_size("24px")
             .with_color("#2c3e50");
 
@@ -996,10 +996,10 @@ impl UkiyoeApp {
 
         format!(
             r#"
-            <div class="ukiyoe-demo">
+            <div class="hokusai-demo">
                 {}
                 {}
-                <div class="ukiyoe-buttons">
+                <div class="hokusai-buttons">
                     {}
                 </div>
             </div>
@@ -1023,7 +1023,7 @@ impl UkiyoeApp {
 
     #[wasm_bindgen]
     pub fn set_element_count(&self, count: usize) {
-        console::log_1(&format!("UkiyoeApp::set_element_count({}) called", count).into());
+        console::log_1(&format!("HokusaiApp::set_element_count({}) called", count).into());
         
         if self.using_wgpu {
             // RefCell直接参照を避け、単純に関数コールのみ行う
@@ -1077,7 +1077,7 @@ impl UkiyoeApp {
 
     #[wasm_bindgen]
     pub fn init(&self) {
-        console::log_1(&"Initializing Ukiyoe WASM module...".into());
+        console::log_1(&"Initializing Hokusai WASM module...".into());
         
         if self.using_wgpu {
             // Initialize the rendering engine with WebGPU
@@ -1087,7 +1087,7 @@ impl UkiyoeApp {
             let window = web_sys::window().unwrap();
             let closure = Closure::once_into_js(move || {
                 let mut engine = render_engine.borrow_mut();
-                match engine.init("ukiyoe-canvas") {
+                match engine.init("hokusai-canvas") {
                     Ok(_) => console::log_1(&"wgpu engine initialized successfully".into()),
                     Err(e) => {
                         // Detailed error logging
@@ -1095,7 +1095,7 @@ impl UkiyoeApp {
                         
                         // More specific error if canvas not found
                         if e.to_string().contains("Canvas") {
-                            console::log_1(&"Canvas element not found. Make sure the element with id 'ukiyoe-canvas' exists in the DOM".into());
+                            console::log_1(&"Canvas element not found. Make sure the element with id 'hokusai-canvas' exists in the DOM".into());
                         } else if e.to_string().contains("WebGPU") {
                             console::log_1(&"WebGPU not supported by this browser. Using fallback rendering.".into());
                         }
@@ -1164,7 +1164,7 @@ impl UkiyoeApp {
         let window = web_sys::window().expect("no global window exists");
         let document = window.document().expect("should have a document on window");
         
-        if let Some(canvas_element) = document.get_element_by_id("ukiyoe-canvas") {
+        if let Some(canvas_element) = document.get_element_by_id("hokusai-canvas") {
             if let Some(element) = canvas_element.dyn_into::<web_sys::Element>().ok() {
                 // If we already set up a resize observer, we don't need to do it again
                 if let Some(observer_attr) = element.get_attribute("data-has-resize-observer") {
@@ -1182,7 +1182,7 @@ impl UkiyoeApp {
                 
                 // Create a closure that will be called when the canvas is resized
                 let closure = Closure::wrap(Box::new(move |_e: web_sys::Event| {
-                    if let Some(canvas) = document.get_element_by_id("ukiyoe-canvas") {
+                    if let Some(canvas) = document.get_element_by_id("hokusai-canvas") {
                         if let Some(canvas_elem) = canvas.dyn_into::<HtmlCanvasElement>().ok() {
                             let width = canvas_elem.client_width() as u32;
                             let height = canvas_elem.client_height() as u32;
@@ -1277,7 +1277,7 @@ pub fn start() -> Result<(), JsValue> {
     // Initialize logging
     wasm_logger::init(wasm_logger::Config::default());
     
-    console::log_1(&"Ukiyoe WASM module loaded!".into());
+    console::log_1(&"Hokusai WASM module loaded!".into());
     console::log_1(&format!("WebGPU support: {}", if is_webgpu_supported() { "Yes" } else { "No" }).into());
     
     Ok(())
