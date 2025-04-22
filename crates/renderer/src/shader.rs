@@ -20,7 +20,7 @@ impl ShaderType {
             Self::Compute => wgpu::ShaderStages::COMPUTE,
         }
     }
-    
+
     /// Get shader stage name
     pub fn to_string(self) -> &'static str {
         match self {
@@ -45,17 +45,19 @@ impl ShaderSource {
     pub fn wgsl(source: impl Into<String>) -> Self {
         Self::Wgsl(source.into())
     }
-    
+
     /// Create a new SPIR-V shader source
     pub fn spirv(source: Vec<u32>) -> Self {
         Self::SpirV(source)
     }
-    
+
     /// Convert to wgpu shader source
     pub fn to_wgpu_source(&self) -> wgpu::ShaderSource {
         match self {
             Self::Wgsl(source) => wgpu::ShaderSource::Wgsl(Cow::Borrowed(source)),
-            Self::SpirV(source) => wgpu::ShaderSource::Spirv(Cow::Borrowed(bytemuck::cast_slice(source))),
+            Self::SpirV(source) => {
+                wgpu::ShaderSource::Spirv(Cow::Borrowed(bytemuck::cast_slice(source)))
+            }
         }
     }
 }
@@ -82,29 +84,29 @@ impl Shader {
             label: Some(&format!("{} shader", shader_type.to_string())),
             source: source.to_wgpu_source(),
         });
-        
+
         Self {
             module,
             entry_point: entry_point.into(),
             shader_type,
         }
     }
-    
+
     /// Get shader module
     pub fn module(&self) -> &wgpu::ShaderModule {
         &self.module
     }
-    
+
     /// Get shader entry point
     pub fn entry_point(&self) -> &str {
         &self.entry_point
     }
-    
+
     /// Get shader type
     pub fn shader_type(&self) -> ShaderType {
         self.shader_type
     }
-    
+
     /// Create a new shader from WGSL source
     pub fn from_wgsl(
         device: &wgpu::Device,
@@ -112,7 +114,12 @@ impl Shader {
         entry_point: impl Into<String>,
         shader_type: ShaderType,
     ) -> Self {
-        Self::new(device, &ShaderSource::wgsl(source), entry_point, shader_type)
+        Self::new(
+            device,
+            &ShaderSource::wgsl(source),
+            entry_point,
+            shader_type,
+        )
     }
 }
 
@@ -135,7 +142,7 @@ impl ShaderProgram {
             compute_shader: None,
         }
     }
-    
+
     /// Create a new compute shader program
     pub fn new_compute(compute: Shader) -> Self {
         Self {
@@ -144,22 +151,22 @@ impl ShaderProgram {
             compute_shader: None,
         }
     }
-    
+
     /// Get vertex shader
     pub fn vertex(&self) -> &Shader {
         &self.vertex
     }
-    
+
     /// Get fragment shader
     pub fn fragment(&self) -> Option<&Shader> {
         self.fragment.as_ref()
     }
-    
+
     /// Get compute shader
     pub fn compute_shader(&self) -> Option<&Shader> {
         self.compute_shader.as_ref()
     }
-    
+
     /// Create a simple shader program from WGSL source
     pub fn from_wgsl(
         device: &wgpu::Device,
@@ -168,19 +175,9 @@ impl ShaderProgram {
         fragment_entry: impl Into<String>,
     ) -> Self {
         let source = source.into();
-        let vertex = Shader::from_wgsl(
-            device,
-            source.clone(),
-            vertex_entry,
-            ShaderType::Vertex,
-        );
-        let fragment = Shader::from_wgsl(
-            device,
-            source,
-            fragment_entry,
-            ShaderType::Fragment,
-        );
-        
+        let vertex = Shader::from_wgsl(device, source.clone(), vertex_entry, ShaderType::Vertex);
+        let fragment = Shader::from_wgsl(device, source, fragment_entry, ShaderType::Fragment);
+
         Self::new(vertex, fragment)
     }
-} 
+}

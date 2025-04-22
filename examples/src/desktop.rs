@@ -11,9 +11,7 @@ static INIT: Once = Once::new();
 
 fn setup_logger() {
     INIT.call_once(|| {
-        env_logger::builder()
-            .filter_level(LevelFilter::Info)
-            .init();
+        env_logger::builder().filter_level(LevelFilter::Info).init();
     });
 }
 
@@ -27,7 +25,7 @@ struct RenderState {
 async fn run() {
     // Initialize logger
     setup_logger();
-    
+
     // Create window and event loop
     let event_loop = EventLoop::new().unwrap();
     let window = WindowBuilder::new()
@@ -35,30 +33,30 @@ async fn run() {
         .with_inner_size(winit::dpi::LogicalSize::new(800, 600))
         .build(&event_loop)
         .unwrap();
-    
+
     info!("Creating render state");
-    
+
     // Create and configure engine
     let mut engine = Engine::new();
     info!("Configuring engine");
     engine.configure().await.unwrap();
     info!("Starting engine");
     engine.start().unwrap();
-    
+
     // Get device and instance
     let instance = engine.instance.as_ref().unwrap();
     let adapter = engine.adapter.as_ref().unwrap();
-    
+
     // Create surface
     let window = Box::new(window);
     let window_ref: &'static _ = Box::leak(window);
     let surface = instance.create_surface(window_ref).unwrap();
-    
+
     // Configure surface
     let size = window_ref.inner_size();
     let surface_caps = surface.get_capabilities(adapter);
     let surface_format = surface_caps.formats[0];
-    
+
     let surface_config = wgpu::SurfaceConfiguration {
         usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
         format: surface_format,
@@ -69,64 +67,66 @@ async fn run() {
         view_formats: vec![],
         desired_maximum_frame_latency: 2,
     };
-    
+
     // Configure the surface
     surface.configure(engine.device.as_ref().unwrap(), &surface_config);
-    
+
     let render_state = Arc::new(Mutex::new(RenderState {
         engine,
         surface,
         surface_config,
         frame_count: 0,
     }));
-    
+
     let window_id = window_ref.id();
-    
+
     // Run the event loop
     let _ = event_loop.run(move |event, window_target| {
         let state = Arc::clone(&render_state);
-        
+
         match event {
-            Event::WindowEvent { window_id: event_window_id, event } if event_window_id == window_id => {
-                match event {
-                    WindowEvent::CloseRequested => {
-                        info!("Window close requested");
-                        window_target.exit();
-                    }
-                    WindowEvent::Resized(new_size) => {
-                        if new_size.width > 0 && new_size.height > 0 {
-                            info!("Window resized to: {}x{}", new_size.width, new_size.height);
-                            let mut state = state.lock().unwrap();
-                            
-                            state.surface_config.width = new_size.width;
-                            state.surface_config.height = new_size.height;
-                            
-                            let device = state.engine.device.as_ref().unwrap();
-                            state.surface.configure(device, &state.surface_config);
-                        }
-                    }
-                    _ => {}
+            Event::WindowEvent {
+                window_id: event_window_id,
+                event,
+            } if event_window_id == window_id => match event {
+                WindowEvent::CloseRequested => {
+                    info!("Window close requested");
+                    window_target.exit();
                 }
-            }
+                WindowEvent::Resized(new_size) => {
+                    if new_size.width > 0 && new_size.height > 0 {
+                        info!("Window resized to: {}x{}", new_size.width, new_size.height);
+                        let mut state = state.lock().unwrap();
+
+                        state.surface_config.width = new_size.width;
+                        state.surface_config.height = new_size.height;
+
+                        let device = state.engine.device.as_ref().unwrap();
+                        state.surface.configure(device, &state.surface_config);
+                    }
+                }
+                _ => {}
+            },
             Event::AboutToWait => {
                 // Request redraw
                 window_ref.request_redraw();
             }
-            Event::WindowEvent { window_id: event_window_id, event: WindowEvent::RedrawRequested } 
-                if event_window_id == window_id => {
-                
+            Event::WindowEvent {
+                window_id: event_window_id,
+                event: WindowEvent::RedrawRequested,
+            } if event_window_id == window_id => {
                 // Get current frame count
                 let frame_count = {
                     let state = state.lock().unwrap();
                     state.frame_count
                 };
-                
+
                 // Now do the rendering with a separate mutable borrow
                 {
                     let mut state = state.lock().unwrap();
                     let device = state.engine.device.as_ref().unwrap();
                     let queue = state.engine.queue.as_ref().unwrap();
-                    
+
                     let frame = match state.surface.get_current_texture() {
                         Ok(frame) => frame,
                         Err(e) => {
@@ -134,13 +134,16 @@ async fn run() {
                             return;
                         }
                     };
-                    
-                    let view = frame.texture.create_view(&wgpu::TextureViewDescriptor::default());
-                    
-                    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                        label: Some("Render Encoder"),
-                    });
-                    
+
+                    let view = frame
+                        .texture
+                        .create_view(&wgpu::TextureViewDescriptor::default());
+
+                    let mut encoder =
+                        device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                            label: Some("Render Encoder"),
+                        });
+
                     {
                         let _render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                             label: Some("Render Pass"),
@@ -162,10 +165,10 @@ async fn run() {
                             timestamp_writes: None,
                         });
                     }
-                    
+
                     queue.submit(std::iter::once(encoder.finish()));
                     frame.present();
-                    
+
                     // Update the engine state
                     state.engine.render_frame(frame_count).unwrap();
                     state.frame_count += 1;
@@ -178,4 +181,4 @@ async fn run() {
 
 fn main() {
     pollster::block_on(run());
-} 
+}

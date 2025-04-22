@@ -13,10 +13,7 @@ pub enum Error {
 
     /// State machine errors.
     #[error("State machine error: Invalid transition from {from} with event {event}")]
-    InvalidStateTransition {
-        from: String,
-        event: String,
-    },
+    InvalidStateTransition { from: String, event: String },
 
     /// Resource not found errors.
     #[error("Resource not found: {0}")]
@@ -29,4 +26,4 @@ pub enum Error {
     /// Generic errors.
     #[error("Internal error: {0}")]
     Internal(String),
-} 
+}

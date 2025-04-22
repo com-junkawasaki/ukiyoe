@@ -1,6 +1,6 @@
-use rustate::{Machine, MachineBuilder, State, Transition};
 use crate::error::Error;
 use crate::Result;
+use rustate::{Machine, MachineBuilder, State, Transition};
 
 /// Engine state machine
 #[derive(Debug)]
@@ -34,7 +34,7 @@ impl EngineEvent {
             EngineEvent::Stop => "stop",
         }
     }
-    
+
     // Helper function to get a display name for error messages
     fn display_name(&self) -> &'static str {
         match self {
@@ -70,13 +70,13 @@ impl EngineSM {
         let uninitialized = State::new("uninitialized");
         let configured = State::new("configured");
         let running = State::new("running");
-        
+
         // Create transitions
         let configure = Transition::new("uninitialized", "configure", "configured");
         let start = Transition::new("configured", "start", "running");
         let frame = Transition::new("running", "frame", "running");
         let stop = Transition::new("running", "stop", "configured");
-        
+
         // Create the machine
         let machine = MachineBuilder::new("engine")
             .state(uninitialized)
@@ -88,28 +88,27 @@ impl EngineSM {
             .transition(stop)
             .build()
             .unwrap();
-        
-        Self {
-            machine,
-        }
+
+        Self { machine }
     }
-    
+
     /// Get the current state
     pub fn state(&self) -> &str {
         self.machine.current_states.iter().next().unwrap()
     }
-    
+
     /// Process an engine event
     pub fn process_event(&mut self, event: EngineEvent) -> Result<()> {
         let event_str = event.to_string();
-        self.machine.send(event_str)
+        self.machine
+            .send(event_str)
             .map_err(|_| Error::InvalidStateTransition {
                 from: self.state().to_string(),
                 event: event.display_name().to_string(),
             })
             .map(|_| ())
     }
-    
+
     /// Configure the engine
     pub fn configure(
         &mut self,
@@ -121,32 +120,32 @@ impl EngineSM {
             force_fallback_adapter,
         })
     }
-    
+
     /// Start the engine
     pub fn start(&mut self) -> Result<()> {
         self.process_event(EngineEvent::Start)
     }
-    
+
     /// Render a frame
     pub fn frame(&mut self, frame_data: FrameData) -> Result<()> {
         self.process_event(EngineEvent::Frame(frame_data))
     }
-    
+
     /// Stop the engine
     pub fn stop(&mut self) -> Result<()> {
         self.process_event(EngineEvent::Stop)
     }
-    
+
     /// Check if the engine is in the uninitialized state
     pub fn is_uninitialized(&self) -> bool {
         self.state() == "uninitialized"
     }
-    
+
     /// Check if the engine is in the configured state
     pub fn is_configured(&self) -> bool {
         self.state() == "configured"
     }
-    
+
     /// Check if the engine is in the running state
     pub fn is_running(&self) -> bool {
         self.state() == "running"
@@ -157,4 +156,4 @@ impl Default for EngineSM {
     fn default() -> Self {
         Self::new()
     }
-} 
+}

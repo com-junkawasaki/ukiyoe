@@ -50,4 +50,4 @@ impl<'a> Surface<'a> {
     pub fn get_current_texture(&self) -> Result<wgpu::SurfaceTexture, wgpu::SurfaceError> {
         self.surface.get_current_texture()
     }
-} 
+}

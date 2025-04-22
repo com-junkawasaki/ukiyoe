@@ -37,53 +37,53 @@ impl TsxParser {
     pub fn new() -> Self {
         Self
     }
-    
+
     /// Parse a TSX component
-    /// 
+    ///
     /// This is a simplified implementation for demonstration purposes.
     /// A real parser would use a proper parser library like swc or similar.
     pub fn parse(&self, tsx_code: &str) -> Component {
         // For demonstration, we'll create a mock component that represents
         // what a real parser would produce from the TSX code
-        
+
         // Extract Tailwind classes
         let tailwind_classes = self.extract_tailwind_classes(tsx_code);
-        
+
         // Create a mock component structure (in a real parser, this would be parsed from the TSX)
         let root = self.create_mock_component();
-        
+
         Component {
             root,
             tailwind_classes,
         }
     }
-    
+
     /// Extract Tailwind classes from TSX code
     fn extract_tailwind_classes(&self, tsx_code: &str) -> Vec<String> {
         let mut classes = Vec::new();
-        
+
         // Simple regex-like extraction (in a real implementation, this would be more robust)
         for line in tsx_code.lines() {
             if let Some(idx) = line.find("className=") {
                 let class_str = &line[idx + 10..]; // Skip "className="
                 let end_idx = class_str.find('"').unwrap_or(class_str.len());
                 let class_names = &class_str[..end_idx];
-                
+
                 // Split by space and add to list
                 for class in class_names.split_whitespace() {
                     classes.push(class.to_string());
                 }
             }
         }
-        
+
         classes
     }
-    
+
     /// Create a mock component structure
     fn create_mock_component(&self) -> Node {
         // Create a simplified component structure
         // In a real parser, this would be built by traversing the AST
-        
+
         let button = Element {
             tag: "button".to_string(),
             props: {
@@ -95,7 +95,7 @@ impl TsxParser {
                 content: "Click me".to_string(),
             })],
         };
-        
+
         let inner_div_1 = Element {
             tag: "div".to_string(),
             props: {
@@ -115,7 +115,7 @@ impl TsxParser {
                 children: vec![],
             })],
         };
-        
+
         let inner_div_2 = Element {
             tag: "div".to_string(),
             props: HashMap::new(),
@@ -124,7 +124,10 @@ impl TsxParser {
                     tag: "div".to_string(),
                     props: {
                         let mut props = HashMap::new();
-                        props.insert("className".to_string(), "text-xl font-medium text-black".to_string());
+                        props.insert(
+                            "className".to_string(),
+                            "text-xl font-medium text-black".to_string(),
+                        );
                         props
                     },
                     children: vec![Node::Text(TextNode {
@@ -144,7 +147,7 @@ impl TsxParser {
                 }),
             ],
         };
-        
+
         let card_div = Element {
             tag: "div".to_string(),
             props: {
@@ -152,25 +155,22 @@ impl TsxParser {
                 props.insert("className".to_string(), "p-6 max-w-sm mx-auto bg-white rounded-xl shadow-md flex items-center space-x-4".to_string());
                 props
             },
-            children: vec![
-                Node::Element(inner_div_1),
-                Node::Element(inner_div_2),
-            ],
+            children: vec![Node::Element(inner_div_1), Node::Element(inner_div_2)],
         };
-        
+
         let root_div = Element {
             tag: "div".to_string(),
             props: {
                 let mut props = HashMap::new();
-                props.insert("className".to_string(), "flex flex-col items-center justify-center h-screen bg-gray-100".to_string());
+                props.insert(
+                    "className".to_string(),
+                    "flex flex-col items-center justify-center h-screen bg-gray-100".to_string(),
+                );
                 props
             },
-            children: vec![
-                Node::Element(card_div),
-                Node::Element(button),
-            ],
+            children: vec![Node::Element(card_div), Node::Element(button)],
         };
-        
+
         Node::Element(root_div)
     }
-} 
+}

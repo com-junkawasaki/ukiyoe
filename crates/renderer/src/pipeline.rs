@@ -1,5 +1,5 @@
-use hokusai_core::Result;
 use crate::shader::{Shader, ShaderProgram};
+use hokusai_core::Result;
 use std::sync::Arc;
 
 /// Pipeline type
@@ -52,7 +52,7 @@ impl PipelineBuilder {
             vertex_layouts: Vec::new(),
         }
     }
-    
+
     /// Create a new compute pipeline builder
     pub fn compute() -> Self {
         Self {
@@ -67,43 +67,43 @@ impl PipelineBuilder {
             vertex_layouts: Vec::new(),
         }
     }
-    
+
     /// Set pipeline label
     pub fn label(mut self, label: impl Into<String>) -> Self {
         self.label = label.into();
         self
     }
-    
+
     /// Set shader program
     pub fn shader(mut self, shader_program: ShaderProgram) -> Self {
         self.shader_program = Some(shader_program);
         self
     }
-    
+
     /// Set pipeline layout
     pub fn layout(mut self, layout: wgpu::PipelineLayout) -> Self {
         self.layout = Some(layout);
         self
     }
-    
+
     /// Set primitive state
     pub fn primitive(mut self, primitive: wgpu::PrimitiveState) -> Self {
         self.primitive = primitive;
         self
     }
-    
+
     /// Set multisample state
     pub fn multisample(mut self, multisample: wgpu::MultisampleState) -> Self {
         self.multisample = multisample;
         self
     }
-    
+
     /// Set depth stencil state
     pub fn depth_stencil(mut self, depth_stencil: wgpu::DepthStencilState) -> Self {
         self.depth_stencil = Some(depth_stencil);
         self
     }
-    
+
     /// Set color target state
     pub fn color_state(mut self, index: usize, state: Option<wgpu::ColorTargetState>) -> Self {
         if index >= self.color_states.len() {
@@ -112,19 +112,19 @@ impl PipelineBuilder {
         self.color_states[index] = state;
         self
     }
-    
+
     /// Add vertex buffer layout
     pub fn vertex_layout(mut self, layout: wgpu::VertexBufferLayout<'static>) -> Self {
         self.vertex_layouts.push(layout);
         self
     }
-    
+
     /// Build the pipeline
     pub fn build(self, device: &wgpu::Device) -> Result<Arc<Pipeline>> {
         let shader_program = self.shader_program.ok_or_else(|| {
             hokusai_core::Error::InitializationFailed("Shader program is required".into())
         })?;
-        
+
         let layout = self.layout.unwrap_or_else(|| {
             device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some(&format!("{} Layout", self.label)),
@@ -132,15 +132,17 @@ impl PipelineBuilder {
                 push_constant_ranges: &[],
             })
         });
-        
+
         match self.pipeline_type {
             PipelineType::Render => {
                 // Ensure we have vertex and fragment shaders
                 let vertex = shader_program.vertex();
                 let fragment = shader_program.fragment().ok_or_else(|| {
-                    hokusai_core::Error::InitializationFailed("Fragment shader is required for render pipeline".into())
+                    hokusai_core::Error::InitializationFailed(
+                        "Fragment shader is required for render pipeline".into(),
+                    )
                 })?;
-                
+
                 let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                     label: Some(&self.label),
                     layout: Some(&layout),
@@ -159,20 +161,22 @@ impl PipelineBuilder {
                     multisample: self.multisample,
                     multiview: None,
                 });
-                
+
                 Ok(Arc::new(Pipeline::Render(pipeline)))
             }
             PipelineType::Compute => {
                 // Ensure we have a compute shader
-                let compute = shader_program.compute_shader().unwrap_or_else(|| shader_program.vertex());
-                
+                let compute = shader_program
+                    .compute_shader()
+                    .unwrap_or_else(|| shader_program.vertex());
+
                 let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
                     label: Some(&self.label),
                     layout: Some(&layout),
                     module: compute.module(),
                     entry_point: compute.entry_point(),
                 });
-                
+
                 Ok(Arc::new(Pipeline::Compute(pipeline)))
             }
         }
@@ -192,12 +196,12 @@ impl Pipeline {
     pub fn is_render(&self) -> bool {
         matches!(self, Self::Render(_))
     }
-    
+
     /// Check if this is a compute pipeline
     pub fn is_compute(&self) -> bool {
         matches!(self, Self::Compute(_))
     }
-    
+
     /// Get the render pipeline, if this is a render pipeline
     pub fn as_render(&self) -> Option<&wgpu::RenderPipeline> {
         match self {
@@ -205,7 +209,7 @@ impl Pipeline {
             _ => None,
         }
     }
-    
+
     /// Get the compute pipeline, if this is a compute pipeline
     pub fn as_compute(&self) -> Option<&wgpu::ComputePipeline> {
         match self {
@@ -228,27 +232,27 @@ impl PipelineManager {
             pipelines: std::collections::HashMap::new(),
         }
     }
-    
+
     /// Register a pipeline
     pub fn register(&mut self, name: impl Into<String>, pipeline: Arc<Pipeline>) {
         self.pipelines.insert(name.into(), pipeline);
     }
-    
+
     /// Get a pipeline by name
     pub fn get(&self, name: &str) -> Option<Arc<Pipeline>> {
         self.pipelines.get(name).cloned()
     }
-    
+
     /// Check if a pipeline exists
     pub fn contains(&self, name: &str) -> bool {
         self.pipelines.contains_key(name)
     }
-    
+
     /// Remove a pipeline
     pub fn remove(&mut self, name: &str) -> Option<Arc<Pipeline>> {
         self.pipelines.remove(name)
     }
-    
+
     /// Clear all pipelines
     pub fn clear(&mut self) {
         self.pipelines.clear();
@@ -259,4 +263,4 @@ impl Default for PipelineManager {
     fn default() -> Self {
         Self::new()
     }
-} 
+}

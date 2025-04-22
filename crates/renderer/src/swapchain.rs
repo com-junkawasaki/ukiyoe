@@ -31,4 +31,4 @@ impl<'a> Swapchain<'a> {
     pub fn present(texture: wgpu::SurfaceTexture) {
         texture.present();
     }
-} 
+}
