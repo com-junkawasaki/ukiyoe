@@ -30,6 +30,11 @@ all = ["renderer", "dsl"]
 name = "basic"
 path = "src/basic.rs"
 
+# Desktop application example - only uses core
+[[example]]
+name = "desktop"
+path = "src/desktop.rs"
+
 # Full example - uses all crates
 [[example]]
 name = "triangle"
