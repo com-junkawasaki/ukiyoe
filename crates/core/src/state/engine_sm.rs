@@ -24,6 +24,28 @@ pub enum EngineEvent {
     Stop,
 }
 
+impl EngineEvent {
+    // Helper function to convert event to string for the state machine
+    fn to_string(&self) -> &'static str {
+        match self {
+            EngineEvent::Configure { .. } => "configure",
+            EngineEvent::Start => "start",
+            EngineEvent::Frame(_) => "frame",
+            EngineEvent::Stop => "stop",
+        }
+    }
+    
+    // Helper function to get a display name for error messages
+    fn display_name(&self) -> &'static str {
+        match self {
+            EngineEvent::Configure { .. } => "Configure",
+            EngineEvent::Start => "Start",
+            EngineEvent::Frame(_) => "Frame",
+            EngineEvent::Stop => "Stop",
+        }
+    }
+}
+
 /// Data for frame rendering
 #[derive(Debug, Clone)]
 pub struct FrameData {
@@ -77,48 +99,42 @@ impl EngineSM {
         self.machine.current_states.iter().next().unwrap()
     }
     
+    /// Process an engine event
+    pub fn process_event(&mut self, event: EngineEvent) -> Result<()> {
+        let event_str = event.to_string();
+        self.machine.send(event_str)
+            .map_err(|_| Error::InvalidStateTransition {
+                from: self.state().to_string(),
+                event: event.display_name().to_string(),
+            })
+            .map(|_| ())
+    }
+    
     /// Configure the engine
     pub fn configure(
         &mut self,
-        _power_preference: wgpu::PowerPreference,
-        _force_fallback_adapter: bool,
+        power_preference: wgpu::PowerPreference,
+        force_fallback_adapter: bool,
     ) -> Result<()> {
-        self.machine.send("configure")
-            .map_err(|_| Error::InvalidStateTransition {
-                from: self.state().to_string(),
-                event: "Configure".to_string(),
-            })
-            .map(|_| ())
+        self.process_event(EngineEvent::Configure {
+            power_preference,
+            force_fallback_adapter,
+        })
     }
     
     /// Start the engine
     pub fn start(&mut self) -> Result<()> {
-        self.machine.send("start")
-            .map_err(|_| Error::InvalidStateTransition {
-                from: self.state().to_string(),
-                event: "Start".to_string(),
-            })
-            .map(|_| ())
+        self.process_event(EngineEvent::Start)
     }
     
     /// Render a frame
-    pub fn frame(&mut self, _frame_data: FrameData) -> Result<()> {
-        self.machine.send("frame")
-            .map_err(|_| Error::InvalidStateTransition {
-                from: self.state().to_string(),
-                event: "Frame".to_string(),
-            })
-            .map(|_| ())
+    pub fn frame(&mut self, frame_data: FrameData) -> Result<()> {
+        self.process_event(EngineEvent::Frame(frame_data))
     }
     
     /// Stop the engine
     pub fn stop(&mut self) -> Result<()> {
-        self.machine.send("stop")
-            .map_err(|_| Error::InvalidStateTransition {
-                from: self.state().to_string(),
-                event: "Stop".to_string(),
-            })
-            .map(|_| ())
+        self.process_event(EngineEvent::Stop)
     }
     
     /// Check if the engine is in the uninitialized state

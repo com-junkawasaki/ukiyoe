@@ -257,11 +257,14 @@ impl SceneGraph {
     
     /// Set root entity
     pub fn set_root(&mut self, id: String) -> bool {
-        if self.entities.contains_key(&id) {
-            self.root_id = Some(id);
-            true
-        } else {
-            false
+        match self.entities.entry(id) {
+            std::collections::hash_map::Entry::Occupied(entry) => {
+                self.root_id = Some(entry.key().clone());
+                true
+            }
+            std::collections::hash_map::Entry::Vacant(_) => {
+                false
+            }
         }
     }
 }
