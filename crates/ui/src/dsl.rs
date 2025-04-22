@@ -225,6 +225,12 @@ pub enum Element {
         allow_multiple: bool,
         events: Vec<Event>,
     },
+    /// ListView element
+    ListView {
+        attributes: Vec<Attribute>,
+        children: Vec<Element>,
+        horizontal: bool,
+    },
     /// Custom element
     Custom {
         tag: String,
@@ -649,6 +655,7 @@ impl Element {
             Element::Custom { attributes, .. } => attributes,
             Element::TabContainer { attributes, .. } => attributes,
             Element::Accordion { attributes, .. } => attributes,
+            Element::ListView { attributes, .. } => attributes,
         }
     }
 
@@ -668,6 +675,7 @@ impl Element {
             Element::Custom { attributes, .. } => attributes,
             Element::TabContainer { attributes, .. } => attributes,
             Element::Accordion { attributes, .. } => attributes,
+            Element::ListView { attributes, .. } => attributes,
         }
     }
 

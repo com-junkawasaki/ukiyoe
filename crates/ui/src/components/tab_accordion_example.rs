@@ -35,7 +35,7 @@ pub fn create_basic_tab_container() -> Element {
                 .with_style(Style::new().padding(10.0))
                 .with_child(
                     Text::new("User Profile Information")
-                        .with_style(Style::new().font_size(18.0).font_weight("bold")),
+                        .with_style(Style::new().font_size(18.0).font_weight_name("bold")),
                 )
                 .with_child(Text::new("Name: John Doe").with_style(Style::new().margin_top(10.0)))
                 .with_child(
@@ -49,22 +49,19 @@ pub fn create_basic_tab_container() -> Element {
                 .with_style(Style::new().padding(10.0))
                 .with_child(
                     Text::new("Application Settings")
-                        .with_style(Style::new().font_size(18.0).font_weight("bold")),
+                        .with_style(Style::new().font_size(18.0).font_weight_name("bold")),
                 )
                 .with_child(
                     Container::new()
-                        .with_style(Style::new().margin_top(10.0))
-                        .with_child(Text::new("Theme:"))
-                        .with_child(
-                            Container::new()
-                                .with_style(
-                                    Style::new()
-                                        .flex_direction(FlexDirection::Row)
-                                        .margin_top(5.0),
-                                )
-                                .with_child(Button::new("Light"))
-                                .with_child(Button::new("Dark")),
-                        ),
+                        .with_style(
+                            Style::new()
+                                .flex_basis("100%")
+                                .padding(20.0)
+                                .flex_direction("row")
+                                .gap(15.0),
+                        )
+                        .with_child(Button::new("Light"))
+                        .with_child(Button::new("Dark")),
                 )
                 .into(),
         )
@@ -398,5 +395,17 @@ pub fn update_tab_accordion(model: &mut TabAccordionModel, message: TabAccordion
                 model.expanded_sections[index] = !model.expanded_sections[index];
             }
         }
+    }
+}
+
+impl TabContainer {
+    pub fn new() -> Self {
+        Self {}
+    }
+}
+
+impl Accordion {
+    pub fn new() -> Self {
+        Self {}
     }
 }

@@ -340,28 +340,47 @@ impl StyleProperties {
     }
 
     pub fn padding(mut self, value: f64) -> Self {
-        self.0.insert("padding".to_string(), Attribute::Number("padding".to_string(), value, "px".to_string()));
+        self.0.insert(
+            "padding".to_string(),
+            Attribute::Number("padding".to_string(), value, "px".to_string()),
+        );
         self
     }
 
     pub fn background_color(mut self, color: Color) -> Self {
-        self.0.insert("background-color".to_string(), Attribute::String("background-color".to_string(), color.to_string(), "".to_string()));
+        self.0.insert(
+            "background-color".to_string(),
+            Attribute::String(
+                "background-color".to_string(),
+                color.to_string(),
+                "".to_string(),
+            ),
+        );
         self
     }
 
     pub fn border_radius(mut self, value: f64) -> Self {
-        self.0.insert("border-radius".to_string(), Attribute::Number("border-radius".to_string(), value, "px".to_string()));
+        self.0.insert(
+            "border-radius".to_string(),
+            Attribute::Number("border-radius".to_string(), value, "px".to_string()),
+        );
         self
     }
-    
+
     pub fn max_width(mut self, dimension: Dimension) -> Self {
         match dimension {
             Dimension::Pixels(value) => {
-                self.0.insert("max-width".to_string(), Attribute::Number("max-width".to_string(), value, "px".to_string()));
-            },
-            Dimension::Percentage(value) => {
-                self.0.insert("max-width".to_string(), Attribute::Number("max-width".to_string(), value, "%".to_string()));
-            },
+                self.0.insert(
+                    "max-width".to_string(),
+                    Attribute::Number("max-width".to_string(), value.into(), "px".to_string()),
+                );
+            }
+            Dimension::Percent(value) => {
+                self.0.insert(
+                    "max-width".to_string(),
+                    Attribute::Number("max-width".to_string(), value.into(), "%".to_string()),
+                );
+            }
             _ => {}
         }
         self
@@ -569,8 +588,26 @@ impl Style {
         self
     }
 
-    /// Set font weight
+    /// Set font weight (numeric value)
     pub fn font_weight(mut self, weight: u32) -> Self {
+        self.font_weight = Some(weight);
+        self
+    }
+
+    /// Set font weight by name
+    pub fn font_weight_name(mut self, weight_name: &str) -> Self {
+        let weight = match weight_name.to_lowercase().as_str() {
+            "thin" | "hairline" => 100,
+            "extra-light" | "ultra-light" => 200,
+            "light" => 300,
+            "normal" | "regular" => 400,
+            "medium" => 500,
+            "semi-bold" | "demi-bold" => 600,
+            "bold" => 700,
+            "extra-bold" | "ultra-bold" => 800,
+            "black" | "heavy" => 900,
+            _ => 400, // Default to regular
+        };
         self.font_weight = Some(weight);
         self
     }
@@ -590,6 +627,17 @@ impl Style {
     /// Set opacity
     pub fn opacity(mut self, opacity: f32) -> Self {
         self.opacity = Some(opacity.clamp(0.0, 1.0));
+        self
+    }
+
+    /// Set font style (italic, normal)
+    pub fn font_style(mut self, style: &str) -> Self {
+        self.additional_properties = Some(
+            self.additional_properties
+                .clone()
+                .unwrap_or_else(StyleProperties::new)
+                .with_attr("font-style", style),
+        );
         self
     }
 
@@ -648,9 +696,11 @@ impl Style {
 
     /// Set display style
     pub fn display(mut self, value: &str) -> Self {
-        self.additional_properties = Some(self.additional_properties
-            .unwrap_or_else(StyleProperties::new)
-            .with_attr("display", value));
+        self.additional_properties = Some(
+            self.additional_properties
+                .unwrap_or_else(StyleProperties::new)
+                .with_attr("display", value),
+        );
         self
     }
 
@@ -677,10 +727,12 @@ impl Style {
     }
 
     pub fn color(mut self, color: Color) -> Self {
-        self.additional_properties
-            .unwrap_or_else(StyleProperties::new)
-            .0
-            .insert("color".to_string(), Attribute::String("color".to_string(), color.to_string(), "".to_string()));
+        self.additional_properties = Some(
+            self.additional_properties
+                .clone()
+                .unwrap_or_else(StyleProperties::new)
+                .with_attr("color", color.to_string())
+        );
         self
     }
 
@@ -694,23 +746,84 @@ impl Style {
     }
 
     pub fn flex_wrap(mut self, value: &str) -> Self {
-        self.additional_properties = Some(self.additional_properties
-            .unwrap_or_else(StyleProperties::new)
-            .with_attr("flex-wrap", value));
+        self.additional_properties = Some(
+            self.additional_properties
+                .unwrap_or_else(StyleProperties::new)
+                .with_attr("flex-wrap", value),
+        );
         self
     }
-    
+
     pub fn gap(mut self, value: f64) -> Self {
-        self.additional_properties = Some(self.additional_properties
-            .unwrap_or_else(StyleProperties::new)
-            .with_attr("gap", &value.to_string()));
+        self.additional_properties = Some(
+            self.additional_properties
+                .unwrap_or_else(StyleProperties::new)
+                .with_attr("gap", &value.to_string()),
+        );
         self
     }
-    
+
     pub fn flex_basis(mut self, value: impl Into<String>) -> Self {
-        self.additional_properties = Some(self.additional_properties
-            .unwrap_or_else(StyleProperties::new)
-            .with_attr("flex-basis", &value.into()));
+        self.additional_properties = Some(
+            self.additional_properties
+                .unwrap_or_else(StyleProperties::new)
+                .with_attr("flex-basis", &value.into()),
+        );
+        self
+    }
+
+    /// Set flex direction style
+    pub fn flex_direction(mut self, value: &str) -> Self {
+        self.additional_properties = Some(
+            self.additional_properties
+                .clone()
+                .unwrap_or_else(StyleProperties::new)
+                .with_attr("flex-direction", value),
+        );
+        self
+    }
+
+    /// Set margin top
+    pub fn margin_top(mut self, value: f32) -> Self {
+        self.additional_properties = Some(
+            self.additional_properties
+                .clone()
+                .unwrap_or_else(StyleProperties::new)
+                .with_attr("margin-top", &format!("{}px", value)),
+        );
+        self
+    }
+
+    /// Set margin bottom
+    pub fn margin_bottom(mut self, value: f32) -> Self {
+        self.additional_properties = Some(
+            self.additional_properties
+                .clone()
+                .unwrap_or_else(StyleProperties::new)
+                .with_attr("margin-bottom", &format!("{}px", value)),
+        );
+        self
+    }
+
+    /// Set margin left
+    pub fn margin_left(mut self, value: impl Into<String>) -> Self {
+        self.additional_properties = Some(
+            self.additional_properties
+                .clone()
+                .unwrap_or_else(StyleProperties::new)
+                .with_attr("margin-left", value),
+        );
+        self
+    }
+
+    /// Set margin right
+    pub fn margin_right(mut self, value: impl Into<String>) -> Self {
+        self.additional_properties = Some(
+            self.additional_properties
+                .clone()
+                .unwrap_or_else(StyleProperties::new)
+                .with_attr("margin-right", value),
+        );
         self
     }
 }

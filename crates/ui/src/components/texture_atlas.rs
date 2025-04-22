@@ -76,7 +76,7 @@ pub enum PackingStrategy {
 }
 
 /// テクスチャアトラス（スプライトシート）
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct TextureAtlas {
     /// アトラスの幅
     pub width: u32,

@@ -384,7 +384,7 @@ impl ResponsiveGridRow {
         column = column.with_style(
             Style::new()
                 .flex_basis(format!("{}%", width_percent))
-                .max_width(format!("{}%", width_percent)),
+                .max_width_dim(crate::styling::Dimension::Percent(width_percent as f32)),
         );
 
         // レスポンシブなスタイル（ブレークポイントごとに異なる列幅）
@@ -747,7 +747,7 @@ impl DeviceResponsiveContainer {
         self.style = Some(style);
         self
     }
-    
+
     pub fn with_mobile_only(mut self, view: impl Into<Element>) -> Self {
         self.mobile_view = Some(view.into());
         self
