@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use crate::Dimension;
 use crate::styling::Dimension as StylingDimension;
+use crate::Dimension;
 
 /// テクスチャ情報を表す構造体
 #[derive(Debug, Clone)]

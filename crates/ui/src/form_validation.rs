@@ -430,7 +430,7 @@ impl FormField {
 
     /// Set validation errors
     pub fn set_errors(&mut self, errors: Vec<String>) {
-        self.errors = errors;
+        self.errors = errors.clone();
         self.valid = errors.is_empty();
     }
 

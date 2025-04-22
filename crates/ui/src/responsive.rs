@@ -61,7 +61,7 @@ pub enum MediaQueryDirection {
 }
 
 /// メディアクエリの条件
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct MediaQuery {
     /// ブレークポイント
     pub breakpoint: Breakpoint,
@@ -566,7 +566,7 @@ pub fn responsive_layout_examples() -> Vec<Element> {
     let responsive_container = ResponsiveContainer::new()
         .with_child(
             Text::new("レスポンシブコンテナのデモ")
-                .with_style(Style::new().font_size(18.0).font_weight("bold")),
+                .with_style(Style::new().font_size(18.0).font_weight(700)),
         )
         .with_default_style(
             StyleProperties::new()
@@ -741,6 +741,16 @@ impl DeviceResponsiveContainer {
             attributes: Vec::new(),
             events: Vec::new(),
         }
+    }
+
+    pub fn with_style(mut self, style: Style) -> Self {
+        self.style = Some(style);
+        self
+    }
+    
+    pub fn with_mobile_only(mut self, view: impl Into<Element>) -> Self {
+        self.mobile_view = Some(view.into());
+        self
     }
 }
 

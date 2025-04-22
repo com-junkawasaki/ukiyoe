@@ -340,12 +340,30 @@ impl StyleProperties {
     }
 
     pub fn padding(mut self, value: f64) -> Self {
-        self.0.insert("padding".to_string(), Attribute::Number("padding".to_string(), value));
+        self.0.insert("padding".to_string(), Attribute::Number("padding".to_string(), value, "px".to_string()));
         self
     }
 
     pub fn background_color(mut self, color: Color) -> Self {
-        self.0.insert("background-color".to_string(), Attribute::String("background-color".to_string(), color.to_string()));
+        self.0.insert("background-color".to_string(), Attribute::String("background-color".to_string(), color.to_string(), "".to_string()));
+        self
+    }
+
+    pub fn border_radius(mut self, value: f64) -> Self {
+        self.0.insert("border-radius".to_string(), Attribute::Number("border-radius".to_string(), value, "px".to_string()));
+        self
+    }
+    
+    pub fn max_width(mut self, dimension: Dimension) -> Self {
+        match dimension {
+            Dimension::Pixels(value) => {
+                self.0.insert("max-width".to_string(), Attribute::Number("max-width".to_string(), value, "px".to_string()));
+            },
+            Dimension::Percentage(value) => {
+                self.0.insert("max-width".to_string(), Attribute::Number("max-width".to_string(), value, "%".to_string()));
+            },
+            _ => {}
+        }
         self
     }
 }
@@ -383,6 +401,8 @@ pub struct Style {
     pub font_weight: Option<u32>,
     /// Text alignment
     pub text_align: Option<TextAlign>,
+    /// Line height multiplier
+    pub line_height: Option<f32>,
     /// Opacity (0.0 - 1.0)
     pub opacity: Option<f32>,
     /// Additional properties
@@ -417,6 +437,7 @@ impl Style {
             font_size: None,
             font_weight: None,
             text_align: None,
+            line_height: None,
             opacity: None,
             additional_properties: None,
         }
@@ -560,6 +581,12 @@ impl Style {
         self
     }
 
+    /// Set line height as a multiplier of the font size
+    pub fn line_height(mut self, line_height: f32) -> Self {
+        self.line_height = Some(line_height);
+        self
+    }
+
     /// Set opacity
     pub fn opacity(mut self, opacity: f32) -> Self {
         self.opacity = Some(opacity.clamp(0.0, 1.0));
@@ -620,13 +647,10 @@ impl Style {
     }
 
     /// Set display style
-    pub fn display(mut self, value: impl Into<String>) -> Self {
-        let value = value.into();
-        let mut props = self
-            .additional_properties
-            .unwrap_or_else(StyleProperties::new);
-        props = props.with_attr("display", value);
-        self.additional_properties = Some(props);
+    pub fn display(mut self, value: &str) -> Self {
+        self.additional_properties = Some(self.additional_properties
+            .unwrap_or_else(StyleProperties::new)
+            .with_attr("display", value));
         self
     }
 
@@ -656,14 +680,37 @@ impl Style {
         self.additional_properties
             .unwrap_or_else(StyleProperties::new)
             .0
-            .insert("color".to_string(), Attribute::String("color".to_string(), color.to_string()));
+            .insert("color".to_string(), Attribute::String("color".to_string(), color.to_string(), "".to_string()));
         self
     }
 
     pub fn padding(mut self, value: f64) -> Self {
+        self.additional_properties = Some(
+            self.additional_properties
+                .unwrap_or_else(StyleProperties::new)
+                .padding(value),
+        );
+        self
+    }
+
+    pub fn flex_wrap(mut self, value: &str) -> Self {
         self.additional_properties = Some(self.additional_properties
             .unwrap_or_else(StyleProperties::new)
-            .padding(value));
+            .with_attr("flex-wrap", value));
+        self
+    }
+    
+    pub fn gap(mut self, value: f64) -> Self {
+        self.additional_properties = Some(self.additional_properties
+            .unwrap_or_else(StyleProperties::new)
+            .with_attr("gap", &value.to_string()));
+        self
+    }
+    
+    pub fn flex_basis(mut self, value: impl Into<String>) -> Self {
+        self.additional_properties = Some(self.additional_properties
+            .unwrap_or_else(StyleProperties::new)
+            .with_attr("flex-basis", &value.into()));
         self
     }
 }

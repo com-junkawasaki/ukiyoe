@@ -1,13 +1,9 @@
 use std::collections::HashMap;
 
-use crate::dsl::{
-    Attribute, Element, Event,
-};
-use crate::{
-    Color, FlexDirection, StyleProperties, Dimension, Container, Text
-};
 use crate::components::Component;
+use crate::dsl::{Attribute, Element, Event};
 use crate::styling::Style;
+use crate::{Color, Container, Dimension, FlexDirection, StyleProperties, Text};
 
 /// カスタムスクロールバーの外観設定
 #[derive(Debug, Clone)]

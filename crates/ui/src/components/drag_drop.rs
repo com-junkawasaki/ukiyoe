@@ -1,8 +1,8 @@
 use crate::components::Component;
-use crate::Container;
 use crate::dsl::{Attribute, Element, EventType};
 use crate::layout::{FlexDirection, Layout};
 use crate::styling::Style;
+use crate::Container;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 

@@ -424,14 +424,15 @@ impl ShaderEffect {
         shader_name: impl Into<String>,
         params: HashMap<String, ShaderParamValue>,
     ) -> Self {
+        let name = shader_name.into();
         Self {
-            effect_type: ShaderEffectType::Custom(shader_name.into()),
+            effect_type: ShaderEffectType::Custom(name.clone()),
             gradient_options: None,
             blur_options: None,
             shadow_options: None,
             color_adjust_options: None,
             custom_options: Some(CustomShaderOptions {
-                shader_name: shader_name.into(),
+                shader_name: name,
                 parameters: params,
                 glsl_code: None,
             }),
@@ -847,8 +848,8 @@ pub fn create_shader_effect_examples() -> Vec<Element> {
 
 #[cfg(test)]
 mod tests {
-    use crate::{Container, Text};
     use crate::styling::Style;
+    use crate::{Container, Text};
 
     // ... existing test code
 }

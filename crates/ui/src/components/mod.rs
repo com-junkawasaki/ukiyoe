@@ -31,20 +31,37 @@ pub enum ListDirection {
 }
 
 // Container placeholder
+#[derive(Debug, Clone)]
 pub struct Container {
     // Fields will be added in the future
     attributes: Vec<crate::dsl::Attribute>,
+    children: Vec<crate::dsl::Element>,
 }
 
 impl Container {
     pub fn new() -> Self {
         Self {
             attributes: Vec::new(),
+            children: Vec::new(),
         }
     }
 
     pub fn with_attribute(mut self, attr: crate::dsl::Attribute) -> Self {
         self.attributes.push(attr);
+        self
+    }
+
+    pub fn with_child(mut self, child: impl Into<crate::dsl::Element>) -> Self {
+        self.children.push(child.into());
+        self
+    }
+
+    pub fn add_child(&mut self, child: impl Into<crate::dsl::Element>) {
+        self.children.push(child.into());
+    }
+
+    pub fn with_style(mut self, style: crate::styling::Style) -> Self {
+        self.attributes.push(crate::dsl::Attribute::Style(style, "".to_string()));
         self
     }
 }
@@ -53,7 +70,7 @@ impl From<Container> for crate::dsl::Element {
     fn from(container: Container) -> Self {
         crate::dsl::Element::Container {
             attributes: container.attributes,
-            children: Vec::new(),
+            children: container.children,
         }
     }
 }
@@ -86,6 +103,47 @@ pub enum TooltipPosition {
 }
 
 // ListView placeholder (will be replaced with the proper implementation)
+#[derive(Debug, Clone)]
 pub struct ListView {
-    // Fields will be added in the future
+    // Fields
+    attributes: Vec<crate::dsl::Attribute>,
+    items: Vec<crate::dsl::Element>,
+    direction: ListDirection
+}
+
+impl ListView {
+    pub fn new() -> Self {
+        Self {
+            attributes: Vec::new(),
+            items: Vec::new(),
+            direction: ListDirection::Vertical
+        }
+    }
+    
+    pub fn horizontal(mut self) -> Self {
+        self.direction = ListDirection::Horizontal;
+        self
+    }
+    
+    pub fn with_item(mut self, item: impl Into<crate::dsl::Element>) -> Self {
+        self.items.push(item.into());
+        self
+    }
+    
+    pub fn with_items(mut self, items: Vec<impl Into<crate::dsl::Element>>) -> Self {
+        for item in items {
+            self.items.push(item.into());
+        }
+        self
+    }
+}
+
+impl From<ListView> for crate::dsl::Element {
+    fn from(list_view: ListView) -> Self {
+        crate::dsl::Element::ListView {
+            attributes: list_view.attributes,
+            children: list_view.items,
+            horizontal: matches!(list_view.direction, ListDirection::Horizontal),
+        }
+    }
 }
