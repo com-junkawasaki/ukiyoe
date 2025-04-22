@@ -1,7 +1,6 @@
 /// A module that handles rendering TSX components with Tailwind CSS
 use crate::ui_example::tailwind::ProcessedStyles;
-use crate::ui_example::tsx_parser::{Component, Node, Element, TextNode};
-use hokusai_core::Engine;
+use crate::ui_example::tsx_parser::{Component, Node, Element};
 use std::collections::HashMap;
 
 /// Represents the type of rendering operation
@@ -22,7 +21,7 @@ impl UIRenderer {
     }
     
     /// Render a component with the given styles
-    pub fn render(&self, engine: &mut Engine, component: &Component, styles: &ProcessedStyles) {
+    pub fn render<T>(&self, _engine: &mut T, component: &Component, styles: &ProcessedStyles) {
         // In a real implementation, this would use the engine's drawing API
         // to render the component. For this example, we'll just log the operations.
         println!("\n--- RENDERING UI COMPONENT ---");

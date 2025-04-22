@@ -164,7 +164,7 @@ impl PipelineBuilder {
             }
             PipelineType::Compute => {
                 // Ensure we have a compute shader
-                let compute = shader_program.compute().unwrap_or_else(|| shader_program.vertex());
+                let compute = shader_program.compute_shader().unwrap_or_else(|| shader_program.vertex());
                 
                 let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
                     label: Some(&self.label),

@@ -24,7 +24,7 @@ hokusai-ui = { path = "../crates/ui", optional = true }
 default = []
 renderer = ["hokusai-renderer"]
 dsl = ["hokusai-dsl", "renderer"]
-ui = ["hokusai-ui", "renderer"]
+ui = ["hokusai-ui"]
 all = ["renderer", "dsl", "ui"]
 
 # Basic example - only uses core
@@ -46,5 +46,5 @@ required-features = ["all"]
 # UI example - demonstrates TSX, CSS, and Tailwind rendering
 [[example]]
 name = "ui_example"
-path = "src/ui_example.rs"
+path = "src/ui_example_main.rs"
 required-features = ["ui"] 

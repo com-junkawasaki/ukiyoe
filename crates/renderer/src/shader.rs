@@ -1,4 +1,3 @@
-use hokusai_core::Result;
 use std::borrow::Cow;
 
 /// Shader types
@@ -37,8 +36,6 @@ impl ShaderType {
 pub enum ShaderSource {
     /// WGSL source code
     Wgsl(String),
-    /// GLSL source code
-    Glsl(String),
     /// SPIR-V binary
     SpirV(Vec<u32>),
 }
@@ -47,11 +44,6 @@ impl ShaderSource {
     /// Create a new WGSL shader source
     pub fn wgsl(source: impl Into<String>) -> Self {
         Self::Wgsl(source.into())
-    }
-    
-    /// Create a new GLSL shader source
-    pub fn glsl(source: impl Into<String>) -> Self {
-        Self::Glsl(source.into())
     }
     
     /// Create a new SPIR-V shader source
@@ -63,8 +55,7 @@ impl ShaderSource {
     pub fn to_wgpu_source(&self) -> wgpu::ShaderSource {
         match self {
             Self::Wgsl(source) => wgpu::ShaderSource::Wgsl(Cow::Borrowed(source)),
-            Self::Glsl(source) => wgpu::ShaderSource::Glsl(Cow::Borrowed(source)),
-            Self::SpirV(source) => wgpu::ShaderSource::SpirV(Cow::Borrowed(bytemuck::cast_slice(source))),
+            Self::SpirV(source) => wgpu::ShaderSource::Spirv(Cow::Borrowed(bytemuck::cast_slice(source))),
         }
     }
 }
@@ -132,7 +123,7 @@ pub struct ShaderProgram {
     /// Fragment shader
     fragment: Option<Shader>,
     /// Compute shader
-    compute: Option<Shader>,
+    compute_shader: Option<Shader>,
 }
 
 impl ShaderProgram {
@@ -141,16 +132,16 @@ impl ShaderProgram {
         Self {
             vertex,
             fragment: Some(fragment),
-            compute: None,
+            compute_shader: None,
         }
     }
     
     /// Create a new compute shader program
-    pub fn compute(compute: Shader) -> Self {
+    pub fn new_compute(compute: Shader) -> Self {
         Self {
             vertex: compute,
             fragment: None,
-            compute: None,
+            compute_shader: None,
         }
     }
     
@@ -165,8 +156,8 @@ impl ShaderProgram {
     }
     
     /// Get compute shader
-    pub fn compute(&self) -> Option<&Shader> {
-        self.compute.as_ref()
+    pub fn compute_shader(&self) -> Option<&Shader> {
+        self.compute_shader.as_ref()
     }
     
     /// Create a simple shader program from WGSL source

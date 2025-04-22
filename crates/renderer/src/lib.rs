@@ -3,22 +3,22 @@ pub mod shader;
 pub mod surface;
 pub mod swapchain;
 
-use hokusai_core::{Engine, Result};
+use hokusai_core::{Result, types::Engine};
 use winit::window::Window;
 
 /// Renderer for Hokusai engine
-pub struct Renderer {
+pub struct Renderer<'a> {
     /// Engine reference
     engine: Engine,
     /// Surface for rendering
-    surface: Option<wgpu::Surface>,
+    surface: Option<wgpu::Surface<'a>>,
     /// Surface configuration
     surface_config: Option<wgpu::SurfaceConfiguration>,
     /// Current frame count
     frame_count: u64,
 }
 
-impl Renderer {
+impl<'a> Renderer<'a> {
     /// Create a new renderer with the given engine
     pub fn new(engine: Engine) -> Self {
         Self {
@@ -56,6 +56,7 @@ impl Renderer {
             present_mode: wgpu::PresentMode::Fifo,
             alpha_mode: wgpu::CompositeAlphaMode::Auto,
             view_formats: vec![],
+            desired_maximum_frame_latency: 2,
         };
         
         surface.configure(self.engine.device.as_ref().unwrap(), &config);
