@@ -338,6 +338,16 @@ impl StyleProperties {
         );
         self
     }
+
+    pub fn padding(mut self, value: f64) -> Self {
+        self.0.insert("padding".to_string(), Attribute::Number("padding".to_string(), value));
+        self
+    }
+
+    pub fn background_color(mut self, color: Color) -> Self {
+        self.0.insert("background-color".to_string(), Attribute::String("background-color".to_string(), color.to_string()));
+        self
+    }
 }
 
 /// Individual Style properties (consider merging with StyleProperties or renaming)
@@ -639,6 +649,21 @@ impl Style {
             .unwrap_or_else(StyleProperties::new);
         props = props.with_attr("cursor", value);
         self.additional_properties = Some(props);
+        self
+    }
+
+    pub fn color(mut self, color: Color) -> Self {
+        self.additional_properties
+            .unwrap_or_else(StyleProperties::new)
+            .0
+            .insert("color".to_string(), Attribute::String("color".to_string(), color.to_string()));
+        self
+    }
+
+    pub fn padding(mut self, value: f64) -> Self {
+        self.additional_properties = Some(self.additional_properties
+            .unwrap_or_else(StyleProperties::new)
+            .padding(value));
         self
     }
 }

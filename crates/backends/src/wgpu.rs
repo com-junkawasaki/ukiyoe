@@ -3,14 +3,10 @@ use std::any::Any;
 use std::collections::HashMap;
 
 // Add conditional imports based on platform
-#[cfg(not(target_arch = "wasm32"))]
-use std::sync::Arc;
 
 // WASM specific implementation
 #[cfg(target_arch = "wasm32")]
 use std::rc::Rc as SyncWrapper;
-#[cfg(not(target_arch = "wasm32"))]
-use std::sync::Arc as SyncWrapper;
 
 use crate::common::{
     AddressMode, FilterMode, ImageData, RenderBackend, RenderCommand, RenderTarget,

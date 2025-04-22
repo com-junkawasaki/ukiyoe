@@ -1,6 +1,6 @@
-use crate::components::basic::Component;
-use crate::dsl::Container;
-use crate::dsl::{Attribute, Component, Element, EventType};
+use crate::components::Component;
+use crate::Container;
+use crate::dsl::{Attribute, Element, EventType};
 use crate::layout::{FlexDirection, Layout};
 use crate::styling::Style;
 use serde::{Deserialize, Serialize};

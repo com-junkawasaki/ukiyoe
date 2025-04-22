@@ -847,8 +847,7 @@ pub fn create_shader_effect_examples() -> Vec<Element> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::dsl::{Container, Text};
+    use crate::{Container, Text};
     use crate::styling::Style;
 
     // ... existing test code

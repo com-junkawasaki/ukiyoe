@@ -40,7 +40,6 @@ mod parser_test;
 mod styling_test;
 #[cfg(test)]
 mod tab_accordion_test;
-pub use components::animated_button_example::animated_button_demo_app;
 pub use components::tab_accordion_example::{
     create_basic_accordion, create_basic_tab_container, create_combined_example,
     create_styled_accordion, create_styled_tab_container, tab_accordion_demo_app,
@@ -68,10 +67,8 @@ pub mod prelude {
     pub use crate::animation::AnimationProperty;
     pub use crate::components::animated_button::{AnimatedButton, AnimatedButtonOptions};
     pub use crate::components::{
-        Accordion, BasicContainer, Button, Checkbox, Container, FlexItem, Grid, GridContainer,
-        GridSize, Image, ListDirection, ListView, Modal, RadioButton, ScrollArea,
-        ScrollOrientation, Select, TabContainer, Text, TextField, TextStyle, Tooltip,
-        TooltipPosition,
+        Accordion, BasicContainer, Button, Container, ListDirection, ListView, ScrollArea,
+        ScrollOrientation, TabContainer, Text, Tooltip, TooltipPosition,
     };
     pub use crate::dsl::{Attribute, Element, Event};
     pub use crate::layout::{

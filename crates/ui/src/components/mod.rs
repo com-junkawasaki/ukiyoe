@@ -33,6 +33,29 @@ pub enum ListDirection {
 // Container placeholder
 pub struct Container {
     // Fields will be added in the future
+    attributes: Vec<crate::dsl::Attribute>,
+}
+
+impl Container {
+    pub fn new() -> Self {
+        Self {
+            attributes: Vec::new(),
+        }
+    }
+
+    pub fn with_attribute(mut self, attr: crate::dsl::Attribute) -> Self {
+        self.attributes.push(attr);
+        self
+    }
+}
+
+impl From<Container> for crate::dsl::Element {
+    fn from(container: Container) -> Self {
+        crate::dsl::Element::Container {
+            attributes: container.attributes,
+            children: Vec::new(),
+        }
+    }
 }
 
 // Basic TabContainer placeholder (will be replaced with the proper implementation)

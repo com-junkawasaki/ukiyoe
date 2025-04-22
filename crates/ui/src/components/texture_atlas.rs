@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use crate::dsl::{Dimension, Rect};
+use crate::Dimension;
 use crate::styling::Dimension as StylingDimension;
 
 /// テクスチャ情報を表す構造体

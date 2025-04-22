@@ -728,6 +728,22 @@ pub struct DeviceResponsiveContainer {
     pub events: Vec<Event>,
 }
 
+impl DeviceResponsiveContainer {
+    pub fn new() -> Self {
+        Self {
+            mobile_view: None,
+            tablet_view: None,
+            desktop_view: None,
+            default_view: None,
+            mobile_max_width: 0.0,
+            tablet_max_width: 0.0,
+            style: None,
+            attributes: Vec::new(),
+            events: Vec::new(),
+        }
+    }
+}
+
 // Example code using the responsive container
 pub fn responsive_demo() -> Element {
     Container::new()

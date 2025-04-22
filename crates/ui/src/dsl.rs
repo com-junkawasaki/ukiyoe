@@ -37,6 +37,12 @@ pub enum Attribute {
     Dimension(String, f64, String),
     /// Spacing attribute
     Spacing(String, f64, String),
+    /// Color attribute
+    Color(String, String, Option<String>),
+    /// Child attribute
+    Child(u32, Box<Element>),
+    /// Reference attribute
+    Reference(String, String),
 }
 
 /// イベントタイプ
@@ -641,6 +647,8 @@ impl Element {
             Element::GridContainer { attributes, .. } => attributes,
             Element::Modal { attributes, .. } => attributes,
             Element::Custom { attributes, .. } => attributes,
+            Element::TabContainer { attributes, .. } => attributes,
+            Element::Accordion { attributes, .. } => attributes,
         }
     }
 
@@ -658,6 +666,50 @@ impl Element {
             Element::GridContainer { attributes, .. } => attributes,
             Element::Modal { attributes, .. } => attributes,
             Element::Custom { attributes, .. } => attributes,
+            Element::TabContainer { attributes, .. } => attributes,
+            Element::Accordion { attributes, .. } => attributes,
+        }
+    }
+
+    pub fn get_mut_attributes(&mut self) -> &mut Vec<Attribute> {
+        match self {
+            Element::Container { attributes, .. } => attributes,
+            Element::Text { attributes, .. } => attributes,
+            Element::Image { attributes, .. } => attributes,
+            Element::Button { attributes, .. } => attributes,
+            Element::ListView { attributes, .. } => attributes,
+            Element::Custom { attributes, .. } => attributes,
+            Element::TabContainer { attributes, .. } => attributes,
+            Element::Accordion { attributes, .. } => attributes,
+            _ => panic!("Unsupported element type for get_mut_attributes"),
+        }
+    }
+
+    pub fn get_attributes(&self) -> &Vec<Attribute> {
+        match self {
+            Element::Container { attributes, .. } => attributes,
+            Element::Text { attributes, .. } => attributes,
+            Element::Image { attributes, .. } => attributes,
+            Element::Button { attributes, .. } => attributes,
+            Element::ListView { attributes, .. } => attributes,
+            Element::Custom { attributes, .. } => attributes,
+            Element::TabContainer { attributes, .. } => attributes,
+            Element::Accordion { attributes, .. } => attributes,
+            _ => panic!("Unsupported element type for get_attributes"),
+        }
+    }
+
+    pub fn get_mut_attributes_untyped(&mut self) -> &mut Vec<Attribute> {
+        match self {
+            Element::Container { attributes, .. } => attributes,
+            Element::Text { attributes, .. } => attributes,
+            Element::Image { attributes, .. } => attributes,
+            Element::Button { attributes, .. } => attributes,
+            Element::ListView { attributes, .. } => attributes,
+            Element::Custom { attributes, .. } => attributes,
+            Element::TabContainer { attributes, .. } => attributes,
+            Element::Accordion { attributes, .. } => attributes,
+            _ => panic!("Unsupported element type for get_mut_attributes_untyped"),
         }
     }
 
