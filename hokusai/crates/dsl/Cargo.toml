@@ -1,0 +1,29 @@
+[package]
+name = "hokusai-dsl"
+version = "0.1.0"
+edition = "2021"
+description = "DSL code generator for Hokusai engine"
+
+[dependencies]
+hokusai-core = { path = "../core" }
+hokusai-renderer = { path = "../renderer" }
+swc_ecma_parser = { workspace = true }
+swc_ecma_ast = { workspace = true }
+swc_common = { workspace = true }
+cssparser = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+log = { workspace = true }
+
+[build-dependencies]
+swc_ecma_parser = { workspace = true }
+swc_ecma_ast = { workspace = true }
+swc_common = { workspace = true }
+cssparser = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+
+[features]
+default = [] 

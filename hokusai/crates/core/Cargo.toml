@@ -1,0 +1,16 @@
+[package]
+name = "hokusai-core"
+version = "0.1.0"
+edition = "2021"
+description = "Core state machine and types for the Hokusai rendering engine"
+
+[dependencies]
+rustate = { workspace = true }
+wgpu = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+log = { workspace = true }
+serde = { workspace = true }
+
+[features]
+default = [] 

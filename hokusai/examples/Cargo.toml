@@ -1,0 +1,20 @@
+[package]
+name = "hokusai-examples"
+version = "0.1.0"
+edition = "2021"
+description = "Examples for the Hokusai rendering engine"
+
+[dependencies]
+hokusai-core = { path = "../crates/core" }
+hokusai-renderer = { path = "../crates/renderer" }
+hokusai-dsl = { path = "../crates/dsl" }
+winit = { workspace = true }
+wgpu = { workspace = true }
+pollster = { workspace = true }
+log = { workspace = true }
+env_logger = { workspace = true }
+tokio = { workspace = true }
+
+[[example]]
+name = "triangle"
+path = "src/triangle.rs" 
