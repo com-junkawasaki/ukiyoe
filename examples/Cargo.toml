@@ -5,9 +5,8 @@ edition = "2021"
 description = "Examples for the Hokusai rendering engine"
 
 [dependencies]
+# Core dependencies always required
 hokusai-core = { path = "../crates/core" }
-hokusai-renderer = { path = "../crates/renderer" }
-hokusai-dsl = { path = "../crates/dsl" }
 winit = { workspace = true }
 wgpu = { workspace = true }
 pollster = { workspace = true }
@@ -15,6 +14,24 @@ log = { workspace = true }
 env_logger = { workspace = true }
 tokio = { workspace = true }
 
+# Optional dependencies
+hokusai-renderer = { path = "../crates/renderer", optional = true }
+hokusai-dsl = { path = "../crates/dsl", optional = true }
+
+# Features
+[features]
+default = []
+renderer = ["hokusai-renderer"]
+dsl = ["hokusai-dsl", "renderer"]
+all = ["renderer", "dsl"]
+
+# Basic example - only uses core
+[[example]]
+name = "basic"
+path = "src/basic.rs"
+
+# Full example - uses all crates
 [[example]]
 name = "triangle"
-path = "src/triangle.rs" 
+path = "src/triangle.rs"
+required-features = ["all"] 
