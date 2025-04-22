@@ -7,6 +7,10 @@ pub enum Error {
     #[error("GPU error: {0}")]
     Gpu(#[from] wgpu::Error),
 
+    /// Device request errors.
+    #[error("Device request error: {0}")]
+    DeviceRequest(#[from] wgpu::RequestDeviceError),
+
     /// State machine errors.
     #[error("State machine error: Invalid transition from {from} with event {event}")]
     InvalidStateTransition {

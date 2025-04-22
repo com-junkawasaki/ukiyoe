@@ -170,6 +170,7 @@ pub enum TextureUsage {
 }
 
 /// Texture state machine
+#[derive(Debug)]
 pub struct TextureSM {
     state_machine: StateMachine<texture_sm::State, texture_sm::Event>,
     id: String,

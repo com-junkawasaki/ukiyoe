@@ -1,0 +1,16 @@
+[package]
+name = "hokusai-scene"
+version = "0.1.0"
+edition = "2021"
+description = "Scene graph and A-Frame component management for Hokusai engine"
+
+[dependencies]
+hokusai-core = { path = "../core" }
+wgpu = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+log = { workspace = true }
+serde = { workspace = true }
+
+[features]
+default = [] 

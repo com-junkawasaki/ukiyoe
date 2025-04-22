@@ -133,6 +133,7 @@ pub enum MapMode {
 }
 
 /// Buffer state machine
+#[derive(Debug)]
 pub struct BufferSM {
     state_machine: StateMachine<buffer_sm::State, buffer_sm::Event>,
     id: String,

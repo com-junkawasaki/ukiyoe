@@ -1,0 +1,17 @@
+[package]
+name = "hokusai-ui"
+version = "0.1.0"
+edition = "2021"
+description = "UI overlay rendering with Tailwind for Hokusai engine"
+
+[dependencies]
+hokusai-core = { path = "../core" }
+wgpu = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+log = { workspace = true }
+serde = { workspace = true }
+cssparser = { workspace = true }
+
+[features]
+default = [] 
