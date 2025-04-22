@@ -1,39 +1,27 @@
+use rustate::{Machine, MachineBuilder, State, Transition};
 use crate::error::Error;
 use crate::Result;
 
-// Replacement for using Rustate state_machine macro
-pub mod engine_sm {
-    use super::*;
-    
-    /// Engine states
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum State {
-        /// Engine is not initialized
-        Uninitialized,
-        /// Engine is configured but not running
-        Configured { 
-            adapter_info: String,
-            backend: wgpu::Backend,
-        },
-        /// Engine is running and ready to render frames
-        Running,
-    }
-    
-    /// Engine events
-    #[derive(Debug, Clone)]
-    pub enum Event {
-        /// Configure the engine with device settings
-        Configure {
-            power_preference: wgpu::PowerPreference,
-            force_fallback_adapter: bool,
-        },
-        /// Start the engine
-        Start,
-        /// Render a frame
-        Frame(FrameData),
-        /// Stop the engine
-        Stop,
-    }
+/// Engine state machine
+#[derive(Debug)]
+pub struct EngineSM {
+    machine: Machine,
+}
+
+/// Engine events
+#[derive(Debug, Clone)]
+pub enum EngineEvent {
+    /// Configure the engine with device settings
+    Configure {
+        power_preference: wgpu::PowerPreference,
+        force_fallback_adapter: bool,
+    },
+    /// Start the engine
+    Start,
+    /// Render a frame
+    Frame(FrameData),
+    /// Stop the engine
+    Stop,
 }
 
 /// Data for frame rendering
@@ -53,89 +41,99 @@ pub struct SurfaceTextureWrapper {
     _dummy: (),
 }
 
-/// Engine state machine
-#[derive(Debug)]
-pub struct EngineSM {
-    current_state: engine_sm::State,
-}
-
 impl EngineSM {
     /// Create a new engine state machine
     pub fn new() -> Self {
+        // Create states
+        let uninitialized = State::new("uninitialized");
+        let configured = State::new("configured");
+        let running = State::new("running");
+        
+        // Create transitions
+        let configure = Transition::new("uninitialized", "configure", "configured");
+        let start = Transition::new("configured", "start", "running");
+        let frame = Transition::new("running", "frame", "running");
+        let stop = Transition::new("running", "stop", "configured");
+        
+        // Create the machine
+        let machine = MachineBuilder::new("engine")
+            .state(uninitialized)
+            .state(configured)
+            .state(running)
+            .transition(configure)
+            .transition(start)
+            .transition(frame)
+            .transition(stop)
+            .build()
+            .unwrap();
+        
         Self {
-            current_state: engine_sm::State::Uninitialized,
+            machine,
         }
     }
     
     /// Get the current state
-    pub fn state(&self) -> &engine_sm::State {
-        &self.current_state
+    pub fn state(&self) -> &str {
+        self.machine.current_states.iter().next().unwrap()
     }
     
     /// Configure the engine
     pub fn configure(
         &mut self,
-        power_preference: wgpu::PowerPreference,
-        force_fallback_adapter: bool,
+        _power_preference: wgpu::PowerPreference,
+        _force_fallback_adapter: bool,
     ) -> Result<()> {
-        match &self.current_state {
-            engine_sm::State::Uninitialized => {
-                self.current_state = engine_sm::State::Configured { 
-                    adapter_info: "Simulated Adapter".to_string(),
-                    backend: wgpu::Backend::Empty,
-                };
-                Ok(())
-            }
-            _ => Err(Error::InvalidStateTransition {
-                from: format!("{:?}", self.current_state),
+        self.machine.send("configure")
+            .map_err(|_| Error::InvalidStateTransition {
+                from: self.state().to_string(),
                 event: "Configure".to_string(),
-            }),
-        }
+            })
+            .map(|_| ())
     }
     
     /// Start the engine
     pub fn start(&mut self) -> Result<()> {
-        match &self.current_state {
-            engine_sm::State::Configured { .. } => {
-                self.current_state = engine_sm::State::Running;
-                Ok(())
-            }
-            _ => Err(Error::InvalidStateTransition {
-                from: format!("{:?}", self.current_state),
+        self.machine.send("start")
+            .map_err(|_| Error::InvalidStateTransition {
+                from: self.state().to_string(),
                 event: "Start".to_string(),
-            }),
-        }
+            })
+            .map(|_| ())
     }
     
     /// Render a frame
     pub fn frame(&mut self, _frame_data: FrameData) -> Result<()> {
-        match &self.current_state {
-            engine_sm::State::Running => {
-                // Stay in Running state
-                Ok(())
-            }
-            _ => Err(Error::InvalidStateTransition {
-                from: format!("{:?}", self.current_state),
+        self.machine.send("frame")
+            .map_err(|_| Error::InvalidStateTransition {
+                from: self.state().to_string(),
                 event: "Frame".to_string(),
-            }),
-        }
+            })
+            .map(|_| ())
     }
     
     /// Stop the engine
     pub fn stop(&mut self) -> Result<()> {
-        match &self.current_state {
-            engine_sm::State::Running => {
-                self.current_state = engine_sm::State::Configured { 
-                    adapter_info: "Simulated Adapter".to_string(),
-                    backend: wgpu::Backend::Empty,
-                };
-                Ok(())
-            }
-            _ => Err(Error::InvalidStateTransition {
-                from: format!("{:?}", self.current_state),
+        self.machine.send("stop")
+            .map_err(|_| Error::InvalidStateTransition {
+                from: self.state().to_string(),
                 event: "Stop".to_string(),
-            }),
-        }
+            })
+            .map(|_| ())
+    }
+    
+    /// Check if the engine is in the uninitialized state
+    pub fn is_uninitialized(&self) -> bool {
+        self.state() == "uninitialized"
+    }
+    
+    /// Check if the engine is in the configured state
+    pub fn is_configured(&self) -> bool {
+        self.state() == "configured"
+    }
+    
+    /// Check if the engine is in the running state
+    pub fn is_running(&self) -> bool {
+        self.state() == "running"
     }
 }
 

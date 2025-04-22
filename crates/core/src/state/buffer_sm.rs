@@ -1,108 +1,6 @@
-use rustate::{state_machine, StateMachine};
+use rustate::{Machine, MachineBuilder, State, Transition};
 use crate::error::Error;
 use crate::Result;
-
-#[state_machine]
-pub mod buffer_sm {
-    use super::*;
-    
-    /// Buffer states
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub enum State {
-        /// Buffer is not initialized
-        Uninitialized,
-        /// Buffer is initialized
-        Initialized {
-            size: usize,
-            usage: BufferUsage,
-        },
-        /// Buffer is mapped for read/write
-        Mapped {
-            size: usize,
-            usage: BufferUsage,
-            map_mode: MapMode,
-        },
-    }
-    
-    /// Buffer events
-    #[derive(Debug, Clone)]
-    pub enum Event {
-        /// Initialize buffer
-        Initialize {
-            size: usize,
-            usage: BufferUsage,
-        },
-        /// Map buffer for read/write
-        Map {
-            map_mode: MapMode,
-        },
-        /// Unmap buffer
-        Unmap,
-        /// Destroy buffer
-        Destroy,
-    }
-
-    impl State {
-        /// Handle Initialize event from Uninitialized state
-        pub fn on_initialize(&self, size: usize, usage: BufferUsage) -> Result<State> {
-            match self {
-                State::Uninitialized => {
-                    Ok(State::Initialized { size, usage })
-                }
-                _ => Err(Error::InvalidStateTransition {
-                    from: format!("{:?}", self),
-                    event: "Initialize".to_string(),
-                }),
-            }
-        }
-
-        /// Handle Map event from Initialized state
-        pub fn on_map(&self, map_mode: MapMode) -> Result<State> {
-            match self {
-                State::Initialized { size, usage } => {
-                    Ok(State::Mapped { 
-                        size: *size, 
-                        usage: usage.clone(),
-                        map_mode,
-                    })
-                }
-                _ => Err(Error::InvalidStateTransition {
-                    from: format!("{:?}", self),
-                    event: "Map".to_string(),
-                }),
-            }
-        }
-
-        /// Handle Unmap event from Mapped state
-        pub fn on_unmap(&self) -> Result<State> {
-            match self {
-                State::Mapped { size, usage, .. } => {
-                    Ok(State::Initialized { 
-                        size: *size, 
-                        usage: usage.clone(),
-                    })
-                }
-                _ => Err(Error::InvalidStateTransition {
-                    from: format!("{:?}", self),
-                    event: "Unmap".to_string(),
-                }),
-            }
-        }
-
-        /// Handle Destroy event from any state except Uninitialized
-        pub fn on_destroy(&self) -> Result<State> {
-            match self {
-                State::Uninitialized => {
-                    Err(Error::InvalidStateTransition {
-                        from: format!("{:?}", self),
-                        event: "Destroy".to_string(),
-                    })
-                }
-                _ => Ok(State::Uninitialized),
-            }
-        }
-    }
-}
 
 /// Buffer usage flags
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -135,22 +33,53 @@ pub enum MapMode {
 /// Buffer state machine
 #[derive(Debug)]
 pub struct BufferSM {
-    state_machine: StateMachine<buffer_sm::State, buffer_sm::Event>,
+    machine: Machine,
     id: String,
+    size: usize,
+    usage: Option<BufferUsage>,
+    map_mode: Option<MapMode>,
 }
 
 impl BufferSM {
     /// Create a new buffer state machine
     pub fn new(id: String) -> Self {
+        // Create states
+        let uninitialized = State::new("uninitialized");
+        let initialized = State::new("initialized");
+        let mapped = State::new("mapped");
+        
+        // Create transitions
+        let initialize = Transition::new("uninitialized", "initialize", "initialized");
+        let map = Transition::new("initialized", "map", "mapped");
+        let unmap = Transition::new("mapped", "unmap", "initialized");
+        let destroy_initialized = Transition::new("initialized", "destroy", "uninitialized");
+        let destroy_mapped = Transition::new("mapped", "destroy", "uninitialized");
+        
+        // Create the machine
+        let machine = MachineBuilder::new("buffer")
+            .state(uninitialized)
+            .state(initialized)
+            .state(mapped)
+            .transition(initialize)
+            .transition(map)
+            .transition(unmap)
+            .transition(destroy_initialized)
+            .transition(destroy_mapped)
+            .build()
+            .unwrap();
+        
         Self {
-            state_machine: StateMachine::new(buffer_sm::State::Uninitialized),
+            machine,
             id,
+            size: 0,
+            usage: None,
+            map_mode: None,
         }
     }
     
     /// Get the current state
-    pub fn state(&self) -> &buffer_sm::State {
-        self.state_machine.state()
+    pub fn state(&self) -> &str {
+        self.machine.current_states.iter().next().unwrap()
     }
     
     /// Get the buffer ID
@@ -158,23 +87,100 @@ impl BufferSM {
         &self.id
     }
     
+    /// Get buffer size
+    pub fn size(&self) -> usize {
+        self.size
+    }
+    
+    /// Get buffer usage
+    pub fn usage(&self) -> Option<&BufferUsage> {
+        self.usage.as_ref()
+    }
+    
+    /// Get map mode
+    pub fn map_mode(&self) -> Option<&MapMode> {
+        self.map_mode.as_ref()
+    }
+    
     /// Initialize the buffer
     pub fn initialize(&mut self, size: usize, usage: BufferUsage) -> Result<()> {
-        self.state_machine.dispatch(buffer_sm::Event::Initialize { size, usage })
+        let result = self.machine.send("initialize")
+            .map_err(|_| Error::InvalidStateTransition {
+                from: self.state().to_string(),
+                event: "Initialize".to_string(),
+            })
+            .map(|_| ());
+        
+        if result.is_ok() {
+            self.size = size;
+            self.usage = Some(usage);
+        }
+        
+        result
     }
     
     /// Map the buffer
     pub fn map(&mut self, map_mode: MapMode) -> Result<()> {
-        self.state_machine.dispatch(buffer_sm::Event::Map { map_mode })
+        let result = self.machine.send("map")
+            .map_err(|_| Error::InvalidStateTransition {
+                from: self.state().to_string(),
+                event: "Map".to_string(),
+            })
+            .map(|_| ());
+        
+        if result.is_ok() {
+            self.map_mode = Some(map_mode);
+        }
+        
+        result
     }
     
     /// Unmap the buffer
     pub fn unmap(&mut self) -> Result<()> {
-        self.state_machine.dispatch(buffer_sm::Event::Unmap)
+        let result = self.machine.send("unmap")
+            .map_err(|_| Error::InvalidStateTransition {
+                from: self.state().to_string(),
+                event: "Unmap".to_string(),
+            })
+            .map(|_| ());
+        
+        if result.is_ok() {
+            self.map_mode = None;
+        }
+        
+        result
     }
     
     /// Destroy the buffer
     pub fn destroy(&mut self) -> Result<()> {
-        self.state_machine.dispatch(buffer_sm::Event::Destroy)
+        let result = self.machine.send("destroy")
+            .map_err(|_| Error::InvalidStateTransition {
+                from: self.state().to_string(),
+                event: "Destroy".to_string(),
+            })
+            .map(|_| ());
+        
+        if result.is_ok() {
+            self.size = 0;
+            self.usage = None;
+            self.map_mode = None;
+        }
+        
+        result
+    }
+    
+    /// Check if the buffer is uninitialized
+    pub fn is_uninitialized(&self) -> bool {
+        self.state() == "uninitialized"
+    }
+    
+    /// Check if the buffer is initialized
+    pub fn is_initialized(&self) -> bool {
+        self.state() == "initialized"
+    }
+    
+    /// Check if the buffer is mapped
+    pub fn is_mapped(&self) -> bool {
+        self.state() == "mapped"
     }
 } 
