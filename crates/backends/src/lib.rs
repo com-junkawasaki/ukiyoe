@@ -25,11 +25,9 @@ pub use wasm_backend::WasmBackend;
 // Export WASM-specific types for external use
 #[cfg(target_arch = "wasm32")]
 pub use wasm_backend::{
-    BlendState, BlendComponent, BlendFactor, BlendOperation,
-    BufferDescriptor, BufferUsage, VertexAttribute,
-    BindGroupLayoutEntry, BindGroupDescriptor, BindGroupEntry,
-    BindingResource, PipelineLayout, RenderPipelineDescriptor,
-    ShaderStage, BindingType,
+    BindGroupDescriptor, BindGroupEntry, BindGroupLayoutEntry, BindingResource, BindingType,
+    BlendComponent, BlendFactor, BlendOperation, BlendState, BufferDescriptor, BufferUsage,
+    PipelineLayout, RenderPipelineDescriptor, ShaderStage, VertexAttribute,
 };
 
 /// Create a backend appropriate for the current platform

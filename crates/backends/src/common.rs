@@ -6,13 +6,13 @@ pub enum ShaderType {
     Vertex,
     Fragment,
     Compute,
-    Wgsl,  // WebGPU Shader Language
+    Wgsl, // WebGPU Shader Language
 }
 
 /// Vertex format enum
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum VertexFormat {
-    Float32,  // Single 32-bit float
+    Float32, // Single 32-bit float
     Float32x2,
     Float32x3,
     Float32x4,
@@ -326,10 +326,10 @@ pub trait RenderBackend: Send + Sync {
 
     /// Get the name of the backend
     fn name(&self) -> &str;
-    
+
     /// Convert to Any reference for downcasting
     fn as_any(&self) -> &dyn Any;
-    
+
     /// Convert to mutable Any reference for downcasting
     fn as_any_mut(&mut self) -> &mut dyn Any;
 }

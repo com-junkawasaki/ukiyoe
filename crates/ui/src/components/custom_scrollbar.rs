@@ -1,6 +1,9 @@
 use std::collections::HashMap;
 
-use crate::dsl::{Attribute, Color, Component, Container, Dimension, Element, Event, FlexDirection, StyleProperties, Text};
+use crate::dsl::{
+    Attribute, Color, Component, Container, Dimension, Element, Event, FlexDirection,
+    StyleProperties, Text,
+};
 use crate::styling::Style;
 
 /// カスタムスクロールバーの外観設定
@@ -254,99 +257,129 @@ impl From<CustomScrollbar> for Element {
         };
 
         // メインコンテナを作成
-        let mut container = Container::new()
-            .with_style(
-                Style::new()
-                    .position("relative")
-                    .width_dim(scrollbar.width.unwrap_or(Dimension::Percent(100.0)))
-                    .height_dim(scrollbar.height.unwrap_or(Dimension::Percent(100.0)))
-                    .overflow_custom(overflow)
-            );
+        let mut container = Container::new().with_style(
+            Style::new()
+                .position("relative")
+                .width_dim(scrollbar.width.unwrap_or(Dimension::Percent(100.0)))
+                .height_dim(scrollbar.height.unwrap_or(Dimension::Percent(100.0)))
+                .overflow_custom(overflow),
+        );
 
         // スクロールバーの外観スタイルを追加
         let appearance = &scrollbar.appearance;
         let scrollbar_styles = StyleProperties::new()
             // Webkitスクロールバースタイル
-            .with_attr("::-webkit-scrollbar", &format!("width: {}px; height: {}px;", 
-                appearance.width, appearance.width))
-            .with_attr("::-webkit-scrollbar-track", &format!("background: {}; border-radius: {}px; margin: {}px;",
-                appearance.track_color.to_css_string(),
-                appearance.border_radius,
-                appearance.padding))
-            .with_attr("::-webkit-scrollbar-thumb", &format!("background: {}; border-radius: {}px;",
-                appearance.thumb_color.to_css_string(),
-                appearance.border_radius))
-            .with_attr("::-webkit-scrollbar-thumb:hover", &format!("background: {};",
-                appearance.thumb_hover_color.to_css_string()))
-            .with_attr("::-webkit-scrollbar-thumb:active", &format!("background: {};",
-                appearance.thumb_active_color.to_css_string()))
-            .with_attr("::-webkit-scrollbar-corner", &format!("background: {};",
-                appearance.track_color.to_css_string()));
-                
+            .with_attr(
+                "::-webkit-scrollbar",
+                &format!(
+                    "width: {}px; height: {}px;",
+                    appearance.width, appearance.width
+                ),
+            )
+            .with_attr(
+                "::-webkit-scrollbar-track",
+                &format!(
+                    "background: {}; border-radius: {}px; margin: {}px;",
+                    appearance.track_color.to_css_string(),
+                    appearance.border_radius,
+                    appearance.padding
+                ),
+            )
+            .with_attr(
+                "::-webkit-scrollbar-thumb",
+                &format!(
+                    "background: {}; border-radius: {}px;",
+                    appearance.thumb_color.to_css_string(),
+                    appearance.border_radius
+                ),
+            )
+            .with_attr(
+                "::-webkit-scrollbar-thumb:hover",
+                &format!(
+                    "background: {};",
+                    appearance.thumb_hover_color.to_css_string()
+                ),
+            )
+            .with_attr(
+                "::-webkit-scrollbar-thumb:active",
+                &format!(
+                    "background: {};",
+                    appearance.thumb_active_color.to_css_string()
+                ),
+            )
+            .with_attr(
+                "::-webkit-scrollbar-corner",
+                &format!("background: {};", appearance.track_color.to_css_string()),
+            );
+
         container = container.with_style(scrollbar_styles);
 
         // スクロールバーの表示/非表示とフェードアニメーション
         if appearance.show_delay.is_some() || appearance.hide_delay.is_some() {
             let mut hover_styles = StyleProperties::new();
-            
+
             // 初期状態では透明度を下げる
             hover_styles = hover_styles
                 .with_attr("::-webkit-scrollbar-thumb", "opacity: 0.3;")
                 .with_attr("::-webkit-scrollbar-track", "opacity: 0.1;");
-                
+
             // ホバー時はフルの透明度
             hover_styles = hover_styles
                 .with_attr("&:hover ::-webkit-scrollbar-thumb", "opacity: 1;")
                 .with_attr("&:hover ::-webkit-scrollbar-track", "opacity: 1;");
-                
+
             // 遷移アニメーション
             if let Some(duration) = appearance.fade_duration {
                 hover_styles = hover_styles
-                    .with_attr("::-webkit-scrollbar-thumb", &format!("transition: opacity {}ms ease-in-out;", duration))
-                    .with_attr("::-webkit-scrollbar-track", &format!("transition: opacity {}ms ease-in-out;", duration));
+                    .with_attr(
+                        "::-webkit-scrollbar-thumb",
+                        &format!("transition: opacity {}ms ease-in-out;", duration),
+                    )
+                    .with_attr(
+                        "::-webkit-scrollbar-track",
+                        &format!("transition: opacity {}ms ease-in-out;", duration),
+                    );
             }
-            
+
             container = container.with_style(hover_styles);
         }
 
         // スムーズスクロール
         if scrollbar.smooth_scroll {
-            container = container.with_style(
-                StyleProperties::new()
-                    .scroll_behavior("smooth")
-            );
+            container = container.with_style(StyleProperties::new().scroll_behavior("smooth"));
         }
 
         // スナップスクロール
         if scrollbar.snap_scroll {
-            let mut snap_styles = StyleProperties::new()
-                .scroll_snap_type(match scrollbar.orientation {
+            let mut snap_styles =
+                StyleProperties::new().scroll_snap_type(match scrollbar.orientation {
                     ScrollOrientation::Vertical => "y mandatory",
                     ScrollOrientation::Horizontal => "x mandatory",
                     ScrollOrientation::Both => "both mandatory",
                 });
-                
+
             // コンテナにスナップスタイルを適用
             container = container.with_style(snap_styles);
-            
+
             // コンテンツの各子要素にスナップ位置を設定する必要があることを示す属性
             container = container.with_attribute(Attribute::String(
-                "data-snap-scroll".to_string(), 
+                "data-snap-scroll".to_string(),
                 "true".to_string(),
-                "".to_string()
+                "".to_string(),
             ));
-            
+
             // スナップポイントが指定されている場合はデータ属性として追加
             if let Some(points) = &scrollbar.snap_points {
-                let points_str = points.iter()
+                let points_str = points
+                    .iter()
                     .map(|p| p.to_string())
                     .collect::<Vec<_>>()
                     .join(",");
-                    
+
                 container = container.with_attribute(Attribute::String(
-                    "data-snap-points".to_string(), 
+                    "data-snap-points".to_string(),
                     points_str,
-                    "".to_string()
+                    "".to_string(),
                 ));
             }
         }
@@ -356,7 +389,7 @@ impl From<CustomScrollbar> for Element {
             container = container.with_attribute(Attribute::String(
                 "data-scroll-speed".to_string(),
                 scrollbar.scroll_speed.to_string(),
-                "".to_string()
+                "".to_string(),
             ));
         }
 
@@ -364,17 +397,17 @@ impl From<CustomScrollbar> for Element {
         if let Some(style) = scrollbar.style {
             container = container.with_style(style);
         }
-        
+
         // 属性を追加
         for attr in scrollbar.attributes {
             container = container.with_attribute(attr);
         }
-        
+
         // スクロールイベントを追加
         if let Some(event) = scrollbar.on_scroll {
             container = container.with_event(event);
         }
-        
+
         // スクロール位置変更イベントを追加
         if let Some(event) = scrollbar.on_scroll_change {
             container = container.with_event(event);
@@ -389,13 +422,12 @@ impl From<CustomScrollbar> for Element {
 
 /// カスタムスクロールバーの使用例を作成する関数
 pub fn create_custom_scrollbar_example() -> Element {
-    let content = Container::new()
-        .with_style(
-            Style::new()
-                .padding(20.0)
-                .min_height(Dimension::Pixels(500.0))
-        );
-        
+    let content = Container::new().with_style(
+        Style::new()
+            .padding(20.0)
+            .min_height(Dimension::Pixels(500.0)),
+    );
+
     // 複数の段落を追加してスクロール可能なコンテンツを作成
     let mut paragraphs = Vec::new();
     for i in 1..=10 {
@@ -409,43 +441,45 @@ pub fn create_custom_scrollbar_example() -> Element {
                 .into()
         );
     }
-    
-    let content_with_paragraphs = Container::new()
-        .with_style(
-            Style::new()
-                .padding(20.0)
-                .min_height(Dimension::Pixels(500.0))
-        );
-        
-    // 段落をコンテンツに追加
-    let content_with_paragraphs = paragraphs.into_iter().fold(
-        content_with_paragraphs,
-        |container, paragraph| container.with_child(paragraph)
+
+    let content_with_paragraphs = Container::new().with_style(
+        Style::new()
+            .padding(20.0)
+            .min_height(Dimension::Pixels(500.0)),
     );
-    
+
+    // 段落をコンテンツに追加
+    let content_with_paragraphs = paragraphs
+        .into_iter()
+        .fold(content_with_paragraphs, |container, paragraph| {
+            container.with_child(paragraph)
+        });
+
     // カスタムスクロールバーを作成
     let scrollbar = CustomScrollbar::new(content_with_paragraphs)
         .with_height(Dimension::Pixels(300.0))
         .vertical()
-        .with_appearance(
-            ScrollbarAppearance {
-                width: 10.0,
-                track_color: Color::rgba(0.9, 0.9, 0.9, 0.2),
-                thumb_color: Color::rgba(0.4, 0.4, 0.8, 0.6),
-                thumb_hover_color: Color::rgba(0.4, 0.4, 0.8, 0.8),
-                thumb_active_color: Color::rgba(0.3, 0.3, 0.7, 0.9),
-                border_radius: 5.0,
-                padding: 2.0,
-                show_delay: Some(200),
-                hide_delay: Some(500),
-                fade_duration: Some(300),
-            }
-        )
+        .with_appearance(ScrollbarAppearance {
+            width: 10.0,
+            track_color: Color::rgba(0.9, 0.9, 0.9, 0.2),
+            thumb_color: Color::rgba(0.4, 0.4, 0.8, 0.6),
+            thumb_hover_color: Color::rgba(0.4, 0.4, 0.8, 0.8),
+            thumb_active_color: Color::rgba(0.3, 0.3, 0.7, 0.9),
+            border_radius: 5.0,
+            padding: 2.0,
+            show_delay: Some(200),
+            hide_delay: Some(500),
+            fade_duration: Some(300),
+        })
         .with_smooth_scroll(true)
         .with_scroll_speed(1.2)
-        .with_on_scroll("SCROLL_EVENT", Some(vec![
-            ("scrollDirection".to_string(), "vertical".to_string())
-        ]));
-    
+        .with_on_scroll(
+            "SCROLL_EVENT",
+            Some(vec![(
+                "scrollDirection".to_string(),
+                "vertical".to_string(),
+            )]),
+        );
+
     scrollbar.into()
-} 
+}

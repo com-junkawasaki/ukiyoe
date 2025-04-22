@@ -61,7 +61,7 @@ impl Color {
     pub fn to_array(&self) -> [f32; 4] {
         [self.r, self.g, self.b, self.a]
     }
-    
+
     /// Convert to CSS rgba() string
     pub fn to_css_string(&self) -> String {
         format!(
@@ -72,7 +72,7 @@ impl Color {
             self.a
         )
     }
-    
+
     /// Convert to hex string with alpha
     pub fn to_hex_string(&self) -> String {
         format!(
@@ -115,14 +115,15 @@ impl Spacing {
             left: Dimension::Pixels(value),
         }
     }
-    
+
     /// Convert to pixels for the Element implementation
     pub fn to_pixels(&self) -> f32 {
         // For simplicity, just return the average
-        (self.top.to_pixels() + 
-         self.right.to_pixels() + 
-         self.bottom.to_pixels() + 
-         self.left.to_pixels()) / 4.0
+        (self.top.to_pixels()
+            + self.right.to_pixels()
+            + self.bottom.to_pixels()
+            + self.left.to_pixels())
+            / 4.0
     }
 }
 
@@ -172,7 +173,7 @@ impl Dimension {
             Dimension::Percent(pct) => 100.0 * (*pct / 100.0), // Assume 100px parent
             Dimension::Vw(vw) => 1000.0 * (*vw / 100.0),       // Assume 1000px viewport width
             Dimension::Vh(vh) => 1000.0 * (*vh / 100.0),       // Assume 1000px viewport height
-            Dimension::Auto => 100.0,                         // Default to 100px for Auto
+            Dimension::Auto => 100.0,                          // Default to 100px for Auto
         }
     }
 
@@ -294,32 +295,47 @@ impl StyleProperties {
     }
 
     pub fn with_attr(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
-        self.0.insert(key.into(), Attribute::String("value".to_string(), value.into(), "".to_string()));
+        self.0.insert(
+            key.into(),
+            Attribute::String("value".to_string(), value.into(), "".to_string()),
+        );
         self
     }
-    
+
     pub fn with_attr_num(mut self, key: impl Into<String>, value: f64) -> Self {
-        self.0.insert(key.into(), Attribute::Number("value".to_string(), value, "".to_string()));
+        self.0.insert(
+            key.into(),
+            Attribute::Number("value".to_string(), value, "".to_string()),
+        );
         self
     }
-    
+
     pub fn with_attr_spacing(mut self, key: impl Into<String>, value: Spacing) -> Self {
         // Creating a string representation of the spacing
         let value_str = format!(
-            "{} {} {} {}", 
+            "{} {} {} {}",
             value.top, value.right, value.bottom, value.left
         );
-        self.0.insert(key.into(), Attribute::String("value".to_string(), value_str, "".to_string()));
+        self.0.insert(
+            key.into(),
+            Attribute::String("value".to_string(), value_str, "".to_string()),
+        );
         self
     }
-    
+
     pub fn with_attr_dim(mut self, key: impl Into<String>, value: Dimension) -> Self {
-        self.0.insert(key.into(), Attribute::String("value".to_string(), value.to_string(), "".to_string()));
+        self.0.insert(
+            key.into(),
+            Attribute::String("value".to_string(), value.to_string(), "".to_string()),
+        );
         self
     }
-    
+
     pub fn with_attr_color(mut self, key: impl Into<String>, value: Color) -> Self {
-        self.0.insert(key.into(), Attribute::String("value".to_string(), value.to_string(), "".to_string()));
+        self.0.insert(
+            key.into(),
+            Attribute::String("value".to_string(), value.to_string(), "".to_string()),
+        );
         self
     }
 }
@@ -548,65 +564,79 @@ impl Style {
         self.additional_properties = Some(props);
         self
     }
-    
+
     /// Set overflow style (both x and y)
     pub fn overflow(mut self, value: impl Into<String>) -> Self {
         let value = value.into();
-        let mut props = self.additional_properties.unwrap_or_else(StyleProperties::new);
+        let mut props = self
+            .additional_properties
+            .unwrap_or_else(StyleProperties::new);
         props = props.with_attr("overflow", value);
         self.additional_properties = Some(props);
         self
     }
-    
+
     /// Set overflow-x style
     pub fn overflow_x(mut self, value: impl Into<String>) -> Self {
         let value = value.into();
-        let mut props = self.additional_properties.unwrap_or_else(StyleProperties::new);
+        let mut props = self
+            .additional_properties
+            .unwrap_or_else(StyleProperties::new);
         props = props.with_attr("overflow-x", value);
         self.additional_properties = Some(props);
         self
     }
-    
+
     /// Set overflow-y style
     pub fn overflow_y(mut self, value: impl Into<String>) -> Self {
         let value = value.into();
-        let mut props = self.additional_properties.unwrap_or_else(StyleProperties::new);
+        let mut props = self
+            .additional_properties
+            .unwrap_or_else(StyleProperties::new);
         props = props.with_attr("overflow-y", value);
         self.additional_properties = Some(props);
         self
     }
-    
+
     /// Set custom overflow style (with separate x and y values)
     pub fn overflow_custom(mut self, value: impl Into<String>) -> Self {
         let value = value.into();
-        let mut props = self.additional_properties.unwrap_or_else(StyleProperties::new);
+        let mut props = self
+            .additional_properties
+            .unwrap_or_else(StyleProperties::new);
         props = props.with_attr("overflow", value);
         self.additional_properties = Some(props);
         self
     }
-    
+
     /// Set display style
     pub fn display(mut self, value: impl Into<String>) -> Self {
         let value = value.into();
-        let mut props = self.additional_properties.unwrap_or_else(StyleProperties::new);
+        let mut props = self
+            .additional_properties
+            .unwrap_or_else(StyleProperties::new);
         props = props.with_attr("display", value);
         self.additional_properties = Some(props);
         self
     }
-    
+
     /// Set transition style
     pub fn transition(mut self, value: impl Into<String>) -> Self {
         let value = value.into();
-        let mut props = self.additional_properties.unwrap_or_else(StyleProperties::new);
+        let mut props = self
+            .additional_properties
+            .unwrap_or_else(StyleProperties::new);
         props = props.with_attr("transition", value);
         self.additional_properties = Some(props);
         self
     }
-    
+
     /// Set cursor style
     pub fn cursor(mut self, value: impl Into<String>) -> Self {
         let value = value.into();
-        let mut props = self.additional_properties.unwrap_or_else(StyleProperties::new);
+        let mut props = self
+            .additional_properties
+            .unwrap_or_else(StyleProperties::new);
         props = props.with_attr("cursor", value);
         self.additional_properties = Some(props);
         self
@@ -655,7 +685,7 @@ impl fmt::Display for Color {
 impl From<StyleProperties> for Style {
     fn from(props: StyleProperties) -> Self {
         let mut style = Style::new();
-        
+
         // Process known properties
         for (key, value) in props.0.iter() {
             match key.as_str() {
@@ -684,118 +714,102 @@ impl From<StyleProperties> for Style {
                         style.border_radius = Some(*radius as f32);
                     }
                 }
-                "width" => {
-                    match value {
-                        Attribute::Number(_, width, unit) => {
-                            if unit == "%" {
-                                style.width = Some(Dimension::Percent(*width as f32));
-                            } else {
-                                style.width = Some(Dimension::Pixels(*width as f32));
-                            }
+                "width" => match value {
+                    Attribute::Number(_, width, unit) => {
+                        if unit == "%" {
+                            style.width = Some(Dimension::Percent(*width as f32));
+                        } else {
+                            style.width = Some(Dimension::Pixels(*width as f32));
                         }
-                        Attribute::String(_, width_str, _) => {
-                            if width_str == "auto" {
-                                style.width = Some(Dimension::Auto);
-                            }
-                        }
-                        _ => {}
                     }
-                }
-                "height" => {
-                    match value {
-                        Attribute::Number(_, height, unit) => {
-                            if unit == "%" {
-                                style.height = Some(Dimension::Percent(*height as f32));
-                            } else {
-                                style.height = Some(Dimension::Pixels(*height as f32));
-                            }
+                    Attribute::String(_, width_str, _) => {
+                        if width_str == "auto" {
+                            style.width = Some(Dimension::Auto);
                         }
-                        Attribute::String(_, height_str, _) => {
-                            if height_str == "auto" {
-                                style.height = Some(Dimension::Auto);
-                            }
-                        }
-                        _ => {}
                     }
-                }
-                "min-width" => {
-                    match value {
-                        Attribute::Number(_, width, unit) => {
-                            if unit == "%" {
-                                style.min_width = Some(Dimension::Percent(*width as f32));
-                            } else {
-                                style.min_width = Some(Dimension::Pixels(*width as f32));
-                            }
+                    _ => {}
+                },
+                "height" => match value {
+                    Attribute::Number(_, height, unit) => {
+                        if unit == "%" {
+                            style.height = Some(Dimension::Percent(*height as f32));
+                        } else {
+                            style.height = Some(Dimension::Pixels(*height as f32));
                         }
-                        _ => {}
                     }
-                }
-                "min-height" => {
-                    match value {
-                        Attribute::Number(_, height, unit) => {
-                            if unit == "%" {
-                                style.min_height = Some(Dimension::Percent(*height as f32));
-                            } else {
-                                style.min_height = Some(Dimension::Pixels(*height as f32));
-                            }
+                    Attribute::String(_, height_str, _) => {
+                        if height_str == "auto" {
+                            style.height = Some(Dimension::Auto);
                         }
-                        _ => {}
                     }
-                }
-                "max-width" => {
-                    match value {
-                        Attribute::Number(_, width, unit) => {
-                            if unit == "%" {
-                                style.max_width = Some(Dimension::Percent(*width as f32));
-                            } else {
-                                style.max_width = Some(Dimension::Pixels(*width as f32));
-                            }
+                    _ => {}
+                },
+                "min-width" => match value {
+                    Attribute::Number(_, width, unit) => {
+                        if unit == "%" {
+                            style.min_width = Some(Dimension::Percent(*width as f32));
+                        } else {
+                            style.min_width = Some(Dimension::Pixels(*width as f32));
                         }
-                        Attribute::String(_, width_str, _) => {
-                            if width_str == "none" {
-                                style.max_width = Some(Dimension::none());
-                            }
-                        }
-                        _ => {}
                     }
-                }
-                "max-height" => {
-                    match value {
-                        Attribute::Number(_, height, unit) => {
-                            if unit == "%" {
-                                style.max_height = Some(Dimension::Percent(*height as f32));
-                            } else {
-                                style.max_height = Some(Dimension::Pixels(*height as f32));
-                            }
+                    _ => {}
+                },
+                "min-height" => match value {
+                    Attribute::Number(_, height, unit) => {
+                        if unit == "%" {
+                            style.min_height = Some(Dimension::Percent(*height as f32));
+                        } else {
+                            style.min_height = Some(Dimension::Pixels(*height as f32));
                         }
-                        Attribute::String(_, height_str, _) => {
-                            if height_str == "none" {
-                                style.max_height = Some(Dimension::none());
-                            }
-                        }
-                        _ => {}
                     }
-                }
+                    _ => {}
+                },
+                "max-width" => match value {
+                    Attribute::Number(_, width, unit) => {
+                        if unit == "%" {
+                            style.max_width = Some(Dimension::Percent(*width as f32));
+                        } else {
+                            style.max_width = Some(Dimension::Pixels(*width as f32));
+                        }
+                    }
+                    Attribute::String(_, width_str, _) => {
+                        if width_str == "none" {
+                            style.max_width = Some(Dimension::none());
+                        }
+                    }
+                    _ => {}
+                },
+                "max-height" => match value {
+                    Attribute::Number(_, height, unit) => {
+                        if unit == "%" {
+                            style.max_height = Some(Dimension::Percent(*height as f32));
+                        } else {
+                            style.max_height = Some(Dimension::Pixels(*height as f32));
+                        }
+                    }
+                    Attribute::String(_, height_str, _) => {
+                        if height_str == "none" {
+                            style.max_height = Some(Dimension::none());
+                        }
+                    }
+                    _ => {}
+                },
                 "font-size" => {
                     if let Attribute::Number(_, size, _) = value {
                         style.font_size = Some(*size as f32);
                     }
                 }
-                "font-weight" => {
-                    match value {
-                        Attribute::Number(_, weight, _) => {
-                            style.font_weight = Some(*weight as u32);
-                        }
-                        Attribute::String(_, weight_str, _) => {
-                            match weight_str.as_str() {
-                                "normal" => style.font_weight = Some(400),
-                                "bold" => style.font_weight = Some(700),
-                                _ => {}
-                            }
-                        }
-                        _ => {}
+                "font-weight" => match value {
+                    Attribute::Number(_, weight, _) => {
+                        style.font_weight = Some(*weight as u32);
                     }
-                }
+                    Attribute::String(_, weight_str, _) => match weight_str.as_str() {
+                        "normal" => style.font_weight = Some(400),
+                        "bold" => style.font_weight = Some(700),
+                        _ => {}
+                    },
+                    _ => {}
+                },
                 "text-align" => {
                     if let Attribute::String(_, align, _) = value {
                         match align.as_str() {
@@ -814,13 +828,15 @@ impl From<StyleProperties> for Style {
                 }
                 _ => {
                     // Store all non-standard properties in additional_properties
-                    let mut additional = style.additional_properties.unwrap_or_else(StyleProperties::new);
+                    let mut additional = style
+                        .additional_properties
+                        .unwrap_or_else(StyleProperties::new);
                     additional.0.insert(key.clone(), value.clone());
                     style.additional_properties = Some(additional);
                 }
             }
         }
-        
+
         style
     }
 }
@@ -829,23 +845,23 @@ impl From<StyleProperties> for Style {
 impl From<Style> for StyleProperties {
     fn from(style: Style) -> Self {
         let mut props = StyleProperties::new();
-        
+
         if let Some(color) = style.background_color {
             props = props.with_attr_color("background-color", color);
         }
-        
+
         if let Some(color) = style.foreground_color {
             props = props.with_attr_color("color", color);
         }
-        
+
         if let Some(color) = style.border_color {
             props = props.with_attr_color("border-color", color);
         }
-        
+
         if let Some(width) = style.border_width {
             props = props.with_attr_num("border-width", width as f64);
         }
-        
+
         if let Some(style_) = style.border_style {
             let style_str = match style_ {
                 BorderStyle::None => "none",
@@ -855,43 +871,43 @@ impl From<Style> for StyleProperties {
             };
             props = props.with_attr("border-style", style_str);
         }
-        
+
         if let Some(radius) = style.border_radius {
             props = props.with_attr_num("border-radius", radius as f64);
         }
-        
+
         if let Some(dim) = style.width {
             props = props.with_attr_dim("width", dim);
         }
-        
+
         if let Some(dim) = style.height {
             props = props.with_attr_dim("height", dim);
         }
-        
+
         if let Some(dim) = style.min_width {
             props = props.with_attr_dim("min-width", dim);
         }
-        
+
         if let Some(dim) = style.min_height {
             props = props.with_attr_dim("min-height", dim);
         }
-        
+
         if let Some(dim) = style.max_width {
             props = props.with_attr_dim("max-width", dim);
         }
-        
+
         if let Some(dim) = style.max_height {
             props = props.with_attr_dim("max-height", dim);
         }
-        
+
         if let Some(size) = style.font_size {
             props = props.with_attr_num("font-size", size as f64);
         }
-        
+
         if let Some(weight) = style.font_weight {
             props = props.with_attr_num("font-weight", weight as f64);
         }
-        
+
         if let Some(align) = style.text_align {
             let align_str = match align {
                 TextAlign::Left => "left",
@@ -901,18 +917,18 @@ impl From<Style> for StyleProperties {
             };
             props = props.with_attr("text-align", align_str);
         }
-        
+
         if let Some(opacity) = style.opacity {
             props = props.with_attr_num("opacity", opacity as f64);
         }
-        
+
         // Add additional properties
         if let Some(additional) = style.additional_properties {
             for (key, value) in additional.0.iter() {
                 props.0.insert(key.clone(), value.clone());
             }
         }
-        
+
         props
     }
 }

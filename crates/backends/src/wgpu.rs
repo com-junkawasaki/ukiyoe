@@ -221,30 +221,34 @@ impl WgpuBackend {
             #[cfg(target_arch = "wasm32")]
             let features = wgpu::Features::empty();
             #[cfg(not(target_arch = "wasm32"))]
-            let features = wgpu::Features::TEXTURE_BINDING_ARRAY 
-                | wgpu::Features::SAMPLED_TEXTURE_AND_STORAGE_BUFFER_ARRAY_NON_UNIFORM_INDEXING 
+            let features = wgpu::Features::TEXTURE_BINDING_ARRAY
+                | wgpu::Features::SAMPLED_TEXTURE_AND_STORAGE_BUFFER_ARRAY_NON_UNIFORM_INDEXING
                 | wgpu::Features::UNIFORM_BUFFER_AND_STORAGE_TEXTURE_ARRAY_NON_UNIFORM_INDEXING;
 
             // Request device with more careful error handling for wasm
             #[cfg(target_arch = "wasm32")]
-            let device_request = adapter.request_device(
-                &wgpu::DeviceDescriptor {
-                    required_features: features,
-                    required_limits: wgpu::Limits::downlevel_webgl2_defaults(),
-                    label: Some("GFTD Device"),
-                },
-                None, // Trace path
-            ).await;
+            let device_request = adapter
+                .request_device(
+                    &wgpu::DeviceDescriptor {
+                        required_features: features,
+                        required_limits: wgpu::Limits::downlevel_webgl2_defaults(),
+                        label: Some("GFTD Device"),
+                    },
+                    None, // Trace path
+                )
+                .await;
 
             #[cfg(not(target_arch = "wasm32"))]
-            let device_request = adapter.request_device(
-                &wgpu::DeviceDescriptor {
-                    required_features: features,
-                    required_limits: wgpu::Limits::default(),
-                    label: Some("GFTD Device"),
-                },
-                None, // Trace path
-            ).await;
+            let device_request = adapter
+                .request_device(
+                    &wgpu::DeviceDescriptor {
+                        required_features: features,
+                        required_limits: wgpu::Limits::default(),
+                        label: Some("GFTD Device"),
+                    },
+                    None, // Trace path
+                )
+                .await;
 
             // Handle result
             match device_request {
@@ -297,23 +301,22 @@ impl RenderBackend for WgpuBackend {
         let (surface, width, height) = {
             // For WebAssembly, we expect a web_sys::HtmlCanvasElement
             use web_sys::HtmlCanvasElement;
-            
+
             let canvas = match window.downcast_ref::<HtmlCanvasElement>() {
                 Some(canvas) => canvas,
                 None => return Err(anyhow!("Window is not an HtmlCanvasElement")),
             };
-            
+
             let width = canvas.width();
             let height = canvas.height();
-            
+
             // Create the surface from the canvas
             // For WebAssembly, we need to use the wgpu wasm version
             let surface = unsafe {
-                self.instance.create_surface_unsafe(
-                    wgpu::SurfaceTargetUnsafe::WebCanvas(canvas.clone())
-                )?
+                self.instance
+                    .create_surface_unsafe(wgpu::SurfaceTargetUnsafe::WebCanvas(canvas.clone()))?
             };
-            
+
             (surface, width, height)
         };
 
@@ -324,18 +327,19 @@ impl RenderBackend for WgpuBackend {
                 Some(w) => w, // Keep the reference for create_surface
                 None => return Err(anyhow!("Window is not a winit Window")),
             };
-            
+
             // Create the surface using the handle
             let surface = unsafe {
-                self.instance.create_surface_unsafe(
-                    wgpu::SurfaceTargetUnsafe::from_window(&window_handle)?
-                )?
+                self.instance
+                    .create_surface_unsafe(wgpu::SurfaceTargetUnsafe::from_window(
+                        &window_handle,
+                    )?)?
             };
-            
+
             let size = window_handle.inner_size();
             let width = size.width;
             let height = size.height;
-            
+
             (surface, width, height)
         };
 
@@ -353,14 +357,14 @@ impl RenderBackend for WgpuBackend {
             view_formats: vec![],
             desired_maximum_frame_latency: 2,
         };
-        
+
         // Use the previously borrowed immutable device reference
         surface.configure(device, &config);
 
         // Generate ID and store surface/config
         let target_id = self.next_target_id;
         self.next_target_id += 1;
-        
+
         // Force surface to 'static - requires window handle to live long enough
         let surface_static = unsafe { std::mem::transmute::<_, wgpu::Surface<'static>>(surface) };
         self.surfaces.insert(target_id, (surface_static, config));
@@ -411,7 +415,7 @@ impl RenderBackend for WgpuBackend {
         });
 
         self.current_encoder = Some(encoder);
-        
+
         // Store the current state instead of the render pass itself
         self.current_render_pass_active = true;
         self.current_target_id = Some(target_id);
@@ -429,21 +433,23 @@ impl RenderBackend for WgpuBackend {
         // We don't need to drop the render pass directly since we drop it after each command
         // Just clean up the state
         self.current_render_pass_active = false;
-        
+
         // Get the queue
-        let queue = self.queue.as_ref()
+        let queue = self
+            .queue
+            .as_ref()
             .ok_or_else(|| anyhow!("Queue not initialized"))?;
-            
+
         // Take the encoder and submit it
         if let Some(encoder) = self.current_encoder.take() {
             queue.submit(std::iter::once(encoder.finish()));
         }
-        
+
         // Present the frame
         if let Some(frame) = self.current_frame.take() {
             frame.present();
         }
-        
+
         // Clear the other state
         self.current_target_id = None;
         self.current_view = None;
@@ -459,24 +465,28 @@ impl RenderBackend for WgpuBackend {
                 RenderCommand::BindTexture { texture_id, slot } => {
                     self.bound_textures.insert(slot, texture_id);
                     return Ok(());
-                },
+                }
                 RenderCommand::UnbindTexture { slot } => {
                     self.bound_textures.remove(&slot);
                     return Ok(());
-                },
+                }
                 _ => return Err(anyhow!("No render pass is in progress")),
             }
         }
-        
+
         // At this point we know we have an active render pass
         // Get the encoder
-        let encoder = self.current_encoder.as_mut()
+        let encoder = self
+            .current_encoder
+            .as_mut()
             .ok_or_else(|| anyhow!("Encoder not initialized"))?;
-        
+
         // Get the view
-        let view = self.current_view.as_ref()
+        let view = self
+            .current_view
+            .as_ref()
             .ok_or_else(|| anyhow!("View not initialized"))?;
-            
+
         // Create a new render pass for this command
         let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("Command Render Pass"),
@@ -492,7 +502,7 @@ impl RenderBackend for WgpuBackend {
             occlusion_query_set: None,
             timestamp_writes: None,
         });
-        
+
         // Execute the command on the render pass
         match command {
             RenderCommand::DrawTriangles {
@@ -501,10 +511,10 @@ impl RenderBackend for WgpuBackend {
                 instance_count,
             } => {
                 render_pass.draw(
-                    vertex_start..(vertex_start + vertex_count), 
-                    0..instance_count
+                    vertex_start..(vertex_start + vertex_count),
+                    0..instance_count,
                 );
-            },
+            }
             RenderCommand::DrawIndexed {
                 index_count,
                 instance_count,
@@ -517,51 +527,74 @@ impl RenderBackend for WgpuBackend {
                     base_vertex,
                     first_instance..(first_instance + instance_count),
                 );
-            },
+            }
             RenderCommand::BindPipeline(pipeline_id) => {
                 if let Some(pipeline) = self.pipelines.get(&pipeline_id) {
                     render_pass.set_pipeline(pipeline);
                 }
-            },
+            }
             RenderCommand::BindVertexBuffer(buffer_id, slot) => {
                 if let Some(buffer) = self.buffers.get(&buffer_id) {
                     render_pass.set_vertex_buffer(slot, buffer.slice(..));
                 }
-            },
+            }
             RenderCommand::BindBindGroup(index, bind_group_id) => {
                 if let Some(bind_group) = self.bind_groups.get(&bind_group_id) {
                     render_pass.set_bind_group(index, bind_group, &[]);
                 }
-            },
-            RenderCommand::SetScissor { x, y, width, height } => {
+            }
+            RenderCommand::SetScissor {
+                x,
+                y,
+                width,
+                height,
+            } => {
                 render_pass.set_scissor_rect(x, y, width, height);
-            },
+            }
             RenderCommand::PushDebugGroup { name } => {
                 render_pass.push_debug_group(&name);
-            },
+            }
             RenderCommand::PopDebugGroup => {
                 render_pass.pop_debug_group();
-            },
-            RenderCommand::DrawInstanced(first_vertex, vertex_count, first_instance, instance_count) => {
+            }
+            RenderCommand::DrawInstanced(
+                first_vertex,
+                vertex_count,
+                first_instance,
+                instance_count,
+            ) => {
                 render_pass.draw(
-                    first_vertex..(first_vertex + vertex_count), 
-                    first_instance..(first_instance + instance_count)
+                    first_vertex..(first_vertex + vertex_count),
+                    first_instance..(first_instance + instance_count),
                 );
-            },
+            }
             // These commands are handled outside the render pass or don't need it
-            RenderCommand::BindTexture { .. } | RenderCommand::UnbindTexture { .. } | RenderCommand::ClearColor(..) => {
+            RenderCommand::BindTexture { .. }
+            | RenderCommand::UnbindTexture { .. }
+            | RenderCommand::ClearColor(..) => {
                 // Already handled or not applicable
-            },
-            RenderCommand::Clear { color, depth: _, stencil: _ } => {
+            }
+            RenderCommand::Clear {
+                color,
+                depth: _,
+                stencil: _,
+            } => {
                 if let Some(color) = color {
-                    render_pass.set_viewport(0.0, 0.0, self.width as f32, self.height as f32, 0.0, 1.0);
+                    render_pass.set_viewport(
+                        0.0,
+                        0.0,
+                        self.width as f32,
+                        self.height as f32,
+                        0.0,
+                        1.0,
+                    );
                 }
-            },
+            }
         }
-        
+
         // The render_pass will be dropped here, ending the pass
         // But we still consider the overall render pass active
-        
+
         Ok(())
     }
 
@@ -880,4 +913,3 @@ unsafe impl Send for WgpuBackend {}
 
 #[cfg(target_arch = "wasm32")]
 unsafe impl Sync for WgpuBackend {}
-

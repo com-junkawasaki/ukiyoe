@@ -2,8 +2,8 @@
 //!
 //! This module provides validation utilities for form components.
 
-use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::fmt;
 
 /// Validation rule type
@@ -43,12 +43,20 @@ pub struct ValidationResult {
 impl ValidationResult {
     /// Create a new validation result
     pub fn new(valid: bool, message: Option<String>, field: Option<String>) -> Self {
-        Self { valid, message, field }
+        Self {
+            valid,
+            message,
+            field,
+        }
     }
 
     /// Create a valid result
     pub fn valid() -> Self {
-        Self { valid: true, message: None, field: None }
+        Self {
+            valid: true,
+            message: None,
+            field: None,
+        }
     }
 
     /// Create an invalid result
@@ -78,7 +86,7 @@ pub struct FormValidator {
     rules: HashMap<String, Vec<ValidationRule>>,
     /// Custom validation functions - uses a different representation that can be cloned/debugged
     custom_validators: HashMap<String, CustomValidatorRef>,
-    
+
     /// Storage for actual validator functions, not included in clone/debug
     #[cfg(not(feature = "no_validators"))]
     #[doc(hidden)]
@@ -94,7 +102,9 @@ struct ValidatorFunctionStorage {
 #[cfg(not(feature = "no_validators"))]
 impl ValidatorFunctionStorage {
     fn new() -> Self {
-        Self { functions: HashMap::new() }
+        Self {
+            functions: HashMap::new(),
+        }
     }
 }
 
@@ -103,7 +113,10 @@ impl ValidatorFunctionStorage {
 impl fmt::Debug for ValidatorFunctionStorage {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("ValidatorFunctionStorage")
-            .field("functions", &format!("<{} validator functions>", self.functions.len()))
+            .field(
+                "functions",
+                &format!("<{} validator functions>", self.functions.len()),
+            )
             .finish()
     }
 }
@@ -199,38 +212,38 @@ impl FormValidator {
                         } else {
                             ValidationResult::valid()
                         }
-                    },
+                    }
                     ValidationRule::MinLength(min) => {
                         if value.len() < *min {
                             ValidationResult::invalid(
                                 format!("Minimum length is {} characters", min),
-                                Some(field)
+                                Some(field),
                             )
                         } else {
                             ValidationResult::valid()
                         }
-                    },
+                    }
                     ValidationRule::MaxLength(max) => {
                         if value.len() > *max {
                             ValidationResult::invalid(
                                 format!("Maximum length is {} characters", max),
-                                Some(field)
+                                Some(field),
                             )
                         } else {
                             ValidationResult::valid()
                         }
-                    },
+                    }
                     ValidationRule::Pattern(pattern) => {
                         // Simple pattern matching, in a real implementation this would use regex
                         if !value.contains(pattern) {
                             ValidationResult::invalid(
                                 "Value does not match the required pattern",
-                                Some(field)
+                                Some(field),
                             )
                         } else {
                             ValidationResult::valid()
                         }
-                    },
+                    }
                     ValidationRule::Email => {
                         // Simple email validation
                         if !value.contains('@') || !value.contains('.') {
@@ -238,42 +251,34 @@ impl FormValidator {
                         } else {
                             ValidationResult::valid()
                         }
-                    },
+                    }
                     ValidationRule::Numeric => {
                         if value.parse::<f64>().is_err() {
                             ValidationResult::invalid("Value must be a number", Some(field))
                         } else {
                             ValidationResult::valid()
                         }
+                    }
+                    ValidationRule::MinValue(min) => match value.parse::<f64>() {
+                        Ok(num) if num < *min => ValidationResult::invalid(
+                            format!("Value must be at least {}", min),
+                            Some(field),
+                        ),
+                        Ok(_) => ValidationResult::valid(),
+                        Err(_) => ValidationResult::invalid("Value must be a number", Some(field)),
                     },
-                    ValidationRule::MinValue(min) => {
-                        match value.parse::<f64>() {
-                            Ok(num) if num < *min => {
-                                ValidationResult::invalid(
-                                    format!("Value must be at least {}", min),
-                                    Some(field)
-                                )
-                            },
-                            Ok(_) => ValidationResult::valid(),
-                            Err(_) => ValidationResult::invalid("Value must be a number", Some(field)),
-                        }
-                    },
-                    ValidationRule::MaxValue(max) => {
-                        match value.parse::<f64>() {
-                            Ok(num) if num > *max => {
-                                ValidationResult::invalid(
-                                    format!("Value must be at most {}", max),
-                                    Some(field)
-                                )
-                            },
-                            Ok(_) => ValidationResult::valid(),
-                            Err(_) => ValidationResult::invalid("Value must be a number", Some(field)),
-                        }
+                    ValidationRule::MaxValue(max) => match value.parse::<f64>() {
+                        Ok(num) if num > *max => ValidationResult::invalid(
+                            format!("Value must be at most {}", max),
+                            Some(field),
+                        ),
+                        Ok(_) => ValidationResult::valid(),
+                        Err(_) => ValidationResult::invalid("Value must be a number", Some(field)),
                     },
                     ValidationRule::Custom(message) => {
                         // For custom rules, we check if there's a custom validator function
                         // Otherwise, return the generic message
-                        
+
                         #[cfg(not(feature = "no_validators"))]
                         {
                             // Check if we have a custom validator
@@ -284,12 +289,14 @@ impl FormValidator {
                                         // Just return invalid for demonstration
                                         ValidationResult::invalid(
                                             format!("Failed validation: {}", name),
-                                            Some(field)
+                                            Some(field),
                                         )
-                                    },
+                                    }
                                     CustomValidatorRef::DynFunction => {
                                         // Try to use the function from storage
-                                        if let Some(validator_fn) = self.validator_functions.functions.get(field) {
+                                        if let Some(validator_fn) =
+                                            self.validator_functions.functions.get(field)
+                                        {
                                             let result = validator_fn(value);
                                             if !result.valid {
                                                 return result;
@@ -304,7 +311,7 @@ impl FormValidator {
                                 ValidationResult::invalid(message, Some(field))
                             }
                         }
-                        
+
                         #[cfg(feature = "no_validators")]
                         {
                             // We don't have validator functions, so just use message
@@ -337,8 +344,16 @@ impl FormValidator {
                 }
             } else {
                 // Field not found in values, check if it's required
-                if self.rules.get(field).unwrap().contains(&ValidationRule::Required) {
-                    results.push(ValidationResult::invalid("This field is required", Some(field)));
+                if self
+                    .rules
+                    .get(field)
+                    .unwrap()
+                    .contains(&ValidationRule::Required)
+                {
+                    results.push(ValidationResult::invalid(
+                        "This field is required",
+                        Some(field),
+                    ));
                 }
             }
         }
@@ -353,14 +368,22 @@ impl FormValidator {
         F: Fn(&str) -> ValidationResult + Send + Sync + 'static,
     {
         let field_name = field.into();
-        self.custom_validators.insert(field_name.clone(), CustomValidatorRef::DynFunction);
-        self.validator_functions.functions.insert(field_name, Box::new(validator));
+        self.custom_validators
+            .insert(field_name.clone(), CustomValidatorRef::DynFunction);
+        self.validator_functions
+            .functions
+            .insert(field_name, Box::new(validator));
     }
 
     /// Add a custom validator with a name (useful for serialization/debugging)
-    pub fn add_named_validator(&mut self, field: impl Into<String>, validator_name: impl Into<String>) {
+    pub fn add_named_validator(
+        &mut self,
+        field: impl Into<String>,
+        validator_name: impl Into<String>,
+    ) {
         let field_name = field.into();
-        self.custom_validators.insert(field_name, CustomValidatorRef::Named(validator_name.into()));
+        self.custom_validators
+            .insert(field_name, CustomValidatorRef::Named(validator_name.into()));
     }
 }
 
@@ -477,7 +500,9 @@ impl FormState {
         if let Some(field) = self.fields.get_mut(name) {
             let result = self.validator.validate_field(name, &field.value);
             if !result.valid {
-                field.set_errors(vec![result.message.unwrap_or_else(|| "Invalid value".to_string())]);
+                field.set_errors(vec![result
+                    .message
+                    .unwrap_or_else(|| "Invalid value".to_string())]);
             } else {
                 field.clear_errors();
             }
@@ -487,7 +512,8 @@ impl FormState {
     /// Validate all fields
     pub fn validate(&mut self) -> bool {
         // Prepare values map
-        let values: HashMap<String, String> = self.fields
+        let values: HashMap<String, String> = self
+            .fields
             .iter()
             .map(|(name, field)| (name.clone(), field.value.clone()))
             .collect();
@@ -557,4 +583,4 @@ impl FormState {
         self.submitted = false;
         self.valid = true;
     }
-} 
+}

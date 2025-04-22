@@ -1,10 +1,10 @@
+use crate::common::*;
 use anyhow::{anyhow, Result};
 use std::any::Any;
 use std::collections::HashMap;
-use crate::common::*;
-use web_sys::HtmlCanvasElement;
-use wasm_bindgen::JsValue;
 use wasm_bindgen::JsCast;
+use wasm_bindgen::JsValue;
+use web_sys::HtmlCanvasElement;
 
 /// A simplified WebAssembly renderer backend implementation
 /// This is a temporary implementation to enable WASM builds
@@ -30,7 +30,7 @@ impl WasmBackend {
             next_id: 1,
         })
     }
-    
+
     fn generate_id(&mut self) -> u64 {
         let id = self.next_id;
         self.next_id += 1;
@@ -47,12 +47,7 @@ impl WasmBackend {
         Ok(self.generate_id())
     }
 
-    pub fn update_buffer(
-        &mut self,
-        _buffer_id: u64,
-        _offset: u64,
-        _data: &[u8],
-    ) -> Result<()> {
+    pub fn update_buffer(&mut self, _buffer_id: u64, _offset: u64, _data: &[u8]) -> Result<()> {
         // 簡易実装: 成功を返すだけ
         Ok(())
     }
@@ -68,27 +63,18 @@ impl WasmBackend {
     }
 
     // バインドグループ関連のヘルパーメソッド
-    pub fn create_bind_group_layout(
-        &mut self,
-        _entries: &[BindGroupLayoutEntry],
-    ) -> Result<u64> {
+    pub fn create_bind_group_layout(&mut self, _entries: &[BindGroupLayoutEntry]) -> Result<u64> {
         // 簡易実装: ID を生成して返す
         Ok(self.generate_id())
     }
 
-    pub fn create_bind_group(
-        &mut self,
-        _descriptor: &BindGroupDescriptor,
-    ) -> Result<u64> {
+    pub fn create_bind_group(&mut self, _descriptor: &BindGroupDescriptor) -> Result<u64> {
         // 簡易実装: ID を生成して返す
         Ok(self.generate_id())
     }
 
     // パイプライン関連のヘルパーメソッド
-    pub fn create_pipeline(
-        &mut self,
-        _descriptor: &RenderPipelineDescriptor,
-    ) -> Result<u64> {
+    pub fn create_pipeline(&mut self, _descriptor: &RenderPipelineDescriptor) -> Result<u64> {
         // 簡易実装: ID を生成して返す
         Ok(self.generate_id())
     }
@@ -99,10 +85,7 @@ impl WasmBackend {
     }
 
     // JsValueからサーフェースを作成するヘルパーメソッド
-    pub fn create_surface_from_js(
-        &mut self,
-        js_value: &JsValue,
-    ) -> Result<Box<dyn RenderTarget>> {
+    pub fn create_surface_from_js(&mut self, js_value: &JsValue) -> Result<Box<dyn RenderTarget>> {
         // JsValueからHtmlCanvasElementに変換
         let canvas = match js_value.dyn_ref::<HtmlCanvasElement>() {
             Some(canvas) => canvas,
@@ -132,11 +115,7 @@ struct WasmTarget {
 #[cfg(target_arch = "wasm32")]
 impl WasmTarget {
     fn new(id: u64, width: u32, height: u32) -> Self {
-        Self {
-            id,
-            width,
-            height,
-        }
+        Self { id, width, height }
     }
 }
 
@@ -209,13 +188,13 @@ impl RenderBackend for WasmBackend {
 
     fn resize(&mut self, target: &dyn RenderTarget, width: u32, height: u32) -> Result<()> {
         let target_id = target.id();
-        
+
         // Update the target
         if let Some(target) = self.targets.get_mut(&target_id) {
             target.width = width;
             target.height = height;
         }
-        
+
         // Also update canvas dimensions if needed
         if self.target_id == target_id {
             self.width = width;
@@ -225,7 +204,7 @@ impl RenderBackend for WasmBackend {
                 canvas.set_height(height);
             }
         }
-        
+
         Ok(())
     }
 
@@ -359,7 +338,7 @@ pub struct RenderPipelineDescriptor {
     pub fragment: Option<FragmentState>,
     pub layout: Option<PipelineLayout>,
     pub label: Option<String>,
-    
+
     // Web特有のフィールド
     pub vertex_attributes: Option<Vec<VertexAttribute>>,
     pub stride: Option<u64>,
@@ -379,7 +358,7 @@ impl Default for RenderPipelineDescriptor {
             fragment: None,
             layout: None,
             label: None,
-            
+
             // Web特有のフィールド
             vertex_attributes: None,
             stride: None,
@@ -692,4 +671,4 @@ impl<T> UniformBuffer<T> {
     pub fn new(buffer: T) -> Self {
         Self { buffer }
     }
-} 
+}

@@ -801,11 +801,11 @@ mod tab_container_tests {
     fn test_tab_container_with_tabs() {
         let tab1_content = Text::new("Tab 1 Content").into();
         let tab2_content = Text::new("Tab 2 Content").into();
-        
+
         let tab_container = TabContainer::new()
             .with_tab("Tab 1", tab1_content.clone())
             .with_tab("Tab 2", tab2_content.clone());
-        
+
         assert_eq!(tab_container.tabs.len(), 2);
         assert_eq!(tab_container.tabs[0].0, "Tab 1");
         assert_eq!(tab_container.tabs[1].0, "Tab 2");
@@ -816,12 +816,12 @@ mod tab_container_tests {
     fn test_tab_container_with_active_tab() {
         let tab1_content = Text::new("Tab 1 Content").into();
         let tab2_content = Text::new("Tab 2 Content").into();
-        
+
         let tab_container = TabContainer::new()
             .with_tab("Tab 1", tab1_content.clone())
             .with_tab("Tab 2", tab2_content.clone())
             .with_active_tab(1);
-        
+
         assert_eq!(tab_container.active_tab, 1);
     }
 
@@ -829,18 +829,18 @@ mod tab_container_tests {
     fn test_tab_container_to_element_conversion() {
         let tab1_content = Text::new("Tab 1 Content").into();
         let tab2_content = Text::new("Tab 2 Content").into();
-        
+
         let tab_container = TabContainer::new()
             .with_tab("Tab 1", tab1_content.clone())
             .with_tab("Tab 2", tab2_content.clone());
-        
+
         let element: Element = tab_container.into();
         match element {
             Element::Container { children, .. } => {
                 // We expect 2 children: tab header container and content container
                 assert_eq!(children.len(), 2);
-            },
-            _ => panic!("Expected Container element")
+            }
+            _ => panic!("Expected Container element"),
         }
     }
 
@@ -849,22 +849,22 @@ mod tab_container_tests {
         let style = StyleProperties::new()
             .with_attr("background-color", "#f0f0f0")
             .with_attr("border-radius", "4px");
-        
+
         let tab_container = TabContainer::new()
             .with_tab("Tab 1", Text::new("Content").into())
             .with_style(style);
-        
+
         assert!(tab_container.style.is_some());
     }
 
     #[test]
     fn test_tab_container_with_dimensions() {
         use crate::styling::Dimension;
-        
+
         let tab_container = TabContainer::new()
             .with_width(Dimension::Percent(100.0))
             .with_height(Dimension::Pixels(300.0));
-        
+
         assert!(tab_container.width.is_some());
         assert!(tab_container.height.is_some());
         assert_eq!(tab_container.width.unwrap(), Dimension::Percent(100.0));
@@ -876,7 +876,7 @@ mod tab_container_tests {
         let tab_container = TabContainer::new()
             .with_tab("Tab 1", Text::new("Content").into())
             .with_on_tab_change("TAB_CHANGED", None);
-        
+
         assert!(tab_container.on_tab_change.is_some());
         let event = tab_container.on_tab_change.unwrap();
         assert_eq!(event.name, "tabchange");
@@ -902,23 +902,22 @@ mod accordion_tests {
     fn test_accordion_with_items() {
         let item1_content = Text::new("Item 1 Content").into();
         let item2_content = Text::new("Item 2 Content").into();
-        
+
         let accordion = Accordion::new()
             .with_item("Item 1", item1_content, true)
             .with_item("Item 2", item2_content, false);
-        
+
         assert_eq!(accordion.items.len(), 2);
         assert_eq!(accordion.items[0].0, "Item 1");
         assert_eq!(accordion.items[1].0, "Item 2");
-        assert_eq!(accordion.items[0].2, true);   // First item expanded
-        assert_eq!(accordion.items[1].2, false);  // Second item collapsed
+        assert_eq!(accordion.items[0].2, true); // First item expanded
+        assert_eq!(accordion.items[1].2, false); // Second item collapsed
     }
 
     #[test]
     fn test_accordion_allow_multiple() {
-        let accordion = Accordion::new()
-            .with_allow_multiple(true);
-        
+        let accordion = Accordion::new().with_allow_multiple(true);
+
         assert_eq!(accordion.allow_multiple, true);
     }
 
@@ -926,18 +925,18 @@ mod accordion_tests {
     fn test_accordion_to_element_conversion() {
         let item1_content = Text::new("Item 1 Content").into();
         let item2_content = Text::new("Item 2 Content").into();
-        
+
         let accordion = Accordion::new()
             .with_item("Item 1", item1_content, true)
             .with_item("Item 2", item2_content, false);
-        
+
         let element: Element = accordion.into();
         match element {
             Element::Container { children, .. } => {
                 // We expect 4 children: 2 items * (header + content)
                 assert_eq!(children.len(), 4);
-            },
-            _ => panic!("Expected Container element")
+            }
+            _ => panic!("Expected Container element"),
         }
     }
 
@@ -946,21 +945,20 @@ mod accordion_tests {
         let style = StyleProperties::new()
             .with_attr("background-color", "#f8f8f8")
             .with_attr("box-shadow", "0 2px 4px rgba(0,0,0,0.1)");
-        
+
         let accordion = Accordion::new()
             .with_item("Item 1", Text::new("Content").into(), false)
             .with_style(style);
-        
+
         assert!(accordion.style.is_some());
     }
 
     #[test]
     fn test_accordion_with_width() {
         use crate::styling::Dimension;
-        
-        let accordion = Accordion::new()
-            .with_width(Dimension::Percent(90.0));
-        
+
+        let accordion = Accordion::new().with_width(Dimension::Percent(90.0));
+
         assert!(accordion.width.is_some());
         assert_eq!(accordion.width.unwrap(), Dimension::Percent(90.0));
     }
@@ -970,7 +968,7 @@ mod accordion_tests {
         let accordion = Accordion::new()
             .with_item("Item 1", Text::new("Content").into(), false)
             .with_on_toggle("ITEM_TOGGLED", None);
-        
+
         assert!(accordion.on_toggle.is_some());
         let event = accordion.on_toggle.unwrap();
         assert_eq!(event.name, "toggle");
@@ -997,18 +995,18 @@ mod scroll_area_tests {
         let scroll_area = ScrollArea::new(Text::new("Content").into())
             .with_orientation(ScrollOrientation::Horizontal);
         assert_eq!(scroll_area.orientation, ScrollOrientation::Horizontal);
-        
+
         // Test convenience methods
         let scroll_area = ScrollArea::new(Text::new("Content").into()).vertical();
         assert_eq!(scroll_area.orientation, ScrollOrientation::Vertical);
-        
+
         let scroll_area = ScrollArea::new(Text::new("Content").into()).horizontal();
         assert_eq!(scroll_area.orientation, ScrollOrientation::Horizontal);
-        
+
         let scroll_area = ScrollArea::new(Text::new("Content").into()).both();
         assert_eq!(scroll_area.orientation, ScrollOrientation::Both);
     }
-    
+
     #[test]
     fn test_scroll_area_scrollbar_properties() {
         let scroll_area = ScrollArea::new(Text::new("Content").into())
@@ -1016,21 +1014,21 @@ mod scroll_area_tests {
             .with_scrollbar_color(Color::rgba(0.5, 0.5, 0.5, 0.3))
             .with_scrollbar_thumb_color(Color::rgba(0.2, 0.2, 0.2, 0.8))
             .with_scrollbar_radius(6.0);
-            
+
         assert_eq!(scroll_area.scrollbar_width, 10.0);
         assert_eq!(scroll_area.scrollbar_color.r, 0.5);
         assert_eq!(scroll_area.scrollbar_thumb_color.r, 0.2);
         assert_eq!(scroll_area.scrollbar_radius, 6.0);
     }
-    
+
     #[test]
     fn test_scroll_area_to_element_conversion() {
         let scroll_area = ScrollArea::new(Text::new("Content").into())
             .with_width(Dimension::Pixels(300.0))
             .with_height(Dimension::Pixels(200.0));
-            
+
         let element: Element = scroll_area.into();
-        
+
         // Check that the scroll area has the correct tag and dimensions
         assert_eq!(element.tag(), "div");
         for attr in element.attributes() {
@@ -1041,16 +1039,18 @@ mod scroll_area_tests {
                 assert!(attr.value().contains("200"));
             }
         }
-        
+
         // Check that it has one child (the content)
         assert_eq!(element.children().len(), 1);
     }
 
     #[test]
     fn test_scroll_area_with_events() {
-        let scroll_area = ScrollArea::new(Text::new("Content").into())
-            .with_on_scroll("SCROLL_EVENT", Some(vec![("data".to_string(), "test".to_string())]));
-            
+        let scroll_area = ScrollArea::new(Text::new("Content").into()).with_on_scroll(
+            "SCROLL_EVENT",
+            Some(vec![("data".to_string(), "test".to_string())]),
+        );
+
         assert!(scroll_area.on_scroll.is_some());
         let event = scroll_area.on_scroll.unwrap();
         assert_eq!(event.event_id, "SCROLL_EVENT");
@@ -1061,14 +1061,14 @@ mod scroll_area_tests {
 #[cfg(test)]
 mod tooltip_tests {
     use super::*;
-    use crate::components::{Tooltip, TooltipPosition, Text, Button};
+    use crate::components::{Button, Text, Tooltip, TooltipPosition};
     use crate::styling::{Dimension, StyleProperties};
 
     #[test]
     fn test_tooltip_creation() {
         let content = Button::new("Hover me");
         let tooltip = Tooltip::new(content.into(), "This is a tooltip");
-        
+
         assert_eq!(tooltip.text, "This is a tooltip");
         assert_eq!(tooltip.position, TooltipPosition::Top);
         assert_eq!(tooltip.show_delay, 300);
@@ -1078,72 +1078,75 @@ mod tooltip_tests {
     #[test]
     fn test_tooltip_position() {
         let content = Button::new("Hover me");
-        
-        let tooltip = Tooltip::new(content.clone().into(), "Top tooltip")
-            .with_position(TooltipPosition::Top);
+
+        let tooltip =
+            Tooltip::new(content.clone().into(), "Top tooltip").with_position(TooltipPosition::Top);
         assert_eq!(tooltip.position, TooltipPosition::Top);
-        
+
         let tooltip = Tooltip::new(content.clone().into(), "Bottom tooltip")
             .with_position(TooltipPosition::Bottom);
         assert_eq!(tooltip.position, TooltipPosition::Bottom);
-        
+
         let tooltip = Tooltip::new(content.clone().into(), "Left tooltip")
             .with_position(TooltipPosition::Left);
         assert_eq!(tooltip.position, TooltipPosition::Left);
-        
+
         let tooltip = Tooltip::new(content.clone().into(), "Right tooltip")
             .with_position(TooltipPosition::Right);
         assert_eq!(tooltip.position, TooltipPosition::Right);
-        
+
         // Test convenience methods
         let tooltip = Tooltip::new(content.clone().into(), "Top tooltip").top();
         assert_eq!(tooltip.position, TooltipPosition::Top);
-        
+
         let tooltip = Tooltip::new(content.clone().into(), "Bottom tooltip").bottom();
         assert_eq!(tooltip.position, TooltipPosition::Bottom);
-        
+
         let tooltip = Tooltip::new(content.clone().into(), "Left tooltip").left();
         assert_eq!(tooltip.position, TooltipPosition::Left);
-        
+
         let tooltip = Tooltip::new(content.into(), "Right tooltip").right();
         assert_eq!(tooltip.position, TooltipPosition::Right);
     }
-    
+
     #[test]
     fn test_tooltip_delay() {
         let tooltip = Tooltip::new(Button::new("Hover me").into(), "Tooltip")
             .with_show_delay(500)
             .with_hide_delay(200);
-            
+
         assert_eq!(tooltip.show_delay, 500);
         assert_eq!(tooltip.hide_delay, 200);
     }
-    
+
     #[test]
     fn test_tooltip_to_element_conversion() {
         let tooltip = Tooltip::new(Button::new("Hover me").into(), "Tooltip")
             .with_width(Dimension::Pixels(150.0))
             .with_style(StyleProperties::new().with_attr("color", "red"));
-            
+
         let element: Element = tooltip.into();
-        
+
         // Check that the tooltip container has the correct tag
         assert_eq!(element.tag(), "div");
-        
+
         // Check that it has two children (the content and the tooltip)
         assert_eq!(element.children().len(), 2);
     }
-    
+
     #[test]
     fn test_tooltip_attributes() {
-        let tooltip = Tooltip::new(Button::new("Hover me").into(), "Tooltip")
-            .with_attribute(Attribute::String("data-test".to_string(), "value".to_string(), "".to_string()));
-            
+        let tooltip = Tooltip::new(Button::new("Hover me").into(), "Tooltip").with_attribute(
+            Attribute::String("data-test".to_string(), "value".to_string(), "".to_string()),
+        );
+
         let element: Element = tooltip.into();
-        
+
         // Check that the attribute is present
         let attrs = element.attributes();
-        let has_attr = attrs.iter().any(|attr| attr.name() == "data-test" && attr.value() == "value");
+        let has_attr = attrs
+            .iter()
+            .any(|attr| attr.name() == "data-test" && attr.value() == "value");
         assert!(has_attr);
     }
 }

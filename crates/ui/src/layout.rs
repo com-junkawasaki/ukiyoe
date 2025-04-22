@@ -567,9 +567,9 @@ impl ResponsiveLayout {
     pub fn with_mobile_layout(self, layout: Layout) -> Self {
         self.with_condition(
             MediaQueryCondition {
-                first: MediaQueryExpression::Feature(MediaQueryFeature::MaxWidth(Dimension::Pixels(
-                    600.0,
-                ))),
+                first: MediaQueryExpression::Feature(MediaQueryFeature::MaxWidth(
+                    Dimension::Pixels(600.0),
+                )),
                 operator: None,
                 second: None,
             },
@@ -581,9 +581,9 @@ impl ResponsiveLayout {
     pub fn with_tablet_layout(self, layout: Layout) -> Self {
         self.with_condition(
             MediaQueryCondition {
-                first: MediaQueryExpression::Feature(MediaQueryFeature::MinWidth(Dimension::Pixels(
-                    601.0,
-                ))),
+                first: MediaQueryExpression::Feature(MediaQueryFeature::MinWidth(
+                    Dimension::Pixels(601.0),
+                )),
                 operator: Some(MediaQueryOperator::And),
                 second: Some(Box::new(MediaQueryExpression::Feature(
                     MediaQueryFeature::MaxWidth(Dimension::Pixels(1024.0)),
@@ -597,9 +597,9 @@ impl ResponsiveLayout {
     pub fn with_desktop_layout(self, layout: Layout) -> Self {
         self.with_condition(
             MediaQueryCondition {
-                first: MediaQueryExpression::Feature(MediaQueryFeature::MinWidth(Dimension::Pixels(
-                    1025.0,
-                ))),
+                first: MediaQueryExpression::Feature(MediaQueryFeature::MinWidth(
+                    Dimension::Pixels(1025.0),
+                )),
                 operator: None,
                 second: None,
             },
@@ -642,7 +642,8 @@ impl ResponsiveLayout {
         viewport_width: f32,
         viewport_height: f32,
     ) -> bool {
-        let first_result = self.evaluate_expression(&condition.first, viewport_width, viewport_height);
+        let first_result =
+            self.evaluate_expression(&condition.first, viewport_width, viewport_height);
 
         if let Some(operator) = &condition.operator {
             if let Some(second) = &condition.second {

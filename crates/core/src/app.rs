@@ -209,7 +209,8 @@ where
     /// Build the application
     pub fn build(self) -> anyhow::Result<App<M, U, V, R>> {
         // Create window and event loop
-        let (window, event_loop) = hokusai_pal::create_window(&self.title, self.width, self.height)?;
+        let (window, event_loop) =
+            hokusai_pal::create_window(&self.title, self.width, self.height)?;
 
         // Create the app
         let mut app = App::new(window, event_loop)?;

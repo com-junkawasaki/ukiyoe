@@ -1,8 +1,11 @@
-use crate::components::drag_drop::{Draggable, DraggableOptions, DropTarget, DropTargetOptions, DragDataType, DragOperationType, SortableList, SortableListDirection};
-use crate::dsl::Element;
+use crate::components::drag_drop::{
+    DragDataType, DragOperationType, Draggable, DraggableOptions, DropTarget, DropTargetOptions,
+    SortableList, SortableListDirection,
+};
 use crate::components::{Container, Text};
-use crate::styling::{Style, Color};
-use crate::layout::{Layout, FlexDirection, JustifyContent, AlignItems};
+use crate::dsl::Element;
+use crate::layout::{AlignItems, FlexDirection, JustifyContent, Layout};
+use crate::styling::{Color, Style};
 
 /// ドラッグ＆ドロップの使用例
 pub fn draggable_example() -> Element {
@@ -13,7 +16,7 @@ pub fn draggable_example() -> Element {
                 .direction(FlexDirection::Column)
                 .justify_content(JustifyContent::Center)
                 .align_items(AlignItems::Center)
-                .gap(20.0)
+                .gap(20.0),
         )
         .with_style(
             Style::new()
@@ -22,7 +25,7 @@ pub fn draggable_example() -> Element {
                 .padding(20.0)
                 .background_color(Color::rgb(0.95, 0.95, 0.95))
                 .border(1.0, Color::rgb(0.8, 0.8, 0.8))
-                .border_radius(5.0)
+                .border_radius(5.0),
         );
 
     // ドラッグ可能なアイテムを作成
@@ -37,15 +40,15 @@ pub fn draggable_example() -> Element {
                     .color(Color::rgb(1.0, 1.0, 1.0))
                     .border_radius(5.0)
                     .text_align("center")
-                    .cursor("grab")
+                    .cursor("grab"),
             )
             .with_child(Text::new("ドラッグして移動").into())
-            .into()
-        )
-        .with_data(DragDataType::Text, "テキストアイテム1")
-        .with_drag_style(Style::new().opacity(0.5).cursor("grabbing"))
-        .on_drag_start("DRAG_START")
-        .on_drag_end("DRAG_END");
+            .into(),
+    )
+    .with_data(DragDataType::Text, "テキストアイテム1")
+    .with_drag_style(Style::new().opacity(0.5).cursor("grabbing"))
+    .on_drag_start("DRAG_START")
+    .on_drag_end("DRAG_END");
 
     // 2つ目のドラッグ可能なアイテム
     let draggable_item2 = Draggable::new(
@@ -59,15 +62,18 @@ pub fn draggable_example() -> Element {
                     .color(Color::rgb(1.0, 1.0, 1.0))
                     .border_radius(5.0)
                     .text_align("center")
-                    .cursor("grab")
+                    .cursor("grab"),
             )
             .with_child(Text::new("JSONデータ").into())
-            .into()
-        )
-        .with_data(DragDataType::Json, "{\"id\": 2, \"name\": \"JSONアイテム\"}")
-        .with_drag_style(Style::new().opacity(0.5).cursor("grabbing"))
-        .on_drag_start("DRAG_START")
-        .on_drag_end("DRAG_END");
+            .into(),
+    )
+    .with_data(
+        DragDataType::Json,
+        "{\"id\": 2, \"name\": \"JSONアイテム\"}",
+    )
+    .with_drag_style(Style::new().opacity(0.5).cursor("grabbing"))
+    .on_drag_start("DRAG_START")
+    .on_drag_end("DRAG_END");
 
     // ドロップターゲットを作成
     let drop_target1 = DropTarget::new(
@@ -80,24 +86,24 @@ pub fn draggable_example() -> Element {
                     .background_color(Color::rgb(0.9, 0.9, 0.9))
                     .border(2.0, Color::rgb(0.7, 0.7, 0.7))
                     .border_radius(5.0)
-                    .text_align("center")
+                    .text_align("center"),
             )
             .with_child(Text::new("ここにドロップ（テキストのみ）").into())
-            .into()
-        )
-        .accept(DragDataType::Text)
-        .with_drop_allowed_style(
-            Style::new()
-                .background_color(Color::rgb(0.8, 1.0, 0.8))
-                .border(2.0, Color::rgb(0.0, 0.8, 0.0))
-        )
-        .with_drop_denied_style(
-            Style::new()
-                .background_color(Color::rgb(1.0, 0.8, 0.8))
-                .border(2.0, Color::rgb(0.8, 0.0, 0.0))
-        )
-        .on_drag_over("DRAG_OVER")
-        .on_drop("DROP_TEXT");
+            .into(),
+    )
+    .accept(DragDataType::Text)
+    .with_drop_allowed_style(
+        Style::new()
+            .background_color(Color::rgb(0.8, 1.0, 0.8))
+            .border(2.0, Color::rgb(0.0, 0.8, 0.0)),
+    )
+    .with_drop_denied_style(
+        Style::new()
+            .background_color(Color::rgb(1.0, 0.8, 0.8))
+            .border(2.0, Color::rgb(0.8, 0.0, 0.0)),
+    )
+    .on_drag_over("DRAG_OVER")
+    .on_drop("DROP_TEXT");
 
     // 2つ目のドロップターゲット
     let drop_target2 = DropTarget::new(
@@ -110,34 +116,38 @@ pub fn draggable_example() -> Element {
                     .background_color(Color::rgb(0.9, 0.9, 0.9))
                     .border(2.0, Color::rgb(0.7, 0.7, 0.7))
                     .border_radius(5.0)
-                    .text_align("center")
+                    .text_align("center"),
             )
             .with_child(Text::new("ここにドロップ（JSON）").into())
-            .into()
-        )
-        .accept(DragDataType::Json)
-        .with_drop_allowed_style(
-            Style::new()
-                .background_color(Color::rgb(0.8, 1.0, 0.8))
-                .border(2.0, Color::rgb(0.0, 0.8, 0.0))
-        )
-        .with_drop_denied_style(
-            Style::new()
-                .background_color(Color::rgb(1.0, 0.8, 0.8))
-                .border(2.0, Color::rgb(0.8, 0.0, 0.0))
-        )
-        .on_drag_over("DRAG_OVER")
-        .on_drop("DROP_JSON");
+            .into(),
+    )
+    .accept(DragDataType::Json)
+    .with_drop_allowed_style(
+        Style::new()
+            .background_color(Color::rgb(0.8, 1.0, 0.8))
+            .border(2.0, Color::rgb(0.0, 0.8, 0.0)),
+    )
+    .with_drop_denied_style(
+        Style::new()
+            .background_color(Color::rgb(1.0, 0.8, 0.8))
+            .border(2.0, Color::rgb(0.8, 0.0, 0.0)),
+    )
+    .on_drag_over("DRAG_OVER")
+    .on_drop("DROP_JSON");
 
     // すべての要素をコンテナに追加
     container
-        .with_child(Text::new("ドラッグ＆ドロップの例").with_style(Style::new().font_size(18.0).font_weight("bold")).into())
+        .with_child(
+            Text::new("ドラッグ＆ドロップの例")
+                .with_style(Style::new().font_size(18.0).font_weight("bold"))
+                .into(),
+        )
         .with_child(
             Container::new()
                 .with_layout(Layout::new().direction(FlexDirection::Row).gap(20.0))
                 .with_child(draggable_item1.into())
                 .with_child(draggable_item2.into())
-                .into()
+                .into(),
         )
         .with_child(drop_target1.into())
         .with_child(drop_target2.into())
@@ -210,7 +220,8 @@ let drop_target = DropTarget::new(content)
 6. `DRAG_LEAVE_EVENT` - ドラッグがターゲットから出た時
 7. `DROP_EVENT` - ドロップされた時
 
-各イベントハンドラーでは、ドラッグデータの取得やターゲットの判定などが可能です。"#.to_string()
+各イベントハンドラーでは、ドラッグデータの取得やターゲットの判定などが可能です。"#
+        .to_string()
 }
 
 /// ソート可能なリストの使用例
@@ -222,7 +233,7 @@ pub fn sortable_list_example() -> Element {
                 .direction(FlexDirection::Column)
                 .justify_content(JustifyContent::Center)
                 .align_items(AlignItems::Center)
-                .gap(20.0)
+                .gap(20.0),
         )
         .with_style(
             Style::new()
@@ -231,7 +242,7 @@ pub fn sortable_list_example() -> Element {
                 .padding(20.0)
                 .background_color(Color::rgb(0.95, 0.95, 0.95))
                 .border(1.0, Color::rgb(0.8, 0.8, 0.8))
-                .border_radius(5.0)
+                .border_radius(5.0),
         );
 
     // ソート可能な垂直リストのアイテムを作成
@@ -245,11 +256,11 @@ pub fn sortable_list_example() -> Element {
                         .background_color(Color::rgb(0.2, 0.6, 1.0))
                         .color(Color::rgb(1.0, 1.0, 1.0))
                         .border_radius(5.0)
-                        .text_align("center")
+                        .text_align("center"),
                 )
                 .with_child(Text::new("アイテム 1").into())
                 .into(),
-            "item1"
+            "item1",
         ),
         (
             Container::new()
@@ -260,11 +271,11 @@ pub fn sortable_list_example() -> Element {
                         .background_color(Color::rgb(0.3, 0.7, 0.9))
                         .color(Color::rgb(1.0, 1.0, 1.0))
                         .border_radius(5.0)
-                        .text_align("center")
+                        .text_align("center"),
                 )
                 .with_child(Text::new("アイテム 2").into())
                 .into(),
-            "item2"
+            "item2",
         ),
         (
             Container::new()
@@ -275,11 +286,11 @@ pub fn sortable_list_example() -> Element {
                         .background_color(Color::rgb(0.4, 0.8, 0.8))
                         .color(Color::rgb(1.0, 1.0, 1.0))
                         .border_radius(5.0)
-                        .text_align("center")
+                        .text_align("center"),
                 )
                 .with_child(Text::new("アイテム 3").into())
                 .into(),
-            "item3"
+            "item3",
         ),
         (
             Container::new()
@@ -290,11 +301,11 @@ pub fn sortable_list_example() -> Element {
                         .background_color(Color::rgb(0.5, 0.9, 0.7))
                         .color(Color::rgb(1.0, 1.0, 1.0))
                         .border_radius(5.0)
-                        .text_align("center")
+                        .text_align("center"),
                 )
                 .with_child(Text::new("アイテム 4").into())
                 .into(),
-            "item4"
+            "item4",
         ),
     ];
 
@@ -313,11 +324,11 @@ pub fn sortable_list_example() -> Element {
                         .text_align("center")
                         .display("flex")
                         .align_items("center")
-                        .justify_content("center")
+                        .justify_content("center"),
                 )
                 .with_child(Text::new("A").into())
                 .into(),
-            "itemA"
+            "itemA",
         ),
         (
             Container::new()
@@ -332,11 +343,11 @@ pub fn sortable_list_example() -> Element {
                         .text_align("center")
                         .display("flex")
                         .align_items("center")
-                        .justify_content("center")
+                        .justify_content("center"),
                 )
                 .with_child(Text::new("B").into())
                 .into(),
-            "itemB"
+            "itemB",
         ),
         (
             Container::new()
@@ -351,11 +362,11 @@ pub fn sortable_list_example() -> Element {
                         .text_align("center")
                         .display("flex")
                         .align_items("center")
-                        .justify_content("center")
+                        .justify_content("center"),
                 )
                 .with_child(Text::new("C").into())
                 .into(),
-            "itemC"
+            "itemC",
         ),
         (
             Container::new()
@@ -370,11 +381,11 @@ pub fn sortable_list_example() -> Element {
                         .text_align("center")
                         .display("flex")
                         .align_items("center")
-                        .justify_content("center")
+                        .justify_content("center"),
                 )
                 .with_child(Text::new("D").into())
                 .into(),
-            "itemD"
+            "itemD",
         ),
     ];
 
@@ -388,13 +399,13 @@ pub fn sortable_list_example() -> Element {
                 .padding(15.0)
                 .background_color(Color::rgb(0.9, 0.9, 0.9))
                 .border(1.0, Color::rgb(0.7, 0.7, 0.7))
-                .border_radius(5.0)
+                .border_radius(5.0),
         )
         .with_drag_item_style(
             Style::new()
                 .opacity(0.6)
                 .transform("scale(1.03)")
-                .box_shadow("0 5px 15px rgba(0,0,0,0.2)")
+                .box_shadow("0 5px 15px rgba(0,0,0,0.2)"),
         )
         .with_gap(10.0)
         .on_reorder("LIST_REORDERED");
@@ -409,33 +420,50 @@ pub fn sortable_list_example() -> Element {
                 .padding(15.0)
                 .background_color(Color::rgb(0.9, 0.9, 0.9))
                 .border(1.0, Color::rgb(0.7, 0.7, 0.7))
-                .border_radius(5.0)
+                .border_radius(5.0),
         )
         .with_drag_item_style(
             Style::new()
                 .opacity(0.6)
                 .transform("scale(1.05)")
-                .box_shadow("0 5px 15px rgba(0,0,0,0.2)")
+                .box_shadow("0 5px 15px rgba(0,0,0,0.2)"),
         )
         .with_gap(10.0)
         .on_reorder("LIST_REORDERED");
 
     // すべての要素をコンテナに追加
     container
-        .with_child(Text::new("ソート可能なリストの例").with_style(Style::new().font_size(18.0).font_weight("bold")).into())
         .with_child(
-            Container::new()
-                .with_layout(Layout::new().direction(FlexDirection::Column).gap(5.0))
-                .with_child(Text::new("垂直リスト（ドラッグして並べ替え）").with_style(Style::new().font_size(14.0)).into())
-                .with_child(vertical_list.into())
-                .into()
+            Text::new("ソート可能なリストの例")
+                .with_style(Style::new().font_size(18.0).font_weight("bold"))
+                .into(),
         )
         .with_child(
             Container::new()
-                .with_layout(Layout::new().direction(FlexDirection::Column).gap(5.0).margin_top(20.0))
-                .with_child(Text::new("水平リスト（ドラッグして並べ替え）").with_style(Style::new().font_size(14.0)).into())
+                .with_layout(Layout::new().direction(FlexDirection::Column).gap(5.0))
+                .with_child(
+                    Text::new("垂直リスト（ドラッグして並べ替え）")
+                        .with_style(Style::new().font_size(14.0))
+                        .into(),
+                )
+                .with_child(vertical_list.into())
+                .into(),
+        )
+        .with_child(
+            Container::new()
+                .with_layout(
+                    Layout::new()
+                        .direction(FlexDirection::Column)
+                        .gap(5.0)
+                        .margin_top(20.0),
+                )
+                .with_child(
+                    Text::new("水平リスト（ドラッグして並べ替え）")
+                        .with_style(Style::new().font_size(14.0))
+                        .into(),
+                )
                 .with_child(horizontal_list.into())
-                .into()
+                .into(),
         )
         .into()
 }
@@ -449,7 +477,7 @@ pub fn multi_selection_drag_example() -> Element {
                 .direction(FlexDirection::Column)
                 .justify_content(JustifyContent::Center)
                 .align_items(AlignItems::Center)
-                .gap(20.0)
+                .gap(20.0),
         )
         .with_style(
             Style::new()
@@ -458,7 +486,7 @@ pub fn multi_selection_drag_example() -> Element {
                 .padding(20.0)
                 .background_color(Color::rgb(0.95, 0.95, 0.95))
                 .border(1.0, Color::rgb(0.8, 0.8, 0.8))
-                .border_radius(5.0)
+                .border_radius(5.0),
         );
 
     // 複数選択可能なアイテムを作成（通常は状態管理と連携）
@@ -472,70 +500,78 @@ pub fn multi_selection_drag_example() -> Element {
 
     // 選択可能なアイテムを生成
     let selectable_items = Container::new()
-        .with_layout(Layout::new().direction(FlexDirection::Row).wrap("wrap").gap(10.0))
+        .with_layout(
+            Layout::new()
+                .direction(FlexDirection::Row)
+                .wrap("wrap")
+                .gap(10.0),
+        )
         .with_style(Style::new().padding(10.0).width(550.0));
 
     // 各アイテムを追加
-    let selectable_items = items.iter().fold(selectable_items, |container, &(label, id, color, selected)| {
-        let item_style = if selected {
-            // 選択状態のスタイル
-            Style::new()
-                .width(100.0)
-                .height(100.0)
-                .padding(10.0)
-                .background_color(color)
-                .color(Color::rgb(1.0, 1.0, 1.0))
-                .border_radius(5.0)
-                .text_align("center")
-                .display("flex")
-                .flex_direction("column")
-                .justify_content("center")
-                .align_items("center")
-                .box_shadow("0 0 0 3px rgba(255,255,255,0.8), 0 0 0 5px rgba(0,120,255,0.5)")
-                .cursor("pointer")
-        } else {
-            // 非選択状態のスタイル
-            Style::new()
-                .width(100.0)
-                .height(100.0)
-                .padding(10.0)
-                .background_color(color)
-                .color(Color::rgb(1.0, 1.0, 1.0))
-                .border_radius(5.0)
-                .text_align("center")
-                .display("flex")
-                .flex_direction("column")
-                .justify_content("center")
-                .align_items("center")
-                .cursor("pointer")
-        };
+    let selectable_items = items.iter().fold(
+        selectable_items,
+        |container, &(label, id, color, selected)| {
+            let item_style = if selected {
+                // 選択状態のスタイル
+                Style::new()
+                    .width(100.0)
+                    .height(100.0)
+                    .padding(10.0)
+                    .background_color(color)
+                    .color(Color::rgb(1.0, 1.0, 1.0))
+                    .border_radius(5.0)
+                    .text_align("center")
+                    .display("flex")
+                    .flex_direction("column")
+                    .justify_content("center")
+                    .align_items("center")
+                    .box_shadow("0 0 0 3px rgba(255,255,255,0.8), 0 0 0 5px rgba(0,120,255,0.5)")
+                    .cursor("pointer")
+            } else {
+                // 非選択状態のスタイル
+                Style::new()
+                    .width(100.0)
+                    .height(100.0)
+                    .padding(10.0)
+                    .background_color(color)
+                    .color(Color::rgb(1.0, 1.0, 1.0))
+                    .border_radius(5.0)
+                    .text_align("center")
+                    .display("flex")
+                    .flex_direction("column")
+                    .justify_content("center")
+                    .align_items("center")
+                    .cursor("pointer")
+            };
 
-        // アイテムの作成
-        let item = Container::new()
-            .with_style(item_style)
-            .with_child(Text::new(label).into());
+            // アイテムの作成
+            let item = Container::new()
+                .with_style(item_style)
+                .with_child(Text::new(label).into());
 
-        // 選択済みアイテムはグループの一部としてドラッグ可能に
-        let item_element = if selected {
-            Draggable::new(item.into())
-                .with_data(DragDataType::Text, id)
-                .with_drag_style(Style::new().opacity(0.7))
-                .as_part_of_selection("main-selection")
-                .on_drag_start("GROUP_DRAG_START")
-                .on_drag_end("GROUP_DRAG_END")
-                .into()
-        } else {
-            // 非選択アイテムは単独でドラッグ可能
-            Draggable::new(item.into())
-                .with_data(DragDataType::Text, id)
-                .with_drag_style(Style::new().opacity(0.7))
-                .on_drag_start("ITEM_DRAG_START")
-                .on_drag_end("ITEM_DRAG_END")
-                .into()
-        };
+            // 選択済みアイテムはグループの一部としてドラッグ可能に
+            let item_element = if selected {
+                Draggable::new(item.into())
+                    .with_data(DragDataType::Text, id)
+                    .with_drag_style(Style::new().opacity(0.7))
+                    .as_part_of_selection("main-selection")
+                    .on_drag_start("GROUP_DRAG_START")
+                    .on_drag_end("GROUP_DRAG_END")
+                    .into()
+            } else {
+                // 非選択アイテムは単独でドラッグ可能
+                Draggable::new(item.into())
+                    .with_data(DragDataType::Text, id)
+                    .with_drag_style(Style::new().opacity(0.7))
+                    .on_drag_start("ITEM_DRAG_START")
+                    .on_drag_end("ITEM_DRAG_END")
+                    .into()
+            };
 
-        container.with_child(item_element)
-    });
+            container.with_child(item_element)
+        },
+    );
 
     // ドロップターゲットを作成
     let drop_target = DropTarget::new(
@@ -551,29 +587,41 @@ pub fn multi_selection_drag_example() -> Element {
                     .text_align("center")
                     .display("flex")
                     .justify_content("center")
-                    .align_items("center")
+                    .align_items("center"),
             )
             .with_child(Text::new("ここに選択アイテムをドロップ").into())
-            .into()
-        )
-        .accept(DragDataType::Text)
-        .with_drop_allowed_style(
-            Style::new()
-                .background_color(Color::rgb(0.8, 1.0, 0.8))
-                .border(2.0, Color::rgb(0.0, 0.8, 0.0))
-        )
-        .with_drop_denied_style(
-            Style::new()
-                .background_color(Color::rgb(1.0, 0.8, 0.8))
-                .border(2.0, Color::rgb(0.8, 0.0, 0.0))
-        )
-        .on_drop("DROP_SELECTION");
+            .into(),
+    )
+    .accept(DragDataType::Text)
+    .with_drop_allowed_style(
+        Style::new()
+            .background_color(Color::rgb(0.8, 1.0, 0.8))
+            .border(2.0, Color::rgb(0.0, 0.8, 0.0)),
+    )
+    .with_drop_denied_style(
+        Style::new()
+            .background_color(Color::rgb(1.0, 0.8, 0.8))
+            .border(2.0, Color::rgb(0.8, 0.0, 0.0)),
+    )
+    .on_drop("DROP_SELECTION");
 
     // すべての要素をコンテナに追加
     container
-        .with_child(Text::new("複数選択ドラッグ＆ドロップの例").with_style(Style::new().font_size(18.0).font_weight("bold")).into())
-        .with_child(Text::new("（選択済みアイテムは青い枠で囲まれています）").with_style(Style::new().font_size(12.0).color(Color::rgb(0.5, 0.5, 0.5))).into())
+        .with_child(
+            Text::new("複数選択ドラッグ＆ドロップの例")
+                .with_style(Style::new().font_size(18.0).font_weight("bold"))
+                .into(),
+        )
+        .with_child(
+            Text::new("（選択済みアイテムは青い枠で囲まれています）")
+                .with_style(
+                    Style::new()
+                        .font_size(12.0)
+                        .color(Color::rgb(0.5, 0.5, 0.5)),
+                )
+                .into(),
+        )
         .with_child(selectable_items.into())
         .with_child(drop_target.into())
         .into()
-} 
+}

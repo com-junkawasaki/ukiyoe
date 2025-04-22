@@ -3,10 +3,10 @@
 //! This module provides animation capabilities for UI components.
 
 use serde::{Deserialize, Serialize};
-use std::time::{Duration, Instant};
-use std::f32::consts::PI;
 use std::collections::HashMap;
 use std::collections::HashSet;
+use std::f32::consts::PI;
+use std::time::{Duration, Instant};
 
 /// Animation easing function
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -83,7 +83,7 @@ impl EasingFunction {
     /// Apply easing function to a normalized time value (0.0 to 1.0)
     pub fn apply(&self, t: f32) -> f32 {
         let t = t.max(0.0).min(1.0);
-        
+
         match self {
             EasingFunction::Linear => t,
             EasingFunction::EaseIn => t * t,
@@ -94,13 +94,21 @@ impl EasingFunction {
                 } else {
                     1.0 - (-2.0 * t + 2.0).powi(2) / 2.0
                 }
-            },
+            }
             EasingFunction::ExponentialEaseIn => {
-                if t == 0.0 { 0.0 } else { t.powf(2.0) }
-            },
+                if t == 0.0 {
+                    0.0
+                } else {
+                    t.powf(2.0)
+                }
+            }
             EasingFunction::ExponentialEaseOut => {
-                if t == 1.0 { 1.0 } else { 1.0 - (-10.0 * t).exp2() }
-            },
+                if t == 1.0 {
+                    1.0
+                } else {
+                    1.0 - (-10.0 * t).exp2()
+                }
+            }
             EasingFunction::Elastic => {
                 if t == 0.0 {
                     0.0
@@ -108,14 +116,14 @@ impl EasingFunction {
                     1.0
                 } else {
                     let c4 = (2.0 * PI) / 3.0;
-                    
+
                     -2.0_f32.powf(-10.0 * t) * f32::sin((t * 10.0 - 0.75) * c4) + 1.0
                 }
-            },
+            }
             EasingFunction::Bounce => {
                 let n1 = 7.5625;
                 let d1 = 2.75;
-                
+
                 if t < 1.0 / d1 {
                     n1 * t * t
                 } else if t < 2.0 / d1 {
@@ -128,17 +136,17 @@ impl EasingFunction {
                     let t = t - 2.625 / d1;
                     n1 * t * t + 0.984375
                 }
-            },
+            }
             EasingFunction::CubicBezier(x1, y1, x2, y2) => {
                 // Approximation of cubic bezier
                 let cx = 3.0 * x1;
                 let bx = 3.0 * (x2 - x1) - cx;
                 let ax = 1.0 - cx - bx;
-                
+
                 let cy = 3.0 * y1;
                 let by = 3.0 * (y2 - y1) - cy;
                 let ay = 1.0 - cy - by;
-                
+
                 // Find t for given x using Newton-Raphson method
                 let mut t_guess = t;
                 for _ in 0..5 {
@@ -149,15 +157,15 @@ impl EasingFunction {
                     }
                     t_guess = t_guess - (x_guess - t) / derivative;
                 }
-                
+
                 // Calculate y value
                 ((ay * t_guess + by) * t_guess + cy) * t_guess
-            },
+            }
             // Sine family
             EasingFunction::SineEaseIn => 1.0 - f32::cos((t * PI) / 2.0),
             EasingFunction::SineEaseOut => f32::sin((t * PI) / 2.0),
             EasingFunction::SineEaseInOut => -(f32::cos(PI * t) - 1.0) / 2.0,
-            
+
             // Quad family
             EasingFunction::QuadEaseIn => t * t,
             EasingFunction::QuadEaseOut => 1.0 - (1.0 - t) * (1.0 - t),
@@ -167,8 +175,8 @@ impl EasingFunction {
                 } else {
                     1.0 - (-2.0 * t + 2.0).powi(2) / 2.0
                 }
-            },
-            
+            }
+
             // Cubic family
             EasingFunction::CubicEaseIn => t.powi(3),
             EasingFunction::CubicEaseOut => 1.0 - (1.0 - t).powi(3),
@@ -178,8 +186,8 @@ impl EasingFunction {
                 } else {
                     1.0 - (-2.0 * t + 2.0).powi(3) / 2.0
                 }
-            },
-            
+            }
+
             // Quart family
             EasingFunction::QuartEaseIn => t.powi(4),
             EasingFunction::QuartEaseOut => 1.0 - (1.0 - t).powi(4),
@@ -189,8 +197,8 @@ impl EasingFunction {
                 } else {
                     1.0 - (-2.0 * t + 2.0).powi(4) / 2.0
                 }
-            },
-            
+            }
+
             // Quint family
             EasingFunction::QuintEaseIn => t.powi(5),
             EasingFunction::QuintEaseOut => 1.0 - (1.0 - t).powi(5),
@@ -200,36 +208,36 @@ impl EasingFunction {
                 } else {
                     1.0 - (-2.0 * t + 2.0).powi(5) / 2.0
                 }
-            },
-            
+            }
+
             // Back family
             EasingFunction::BackEaseIn => {
                 const C1: f32 = 1.70158;
                 const C3: f32 = C1 + 1.0;
-                
+
                 C3 * t.powi(3) - C1 * t.powi(2)
-            },
+            }
             EasingFunction::BackEaseOut => {
                 const C1: f32 = 1.70158;
                 const C3: f32 = C1 + 1.0;
-                
+
                 1.0 + C3 * (t - 1.0).powi(3) + C1 * (t - 1.0).powi(2)
-            },
+            }
             EasingFunction::BackEaseInOut => {
                 const C1: f32 = 1.70158;
                 const C2: f32 = C1 * 1.525;
-                
+
                 if t < 0.5 {
                     ((2.0 * t).powi(2) * ((C2 + 1.0) * 2.0 * t - C2)) / 2.0
                 } else {
                     ((2.0 * t - 2.0).powi(2) * ((C2 + 1.0) * (t * 2.0 - 2.0) + C2) + 2.0) / 2.0
                 }
-            },
-            
+            }
+
             // Elastic family
             EasingFunction::ElasticEaseIn => {
                 const C4: f32 = (2.0 * PI) / 3.0;
-                
+
                 if t == 0.0 {
                     0.0
                 } else if t == 1.0 {
@@ -237,10 +245,10 @@ impl EasingFunction {
                 } else {
                     -(2.0_f32.powf(10.0 * t - 10.0)) * f32::sin((t * 10.0 - 10.75) * C4)
                 }
-            },
+            }
             EasingFunction::ElasticEaseOut => {
                 const C4: f32 = (2.0 * PI) / 3.0;
-                
+
                 if t == 0.0 {
                     0.0
                 } else if t == 1.0 {
@@ -248,10 +256,10 @@ impl EasingFunction {
                 } else {
                     2.0_f32.powf(-10.0 * t) * f32::sin((t * 10.0 - 0.75) * C4) + 1.0
                 }
-            },
+            }
             EasingFunction::ElasticEaseInOut => {
                 const C5: f32 = (2.0 * PI) / 4.5;
-                
+
                 if t == 0.0 {
                     0.0
                 } else if t == 1.0 {
@@ -259,32 +267,29 @@ impl EasingFunction {
                 } else if t < 0.5 {
                     -(2.0_f32.powf(20.0 * t - 10.0) * f32::sin((20.0 * t - 11.125) * C5)) / 2.0
                 } else {
-                    (2.0_f32.powf(-20.0 * t + 10.0) * f32::sin((20.0 * t - 11.125) * C5)) / 2.0 + 1.0
+                    (2.0_f32.powf(-20.0 * t + 10.0) * f32::sin((20.0 * t - 11.125) * C5)) / 2.0
+                        + 1.0
                 }
-            },
-            
+            }
+
             // Bounce family
-            EasingFunction::BounceEaseIn => {
-                1.0 - Self::bounce_out(1.0 - t)
-            },
-            EasingFunction::BounceEaseOut => {
-                Self::bounce_out(t)
-            },
+            EasingFunction::BounceEaseIn => 1.0 - Self::bounce_out(1.0 - t),
+            EasingFunction::BounceEaseOut => Self::bounce_out(t),
             EasingFunction::BounceEaseInOut => {
                 if t < 0.5 {
                     (1.0 - Self::bounce_out(1.0 - 2.0 * t)) / 2.0
                 } else {
                     (1.0 + Self::bounce_out(2.0 * t - 1.0)) / 2.0
                 }
-            },
+            }
         }
     }
-    
+
     /// Helper function for bounce easing
     fn bounce_out(x: f32) -> f32 {
         const N1: f32 = 7.5625;
         const D1: f32 = 2.75;
-        
+
         if x < 1.0 / D1 {
             N1 * x * x
         } else if x < 2.0 / D1 {
@@ -298,7 +303,7 @@ impl EasingFunction {
             N1 * x * x + 0.984375
         }
     }
-    
+
     /// Get string representation of the easing function
     pub fn as_str(&self) -> &'static str {
         match self {
@@ -429,76 +434,76 @@ impl Animation {
     pub fn new() -> Self {
         Self::default()
     }
-    
+
     /// Add a property to animate
     pub fn with_property(mut self, property: AnimationProperty) -> Self {
         self.properties.push(property);
         self
     }
-    
+
     /// Set the duration
     pub fn with_duration(mut self, duration_ms: u32) -> Self {
         self.duration = duration_ms;
         self
     }
-    
+
     /// Set the delay
     pub fn with_delay(mut self, delay_ms: u32) -> Self {
         self.delay = delay_ms;
         self
     }
-    
+
     /// Set the easing function
     pub fn with_easing(mut self, easing: EasingFunction) -> Self {
         self.easing = easing;
         self
     }
-    
+
     /// Set whether the animation repeats
     pub fn with_repeat(mut self, repeat: bool) -> Self {
         self.repeat = repeat;
         self
     }
-    
+
     /// Set the repeat count
     pub fn with_repeat_count(mut self, count: u32) -> Self {
         self.repeat_count = Some(count);
         self.repeat = true;
         self
     }
-    
+
     /// Set whether the animation alternates direction
     pub fn with_alternate(mut self, alternate: bool) -> Self {
         self.alternate = alternate;
         self
     }
-    
+
     /// アニメーションの優先度を設定
     pub fn with_priority(mut self, priority: AnimationPriority) -> Self {
         self.priority = priority;
         self
     }
-    
+
     /// Start the animation
     pub fn start(&mut self) {
         self.paused = false;
     }
-    
+
     /// Stop the animation
     pub fn stop(&mut self) {
         self.paused = true;
     }
-    
+
     /// Pause the animation
     pub fn pause(&mut self) {
         self.paused = true;
     }
-    
+
     /// Resume the animation
     pub fn resume(&mut self) {
         self.paused = false;
     }
-    
+
     /// Update the animation with elapsed time in milliseconds
     /// Returns true if the animation is completed
     pub fn update(&mut self, _elapsed_ms: u32) -> bool {
@@ -506,7 +511,7 @@ impl Animation {
         // In a real implementation, this would track progress
         !self.paused
     }
-    
+
     /// Check if the animation is running
     pub fn running(&self) -> bool {
         !self.paused
@@ -539,7 +544,7 @@ impl AnimationState {
             reverse: false,
         }
     }
-    
+
     /// Start the animation
     pub fn start(&mut self) {
         self.running = true;
@@ -547,41 +552,41 @@ impl AnimationState {
         self.current_iteration = 0;
         self.reverse = false;
     }
-    
+
     /// Pause the animation
     pub fn pause(&mut self) {
         self.running = false;
     }
-    
+
     /// Resume the animation
     pub fn resume(&mut self) {
         self.running = true;
     }
-    
+
     /// Reset the animation
     pub fn reset(&mut self) {
         self.current_time = 0;
         self.current_iteration = 0;
         self.reverse = false;
     }
-    
+
     /// Update the animation state
     pub fn update(&mut self, delta_time_ms: u32) -> bool {
         if !self.running {
             return false;
         }
-        
+
         // Update time
         self.current_time += delta_time_ms;
-        
+
         // Check if delay has passed
         if self.current_time <= self.animation.delay {
             return false;
         }
-        
+
         // Calculate effective time (after delay)
         let effective_time = self.current_time - self.animation.delay;
-        
+
         // Check if animation is complete
         if effective_time >= self.animation.duration {
             // Handle repetition
@@ -592,25 +597,25 @@ impl AnimationState {
                         return true;
                     }
                 }
-                
+
                 self.current_iteration += 1;
                 self.current_time = self.animation.delay + effective_time % self.animation.duration;
-                
+
                 // Handle alternating
                 if self.animation.alternate {
                     self.reverse = !self.reverse;
                 }
-                
+
                 return false;
             } else {
                 self.running = false;
                 return true;
             }
         }
-        
+
         false
     }
-    
+
     /// Get the current value for a property
     pub fn get_value(&self, property: &AnimationProperty) -> f32 {
         if !self.running || self.current_time <= self.animation.delay {
@@ -630,19 +635,19 @@ impl AnimationState {
         } else {
             // Calculate effective time (after delay)
             let effective_time = self.current_time - self.animation.delay;
-            
+
             // Calculate normalized time (0.0 to 1.0)
             let mut normalized_time = effective_time as f32 / self.animation.duration as f32;
             normalized_time = normalized_time.min(1.0);
-            
+
             // Reverse if needed
             if self.reverse {
                 normalized_time = 1.0 - normalized_time;
             }
-            
+
             // Apply easing
             let eased_time = self.animation.easing.apply(normalized_time);
-            
+
             // Calculate interpolated value
             match property {
                 AnimationProperty::Opacity(from, to) => from + (to - from) * eased_time,
@@ -661,7 +666,7 @@ impl AnimationState {
             }
         }
     }
-    
+
     /// Get the current color value
     pub fn get_color_value(&self, property: &AnimationProperty) -> Option<[f32; 4]> {
         if let AnimationProperty::Color(from, to) = property {
@@ -670,19 +675,19 @@ impl AnimationState {
             } else {
                 // Calculate effective time (after delay)
                 let effective_time = self.current_time - self.animation.delay;
-                
+
                 // Calculate normalized time (0.0 to 1.0)
                 let mut normalized_time = effective_time as f32 / self.animation.duration as f32;
                 normalized_time = normalized_time.min(1.0);
-                
+
                 // Reverse if needed
                 if self.reverse {
                     normalized_time = 1.0 - normalized_time;
                 }
-                
+
                 // Apply easing
                 let eased_time = self.animation.easing.apply(normalized_time);
-                
+
                 // Interpolate each color component
                 Some([
                     from[0] + (to[0] - from[0]) * eased_time,
@@ -752,55 +757,53 @@ impl Transition {
             ..Self::default()
         }
     }
-    
+
     /// Set the duration
     pub fn with_duration(mut self, duration_ms: u32) -> Self {
         self.duration = duration_ms;
         self
     }
-    
+
     /// Set the easing function
     pub fn with_easing(mut self, easing: EasingFunction) -> Self {
         self.easing = easing;
         self
     }
-    
+
     /// Convert to animation
     pub fn to_animation(&self) -> Animation {
         let mut animation = Animation::new()
             .with_duration(self.duration)
             .with_easing(self.easing.clone());
-            
+
         match &self.transition_type {
             TransitionType::Fade => {
                 animation = animation.with_property(AnimationProperty::Opacity(0.0, 1.0));
-            },
-            TransitionType::Slide(direction) => {
-                match direction {
-                    SlideDirection::FromLeft => {
-                        animation = animation.with_property(AnimationProperty::PositionX(-100.0, 0.0));
-                    },
-                    SlideDirection::FromRight => {
-                        animation = animation.with_property(AnimationProperty::PositionX(100.0, 0.0));
-                    },
-                    SlideDirection::FromTop => {
-                        animation = animation.with_property(AnimationProperty::PositionY(-100.0, 0.0));
-                    },
-                    SlideDirection::FromBottom => {
-                        animation = animation.with_property(AnimationProperty::PositionY(100.0, 0.0));
-                    },
+            }
+            TransitionType::Slide(direction) => match direction {
+                SlideDirection::FromLeft => {
+                    animation = animation.with_property(AnimationProperty::PositionX(-100.0, 0.0));
+                }
+                SlideDirection::FromRight => {
+                    animation = animation.with_property(AnimationProperty::PositionX(100.0, 0.0));
+                }
+                SlideDirection::FromTop => {
+                    animation = animation.with_property(AnimationProperty::PositionY(-100.0, 0.0));
+                }
+                SlideDirection::FromBottom => {
+                    animation = animation.with_property(AnimationProperty::PositionY(100.0, 0.0));
                 }
             },
             TransitionType::Scale => {
                 animation = animation
                     .with_property(AnimationProperty::ScaleX(0.0, 1.0))
                     .with_property(AnimationProperty::ScaleY(0.0, 1.0));
-            },
+            }
             TransitionType::Rotate => {
                 animation = animation.with_property(AnimationProperty::Rotation(-90.0, 0.0));
-            },
+            }
         }
-        
+
         animation
     }
 }
@@ -878,13 +881,13 @@ impl AnimationManager {
     /// Update all animations
     pub fn update(&mut self, elapsed_ms: u32) -> Vec<String> {
         let mut completed_animations = Vec::new();
-        
+
         for (id, animation) in &mut self.animations {
             if animation.running() && animation.update(elapsed_ms) {
                 completed_animations.push(id.clone());
             }
         }
-        
+
         completed_animations
     }
 
@@ -978,108 +981,145 @@ impl KeyframeAnimation {
     pub fn new() -> Self {
         Self::default()
     }
-    
+
     /// Add a keyframe to the animation
     pub fn with_keyframe(mut self, keyframe: Keyframe) -> Self {
         self.keyframes.push(keyframe);
         // Sort keyframes by offset
-        self.keyframes.sort_by(|a, b| a.offset.partial_cmp(&b.offset).unwrap());
+        self.keyframes
+            .sort_by(|a, b| a.offset.partial_cmp(&b.offset).unwrap());
         self
     }
-    
+
     /// Set the duration
     pub fn with_duration(mut self, duration_ms: u32) -> Self {
         self.duration = duration_ms;
         self
     }
-    
+
     /// Set the delay
     pub fn with_delay(mut self, delay_ms: u32) -> Self {
         self.delay = delay_ms;
         self
     }
-    
+
     /// Set the default easing function
     pub fn with_default_easing(mut self, easing: EasingFunction) -> Self {
         self.default_easing = easing;
         self
     }
-    
+
     /// Set whether the animation repeats
     pub fn with_repeat(mut self, repeat: bool) -> Self {
         self.repeat = repeat;
         self
     }
-    
+
     /// Set the repeat count
     pub fn with_repeat_count(mut self, count: u32) -> Self {
         self.repeat_count = Some(count);
         self.repeat = true;
         self
     }
-    
+
     /// Set whether the animation alternates direction
     pub fn with_alternate(mut self, alternate: bool) -> Self {
         self.alternate = alternate;
         self
     }
-    
+
     /// Create keyframe animation from preset
     pub fn from_preset(preset: KeyframePreset) -> Self {
         match preset {
-            KeyframePreset::Bounce => {
-                Self::new()
-                    .with_keyframe(Keyframe::new(0.0).with_property("transform", 0.0))
-                    .with_keyframe(Keyframe::new(0.2).with_property("transform", -10.0).with_easing(EasingFunction::EaseInOut))
-                    .with_keyframe(Keyframe::new(0.4).with_property("transform", 0.0).with_easing(EasingFunction::EaseInOut))
-                    .with_keyframe(Keyframe::new(0.6).with_property("transform", -5.0).with_easing(EasingFunction::EaseInOut))
-                    .with_keyframe(Keyframe::new(0.8).with_property("transform", 0.0).with_easing(EasingFunction::EaseInOut))
-                    .with_keyframe(Keyframe::new(1.0).with_property("transform", 0.0))
-                    .with_duration(1000)
-            },
-            KeyframePreset::Pulse => {
-                Self::new()
-                    .with_keyframe(Keyframe::new(0.0).with_property("scale", 1.0))
-                    .with_keyframe(Keyframe::new(0.5).with_property("scale", 1.1).with_easing(EasingFunction::EaseInOut))
-                    .with_keyframe(Keyframe::new(1.0).with_property("scale", 1.0).with_easing(EasingFunction::EaseInOut))
-                    .with_duration(1000)
-            },
-            KeyframePreset::Shake => {
-                Self::new()
-                    .with_keyframe(Keyframe::new(0.0).with_property("translateX", 0.0))
-                    .with_keyframe(Keyframe::new(0.1).with_property("translateX", -10.0))
-                    .with_keyframe(Keyframe::new(0.2).with_property("translateX", 10.0))
-                    .with_keyframe(Keyframe::new(0.3).with_property("translateX", -8.0))
-                    .with_keyframe(Keyframe::new(0.4).with_property("translateX", 8.0))
-                    .with_keyframe(Keyframe::new(0.5).with_property("translateX", -5.0))
-                    .with_keyframe(Keyframe::new(0.6).with_property("translateX", 5.0))
-                    .with_keyframe(Keyframe::new(0.7).with_property("translateX", -2.0))
-                    .with_keyframe(Keyframe::new(0.8).with_property("translateX", 2.0))
-                    .with_keyframe(Keyframe::new(1.0).with_property("translateX", 0.0))
-                    .with_duration(800)
-            },
-            KeyframePreset::HeartBeat => {
-                Self::new()
-                    .with_keyframe(Keyframe::new(0.0).with_property("scale", 1.0))
-                    .with_keyframe(Keyframe::new(0.14).with_property("scale", 1.3).with_easing(EasingFunction::EaseOut))
-                    .with_keyframe(Keyframe::new(0.28).with_property("scale", 1.0).with_easing(EasingFunction::EaseInOut))
-                    .with_keyframe(Keyframe::new(0.42).with_property("scale", 1.3).with_easing(EasingFunction::EaseOut))
-                    .with_keyframe(Keyframe::new(0.7).with_property("scale", 1.0).with_easing(EasingFunction::EaseInOut))
-                    .with_keyframe(Keyframe::new(1.0).with_property("scale", 1.0))
-                    .with_duration(1500)
-            },
-            KeyframePreset::FadeIn => {
-                Self::new()
-                    .with_keyframe(Keyframe::new(0.0).with_property("opacity", 0.0))
-                    .with_keyframe(Keyframe::new(1.0).with_property("opacity", 1.0).with_easing(EasingFunction::EaseInOut))
-                    .with_duration(1000)
-            },
-            KeyframePreset::FadeOut => {
-                Self::new()
-                    .with_keyframe(Keyframe::new(0.0).with_property("opacity", 1.0))
-                    .with_keyframe(Keyframe::new(1.0).with_property("opacity", 0.0).with_easing(EasingFunction::EaseInOut))
-                    .with_duration(1000)
-            },
+            KeyframePreset::Bounce => Self::new()
+                .with_keyframe(Keyframe::new(0.0).with_property("transform", 0.0))
+                .with_keyframe(
+                    Keyframe::new(0.2)
+                        .with_property("transform", -10.0)
+                        .with_easing(EasingFunction::EaseInOut),
+                )
+                .with_keyframe(
+                    Keyframe::new(0.4)
+                        .with_property("transform", 0.0)
+                        .with_easing(EasingFunction::EaseInOut),
+                )
+                .with_keyframe(
+                    Keyframe::new(0.6)
+                        .with_property("transform", -5.0)
+                        .with_easing(EasingFunction::EaseInOut),
+                )
+                .with_keyframe(
+                    Keyframe::new(0.8)
+                        .with_property("transform", 0.0)
+                        .with_easing(EasingFunction::EaseInOut),
+                )
+                .with_keyframe(Keyframe::new(1.0).with_property("transform", 0.0))
+                .with_duration(1000),
+            KeyframePreset::Pulse => Self::new()
+                .with_keyframe(Keyframe::new(0.0).with_property("scale", 1.0))
+                .with_keyframe(
+                    Keyframe::new(0.5)
+                        .with_property("scale", 1.1)
+                        .with_easing(EasingFunction::EaseInOut),
+                )
+                .with_keyframe(
+                    Keyframe::new(1.0)
+                        .with_property("scale", 1.0)
+                        .with_easing(EasingFunction::EaseInOut),
+                )
+                .with_duration(1000),
+            KeyframePreset::Shake => Self::new()
+                .with_keyframe(Keyframe::new(0.0).with_property("translateX", 0.0))
+                .with_keyframe(Keyframe::new(0.1).with_property("translateX", -10.0))
+                .with_keyframe(Keyframe::new(0.2).with_property("translateX", 10.0))
+                .with_keyframe(Keyframe::new(0.3).with_property("translateX", -8.0))
+                .with_keyframe(Keyframe::new(0.4).with_property("translateX", 8.0))
+                .with_keyframe(Keyframe::new(0.5).with_property("translateX", -5.0))
+                .with_keyframe(Keyframe::new(0.6).with_property("translateX", 5.0))
+                .with_keyframe(Keyframe::new(0.7).with_property("translateX", -2.0))
+                .with_keyframe(Keyframe::new(0.8).with_property("translateX", 2.0))
+                .with_keyframe(Keyframe::new(1.0).with_property("translateX", 0.0))
+                .with_duration(800),
+            KeyframePreset::HeartBeat => Self::new()
+                .with_keyframe(Keyframe::new(0.0).with_property("scale", 1.0))
+                .with_keyframe(
+                    Keyframe::new(0.14)
+                        .with_property("scale", 1.3)
+                        .with_easing(EasingFunction::EaseOut),
+                )
+                .with_keyframe(
+                    Keyframe::new(0.28)
+                        .with_property("scale", 1.0)
+                        .with_easing(EasingFunction::EaseInOut),
+                )
+                .with_keyframe(
+                    Keyframe::new(0.42)
+                        .with_property("scale", 1.3)
+                        .with_easing(EasingFunction::EaseOut),
+                )
+                .with_keyframe(
+                    Keyframe::new(0.7)
+                        .with_property("scale", 1.0)
+                        .with_easing(EasingFunction::EaseInOut),
+                )
+                .with_keyframe(Keyframe::new(1.0).with_property("scale", 1.0))
+                .with_duration(1500),
+            KeyframePreset::FadeIn => Self::new()
+                .with_keyframe(Keyframe::new(0.0).with_property("opacity", 0.0))
+                .with_keyframe(
+                    Keyframe::new(1.0)
+                        .with_property("opacity", 1.0)
+                        .with_easing(EasingFunction::EaseInOut),
+                )
+                .with_duration(1000),
+            KeyframePreset::FadeOut => Self::new()
+                .with_keyframe(Keyframe::new(0.0).with_property("opacity", 1.0))
+                .with_keyframe(
+                    Keyframe::new(1.0)
+                        .with_property("opacity", 0.0)
+                        .with_easing(EasingFunction::EaseInOut),
+                )
+                .with_duration(1000),
         }
     }
 }
@@ -1110,7 +1150,7 @@ impl KeyframeAnimationState {
             reverse: false,
         }
     }
-    
+
     /// Start the animation
     pub fn start(&mut self) {
         self.running = true;
@@ -1118,17 +1158,17 @@ impl KeyframeAnimationState {
         self.current_iteration = 0;
         self.reverse = false;
     }
-    
+
     /// Pause the animation
     pub fn pause(&mut self) {
         self.running = false;
     }
-    
+
     /// Resume the animation
     pub fn resume(&mut self) {
         self.running = true;
     }
-    
+
     /// Reset the animation
     pub fn reset(&mut self) {
         self.current_time = 0;
@@ -1136,46 +1176,48 @@ impl KeyframeAnimationState {
         self.reverse = false;
         self.running = false;
     }
-    
+
     /// Update the animation state with the given delta time
     pub fn update(&mut self, delta_time_ms: u32) -> bool {
         if !self.running {
             return false;
         }
-        
+
         // Handle delay
         if self.current_time < self.animation.delay {
             self.current_time += delta_time_ms;
             if self.current_time < self.animation.delay {
                 return false;
             }
-            
+
             // Adjust time if we went past the delay
             let overflow = self.current_time - self.animation.delay;
             self.current_time = self.animation.delay;
             return self.update(overflow);
         }
-        
+
         // Update current time
         self.current_time += delta_time_ms;
-        
+
         // Check if animation completed
         let effective_time = self.current_time - self.animation.delay;
         let duration = self.animation.duration;
-        
+
         if effective_time >= duration {
             // Handle completion
-            if self.animation.repeat && (self.animation.repeat_count.is_none() || 
-                                       self.current_iteration + 1 < self.animation.repeat_count.unwrap()) {
+            if self.animation.repeat
+                && (self.animation.repeat_count.is_none()
+                    || self.current_iteration + 1 < self.animation.repeat_count.unwrap())
+            {
                 // Continue to next iteration
                 self.current_iteration += 1;
                 self.current_time = self.animation.delay + (effective_time % duration);
-                
+
                 // Handle alternating direction
                 if self.animation.alternate {
                     self.reverse = !self.reverse;
                 }
-                
+
                 return false;
             } else {
                 // Animation fully completed
@@ -1184,33 +1226,33 @@ impl KeyframeAnimationState {
                 return true;
             }
         }
-        
+
         return false;
     }
-    
+
     /// Get the value of a property at the current time
     pub fn get_property_value(&self, property_name: &str) -> Option<f32> {
         if self.animation.keyframes.is_empty() {
             return None;
         }
-        
+
         // Calculate normalized time (0.0 to 1.0)
         let effective_time = self.current_time.saturating_sub(self.animation.delay) as f32;
         let mut normalized_time = effective_time / self.animation.duration as f32;
-        
+
         if normalized_time >= 1.0 {
             normalized_time = 1.0;
         }
-        
+
         // Handle reverse animation
         if self.reverse {
             normalized_time = 1.0 - normalized_time;
         }
-        
+
         // Find the keyframes that bracket the current time
         let mut prev_keyframe = &self.animation.keyframes[0];
         let mut next_keyframe = prev_keyframe;
-        
+
         for keyframe in &self.animation.keyframes {
             if keyframe.offset <= normalized_time {
                 prev_keyframe = keyframe;
@@ -1228,7 +1270,7 @@ impl KeyframeAnimationState {
                 }
             }
         }
-        
+
         // If prev and next are the same, use the last keyframe value
         if prev_keyframe.offset == next_keyframe.offset {
             for (name, value) in &prev_keyframe.properties {
@@ -1238,7 +1280,7 @@ impl KeyframeAnimationState {
             }
             return None;
         }
-        
+
         // Interpolate between keyframes
         let mut prev_value = None;
         for (name, value) in &prev_keyframe.properties {
@@ -1247,7 +1289,7 @@ impl KeyframeAnimationState {
                 break;
             }
         }
-        
+
         let mut next_value = None;
         for (name, value) in &next_keyframe.properties {
             if name == property_name {
@@ -1255,44 +1297,46 @@ impl KeyframeAnimationState {
                 break;
             }
         }
-        
+
         if prev_value.is_none() || next_value.is_none() {
             return prev_value.or(next_value);
         }
-        
+
         // Interpolate using the easing function
-        let segment_position = (normalized_time - prev_keyframe.offset) / 
-                              (next_keyframe.offset - prev_keyframe.offset);
-        
-        let easing = prev_keyframe.easing.unwrap_or(self.animation.default_easing);
+        let segment_position = (normalized_time - prev_keyframe.offset)
+            / (next_keyframe.offset - prev_keyframe.offset);
+
+        let easing = prev_keyframe
+            .easing
+            .unwrap_or(self.animation.default_easing);
         let t = easing.apply(segment_position);
-        
+
         Some(prev_value.unwrap() + (next_value.unwrap() - prev_value.unwrap()) * t)
     }
-    
+
     /// Get the value of a color property at the current time
     pub fn get_color_property_value(&self, property_name: &str) -> Option<[f32; 4]> {
         if self.animation.keyframes.is_empty() {
             return None;
         }
-        
+
         // Calculate normalized time (0.0 to 1.0)
         let effective_time = self.current_time.saturating_sub(self.animation.delay) as f32;
         let mut normalized_time = effective_time / self.animation.duration as f32;
-        
+
         if normalized_time >= 1.0 {
             normalized_time = 1.0;
         }
-        
+
         // Handle reverse animation
         if self.reverse {
             normalized_time = 1.0 - normalized_time;
         }
-        
+
         // Find the keyframes that bracket the current time
         let mut prev_keyframe = &self.animation.keyframes[0];
         let mut next_keyframe = prev_keyframe;
-        
+
         for keyframe in &self.animation.keyframes {
             if keyframe.offset <= normalized_time {
                 prev_keyframe = keyframe;
@@ -1310,7 +1354,7 @@ impl KeyframeAnimationState {
                 }
             }
         }
-        
+
         // If prev and next are the same, use the last keyframe value
         if prev_keyframe.offset == next_keyframe.offset {
             for (name, color) in &prev_keyframe.color_properties {
@@ -1320,7 +1364,7 @@ impl KeyframeAnimationState {
             }
             return None;
         }
-        
+
         // Interpolate between keyframes
         let mut prev_color = None;
         for (name, color) in &prev_keyframe.color_properties {
@@ -1329,7 +1373,7 @@ impl KeyframeAnimationState {
                 break;
             }
         }
-        
+
         let mut next_color = None;
         for (name, color) in &next_keyframe.color_properties {
             if name == property_name {
@@ -1337,21 +1381,23 @@ impl KeyframeAnimationState {
                 break;
             }
         }
-        
+
         if prev_color.is_none() || next_color.is_none() {
             return prev_color.or(next_color);
         }
-        
+
         // Interpolate using the easing function
-        let segment_position = (normalized_time - prev_keyframe.offset) / 
-                              (next_keyframe.offset - prev_keyframe.offset);
-        
-        let easing = prev_keyframe.easing.unwrap_or(self.animation.default_easing);
+        let segment_position = (normalized_time - prev_keyframe.offset)
+            / (next_keyframe.offset - prev_keyframe.offset);
+
+        let easing = prev_keyframe
+            .easing
+            .unwrap_or(self.animation.default_easing);
         let t = easing.apply(segment_position);
-        
+
         let p = prev_color.unwrap();
         let n = next_color.unwrap();
-        
+
         Some([
             p[0] + (n[0] - p[0]) * t,
             p[1] + (n[1] - p[1]) * t,
@@ -1397,27 +1443,27 @@ impl EnhancedAnimationManager {
             keyframe_animation_states: HashMap::new(),
         }
     }
-    
+
     /// Add a standard animation
     pub fn add_animation(&mut self, id: &str, animation: Animation) {
         self.animations.insert(id.to_string(), animation);
     }
-    
+
     /// Add a keyframe animation
     pub fn add_keyframe_animation(&mut self, id: &str, animation: KeyframeAnimation) {
         self.keyframe_animations.insert(id.to_string(), animation);
     }
-    
+
     /// Get a standard animation
     pub fn get_animation(&self, id: &str) -> Option<&Animation> {
         self.animations.get(id)
     }
-    
+
     /// Get a keyframe animation
     pub fn get_keyframe_animation(&self, id: &str) -> Option<&KeyframeAnimation> {
         self.keyframe_animations.get(id)
     }
-    
+
     /// Start a standard animation
     pub fn start_animation(&mut self, id: &str) -> bool {
         if let Some(animation) = self.animations.get(id) {
@@ -1437,11 +1483,12 @@ impl EnhancedAnimationManager {
             false
         }
     }
-    
+
     /// Start a keyframe animation
     pub fn start_keyframe_animation(&mut self, id: &str) -> bool {
         if let Some(animation) = self.keyframe_animations.get(id) {
-            let mut state = if let Some(existing_state) = self.keyframe_animation_states.get_mut(id) {
+            let mut state = if let Some(existing_state) = self.keyframe_animation_states.get_mut(id)
+            {
                 existing_state.animation = animation.clone();
                 existing_state.reset();
                 existing_state
@@ -1456,33 +1503,34 @@ impl EnhancedAnimationManager {
             false
         }
     }
-    
+
     /// Update all animations and return completed animation IDs
     pub fn update(&mut self, elapsed_ms: u32) -> (Vec<String>, Vec<String>) {
         let mut completed_standard = Vec::new();
         let mut completed_keyframe = Vec::new();
-        
+
         // Update standard animations
         for (id, state) in &mut self.animation_states {
             if state.running && state.update(elapsed_ms) {
                 completed_standard.push(id.clone());
             }
         }
-        
+
         // Update keyframe animations
         for (id, state) in &mut self.keyframe_animation_states {
             if state.running && state.update(elapsed_ms) {
                 completed_keyframe.push(id.clone());
             }
         }
-        
+
         (completed_standard, completed_keyframe)
     }
-    
+
     /// Clean up completed animations
     pub fn cleanup(&mut self) {
         self.animation_states.retain(|_, state| state.running);
-        self.keyframe_animation_states.retain(|_, state| state.running);
+        self.keyframe_animation_states
+            .retain(|_, state| state.running);
     }
 }
 
@@ -1515,34 +1563,34 @@ impl AnimationSequence {
     pub fn new() -> Self {
         Self::default()
     }
-    
+
     /// Add an animation to the sequence
     pub fn add_animation(mut self, animation: Animation) -> Self {
         self.animations.push(animation);
         self
     }
-    
+
     /// Set whether to loop the sequence
     pub fn with_loop(mut self, loop_sequence: bool) -> Self {
         self.loop_sequence = loop_sequence;
         self
     }
-    
+
     /// Reset the sequence to the beginning
     pub fn reset(&mut self) {
         self.current_index = 0;
     }
-    
+
     /// Start playing the sequence
     pub fn start(&mut self) {
         self.paused = false;
     }
-    
+
     /// Pause the sequence
     pub fn pause(&mut self) {
         self.paused = true;
     }
-    
+
     /// Resume playing the sequence
     pub fn resume(&mut self) {
         self.paused = false;
@@ -1579,57 +1627,57 @@ impl AnimationSequenceState {
             }
         }
     }
-    
+
     /// Start the animation sequence
     pub fn start(&mut self) {
         if self.sequence.animations.is_empty() {
             return;
         }
-        
+
         self.sequence.paused = false;
         self.completed = false;
         self.sequence.current_index = 0;
         self.current_state = AnimationState::new(self.sequence.animations[0].clone());
         self.current_state.start();
     }
-    
+
     /// Pause the animation sequence
     pub fn pause(&mut self) {
         self.sequence.paused = true;
         self.current_state.pause();
     }
-    
+
     /// Resume the animation sequence
     pub fn resume(&mut self) {
         self.sequence.paused = false;
         self.current_state.resume();
     }
-    
+
     /// Reset the animation sequence
     pub fn reset(&mut self) {
         if self.sequence.animations.is_empty() {
             return;
         }
-        
+
         self.sequence.current_index = 0;
         self.current_state = AnimationState::new(self.sequence.animations[0].clone());
         self.completed = false;
     }
-    
+
     /// Update the animation sequence
     /// Returns true if the entire sequence has completed
     pub fn update(&mut self, delta_time_ms: u32) -> bool {
         if self.sequence.animations.is_empty() || self.sequence.paused || self.completed {
             return self.completed;
         }
-        
+
         // Update the current animation
         let animation_completed = self.current_state.update(delta_time_ms);
-        
+
         // If the current animation is complete, move to the next one
         if animation_completed {
             self.sequence.current_index += 1;
-            
+
             // Check if we've reached the end of the sequence
             if self.sequence.current_index >= self.sequence.animations.len() {
                 if self.sequence.loop_sequence {
@@ -1646,36 +1694,36 @@ impl AnimationSequenceState {
             } else {
                 // Move to the next animation
                 self.current_state = AnimationState::new(
-                    self.sequence.animations[self.sequence.current_index].clone()
+                    self.sequence.animations[self.sequence.current_index].clone(),
                 );
                 self.current_state.start();
             }
         }
-        
+
         false
     }
-    
+
     /// Get the current animation progress (0.0 to 1.0)
     pub fn get_progress(&self) -> f32 {
         if self.sequence.animations.is_empty() {
             return 1.0;
         }
-        
-        let current_progress = self.current_state.current_time as f32 
-            / self.current_state.animation.duration as f32;
-        
+
+        let current_progress =
+            self.current_state.current_time as f32 / self.current_state.animation.duration as f32;
+
         // Calculate overall progress
         let completed_animations = self.sequence.current_index as f32;
         let total_animations = self.sequence.animations.len() as f32;
-        
+
         (completed_animations + current_progress) / total_animations
     }
-    
+
     /// Get the value for a property from the current animation
     pub fn get_value(&self, property: &AnimationProperty) -> f32 {
         self.current_state.get_value(property)
     }
-    
+
     /// Get the color value for a property from the current animation
     pub fn get_color_value(&self, property: &AnimationProperty) -> Option<[f32; 4]> {
         self.current_state.get_color_value(property)
@@ -1699,22 +1747,22 @@ impl SequenceAnimationManager {
             sequence_states: HashMap::new(),
         }
     }
-    
+
     /// Add an animation sequence
     pub fn add_sequence(&mut self, id: &str, sequence: AnimationSequence) {
         self.sequences.insert(id.to_string(), sequence);
     }
-    
+
     /// Get an animation sequence
     pub fn get_sequence(&self, id: &str) -> Option<&AnimationSequence> {
         self.sequences.get(id)
     }
-    
+
     /// Get a mutable animation sequence
     pub fn get_sequence_mut(&mut self, id: &str) -> Option<&mut AnimationSequence> {
         self.sequences.get_mut(id)
     }
-    
+
     /// Start an animation sequence
     pub fn start_sequence(&mut self, id: &str) -> bool {
         if let Some(sequence) = self.sequences.get(id) {
@@ -1727,12 +1775,12 @@ impl SequenceAnimationManager {
             false
         }
     }
-    
+
     /// Stop an animation sequence
     pub fn stop_sequence(&mut self, id: &str) -> bool {
         self.sequence_states.remove(id).is_some()
     }
-    
+
     /// Pause an animation sequence
     pub fn pause_sequence(&mut self, id: &str) -> bool {
         if let Some(state) = self.sequence_states.get_mut(id) {
@@ -1742,7 +1790,7 @@ impl SequenceAnimationManager {
             false
         }
     }
-    
+
     /// Resume an animation sequence
     pub fn resume_sequence(&mut self, id: &str) -> bool {
         if let Some(state) = self.sequence_states.get_mut(id) {
@@ -1752,13 +1800,13 @@ impl SequenceAnimationManager {
             false
         }
     }
-    
+
     /// Update all animation sequences
     /// Returns a list of completed sequence IDs
     pub fn update(&mut self, elapsed_ms: u32) -> Vec<String> {
         let mut completed = Vec::new();
         let keys: Vec<String> = self.sequence_states.keys().cloned().collect();
-        
+
         for id in keys {
             if let Some(state) = self.sequence_states.get_mut(&id) {
                 if state.update(elapsed_ms) {
@@ -1766,10 +1814,10 @@ impl SequenceAnimationManager {
                 }
             }
         }
-        
+
         completed
     }
-    
+
     /// Remove completed sequences
     pub fn cleanup(&mut self) {
         self.sequence_states.retain(|_, state| !state.completed);
@@ -1840,12 +1888,14 @@ impl AnimationBatch {
     /// アニメーションを追加
     pub fn add_animation(&mut self, id: &str, animation: Animation) {
         self.definitions.insert(id.to_string(), animation.clone());
-        self.states.insert(id.to_string(), AnimationState::new(animation));
+        self.states
+            .insert(id.to_string(), AnimationState::new(animation));
     }
 
     /// アニメーションをグループに追加
     pub fn add_to_group(&mut self, group_id: &str, animation_id: &str) {
-        self.groups.entry(group_id.to_string())
+        self.groups
+            .entry(group_id.to_string())
             .or_insert_with(HashSet::new)
             .insert(animation_id.to_string());
     }
@@ -1936,14 +1986,18 @@ impl AnimationBatch {
     }
 
     /// 優先度に基づいてアニメーションを更新
-    pub fn update_with_priority(&mut self, current_time_ms: u128, delta_time_ms: u32) -> Vec<String> {
+    pub fn update_with_priority(
+        &mut self,
+        current_time_ms: u128,
+        delta_time_ms: u32,
+    ) -> Vec<String> {
         // 負荷が高い場合は低優先度のアニメーションをスキップ
         let threshold = self.get_priority_threshold();
         let mut completed = Vec::new();
         let mut active_count = 0;
-        
+
         let start_time = std::time::Instant::now();
-        
+
         // 更新間隔のスロットリングチェック
         if let Some(throttle) = self.throttle_ms {
             if current_time_ms - self.last_update_time < throttle as u128 {
@@ -1951,7 +2005,7 @@ impl AnimationBatch {
                 return completed;
             }
         }
-        
+
         // 優先度に基づいてアニメーションを更新
         for (id, state) in &mut self.states {
             if state.running {
@@ -1959,24 +2013,24 @@ impl AnimationBatch {
                     Some(anim) => anim,
                     None => continue,
                 };
-                
+
                 // 優先度チェック - 閾値未満はスキップ
                 if animation.priority < threshold {
                     continue;
                 }
-                
+
                 active_count += 1;
                 if state.update(delta_time_ms) {
                     completed.push(id.clone());
                 }
             }
         }
-        
+
         // パフォーマンス統計を更新
         let elapsed = start_time.elapsed().as_micros();
         self.update_performance_stats(active_count, elapsed);
         self.last_update_time = current_time_ms;
-        
+
         completed
     }
 
@@ -1984,17 +2038,21 @@ impl AnimationBatch {
     fn update_performance_stats(&mut self, active_count: usize, update_time_us: u128) {
         self.performance_stats.active_animations = active_count;
         self.performance_stats.last_update_time_us = update_time_us;
-        
+
         // 平均更新時間の計算
         self.performance_stats.sample_count += 1;
-        let total = self.performance_stats.avg_update_time_us * (self.performance_stats.sample_count as u128 - 1)
+        let total = self.performance_stats.avg_update_time_us
+            * (self.performance_stats.sample_count as u128 - 1)
             + update_time_us;
-        self.performance_stats.avg_update_time_us = total / self.performance_stats.sample_count as u128;
+        self.performance_stats.avg_update_time_us =
+            total / self.performance_stats.sample_count as u128;
     }
 
     /// 非アクティブなアニメーションをクリーンアップ（オプション）
     pub fn cleanup_inactive(&mut self) {
-        let inactive_ids: Vec<String> = self.states.iter()
+        let inactive_ids: Vec<String> = self
+            .states
+            .iter()
             .filter(|(_, state)| !state.running)
             .map(|(id, _)| id.clone())
             .collect();
@@ -2008,7 +2066,9 @@ impl AnimationBatch {
         }
 
         // 空のグループも削除
-        let empty_groups: Vec<String> = self.groups.iter()
+        let empty_groups: Vec<String> = self
+            .groups
+            .iter()
             .filter(|(_, members)| members.is_empty())
             .map(|(id, _)| id.clone())
             .collect();
@@ -2036,56 +2096,50 @@ impl AnimationValuePool {
     pub fn new() -> Self {
         Self::default()
     }
-    
+
     /// キーに基づいてフロート値の配列を取得または計算
-    pub fn get_or_compute_float_values<F>(
-        &mut self, 
-        key: &str,
-        compute_fn: F, 
-        len: usize
-    ) -> &[f32] 
-    where 
-        F: FnOnce(usize) -> Vec<f32>
+    pub fn get_or_compute_float_values<F>(&mut self, key: &str, compute_fn: F, len: usize) -> &[f32]
+    where
+        F: FnOnce(usize) -> Vec<f32>,
     {
         let now = std::time::Instant::now();
         self.last_access.insert(key.to_string(), now);
-        
+
         self.float_values
             .entry(key.to_string())
             .or_insert_with(|| compute_fn(len))
             .as_slice()
     }
-    
+
     /// キーに基づいてカラー値の配列を取得または計算
     pub fn get_or_compute_color_values<F>(
-        &mut self, 
+        &mut self,
         key: &str,
-        compute_fn: F, 
-        len: usize
-    ) -> &[[f32; 4]] 
-    where 
-        F: FnOnce(usize) -> Vec<[f32; 4]>
+        compute_fn: F,
+        len: usize,
+    ) -> &[[f32; 4]]
+    where
+        F: FnOnce(usize) -> Vec<[f32; 4]>,
     {
         let now = std::time::Instant::now();
         self.last_access.insert(key.to_string(), now);
-        
+
         self.color_values
             .entry(key.to_string())
             .or_insert_with(|| compute_fn(len))
             .as_slice()
     }
-    
+
     /// 古いエントリをクリーンアップ
     pub fn cleanup(&mut self, max_age_secs: u64) {
         let now = std::time::Instant::now();
-        let keys_to_remove: Vec<String> = self.last_access
+        let keys_to_remove: Vec<String> = self
+            .last_access
             .iter()
-            .filter(|(_, &time)| {
-                now.duration_since(time).as_secs() > max_age_secs
-            })
+            .filter(|(_, &time)| now.duration_since(time).as_secs() > max_age_secs)
             .map(|(key, _)| key.clone())
             .collect();
-        
+
         for key in &keys_to_remove {
             self.float_values.remove(key);
             self.color_values.remove(key);
@@ -2098,24 +2152,24 @@ impl AnimationValuePool {
 impl AnimationBatch {
     /// メモリプールを使用してアニメーション値を計算
     pub fn compute_values_with_pool(
-        &mut self, 
-        animation_id: &str, 
+        &mut self,
+        animation_id: &str,
         property: &AnimationProperty,
-        steps: usize
+        steps: usize,
     ) -> Option<&[f32]> {
         let animation = self.definitions.get(animation_id)?;
         let state = self.states.get(animation_id)?;
-        
+
         // ユニークなキャッシュキーを生成
         let cache_key = format!(
-            "{}_{}_{}_{}_{}", 
-            animation_id, 
+            "{}_{}_{}_{}_{}",
+            animation_id,
             format!("{:?}", property),
             animation.duration,
             animation.easing.as_str(),
             steps
         );
-        
+
         // 値を計算する関数
         let compute_fn = |len: usize| -> Vec<f32> {
             let mut values = Vec::with_capacity(len);
@@ -2126,11 +2180,14 @@ impl AnimationBatch {
             }
             values
         };
-        
+
         // プールから値を取得または計算
-        Some(self.value_pool.get_or_compute_float_values(&cache_key, compute_fn, steps))
+        Some(
+            self.value_pool
+                .get_or_compute_float_values(&cache_key, compute_fn, steps),
+        )
     }
-    
+
     /// プールをクリーンアップ（定期的に呼び出すべき）
     pub fn cleanup_pool(&mut self, max_age_secs: u64) {
         self.value_pool.cleanup(max_age_secs);
@@ -2142,34 +2199,16 @@ impl AnimationState {
     /// プロパティと進行度に基づいて内挿値を計算
     pub fn interpolate_value(&self, property: &AnimationProperty, progress: f32) -> f32 {
         match property {
-            AnimationProperty::Opacity(start, end) => {
-                start + (end - start) * progress
-            },
-            AnimationProperty::PositionX(start, end) => {
-                start + (end - start) * progress
-            },
-            AnimationProperty::PositionY(start, end) => {
-                start + (end - start) * progress
-            },
-            AnimationProperty::ScaleX(start, end) => {
-                start + (end - start) * progress
-            },
-            AnimationProperty::ScaleY(start, end) => {
-                start + (end - start) * progress
-            },
-            AnimationProperty::Rotation(start, end) => {
-                start + (end - start) * progress
-            },
-            AnimationProperty::Width(start, end) => {
-                start + (end - start) * progress
-            },
-            AnimationProperty::Height(start, end) => {
-                start + (end - start) * progress
-            },
-            AnimationProperty::Custom(_, start, end) => {
-                start + (end - start) * progress
-            },
+            AnimationProperty::Opacity(start, end) => start + (end - start) * progress,
+            AnimationProperty::PositionX(start, end) => start + (end - start) * progress,
+            AnimationProperty::PositionY(start, end) => start + (end - start) * progress,
+            AnimationProperty::ScaleX(start, end) => start + (end - start) * progress,
+            AnimationProperty::ScaleY(start, end) => start + (end - start) * progress,
+            AnimationProperty::Rotation(start, end) => start + (end - start) * progress,
+            AnimationProperty::Width(start, end) => start + (end - start) * progress,
+            AnimationProperty::Height(start, end) => start + (end - start) * progress,
+            AnimationProperty::Custom(_, start, end) => start + (end - start) * progress,
             _ => 0.0, // Color propertiesには使用できない
         }
     }
-} 
+}

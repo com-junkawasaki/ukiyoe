@@ -12,9 +12,9 @@ use hokusai_core::{App, ElmApp, Message, Model, Update, View};
 use hokusai_pal::{Event, EventLoop, WindowEvent};
 #[cfg(feature = "ui")]
 use hokusai_ui::{
-    Accordion, AlignItems, Button, Color, Container, Dimension, Element, FlexDirection, 
-    JustifyContent, Layout, ListDirection, ListView, Style, StyleProperties, TabContainer, Text,
-    components::DropdownMenu,
+    components::DropdownMenu, Accordion, AlignItems, Button, Color, Container, Dimension, Element,
+    FlexDirection, JustifyContent, Layout, ListDirection, ListView, Style, StyleProperties,
+    TabContainer, Text,
 };
 
 // Import the model and updater from our lib.rs
@@ -249,7 +249,7 @@ fn create_components_demo(model: &CounterModel) -> Element {
                 .padding(20.0)
                 .background_color(Color::rgb(0.95, 0.95, 0.95))
                 .border(1.0, Color::rgb(0.8, 0.8, 0.8))
-                .border_radius(5.0)
+                .border_radius(5.0),
         )
         .with_child(
             Text::new("UI Components Demo").with_style(
@@ -257,78 +257,109 @@ fn create_components_demo(model: &CounterModel) -> Element {
                     .font_size(20.0)
                     .font_weight("bold")
                     .margin_bottom(10.0),
-            )
+            ),
         );
 
     // Create tab container
     let tab_container = TabContainer::new()
-        .with_tab("Information", 
+        .with_tab(
+            "Information",
             Container::new()
                 .with_style(Style::new().padding(15.0))
-                .with_child(Text::new("This demo shows the new TabContainer component.").with_style(Style::new().font_size(16.0)))
-                .with_child(Text::new("You can click on the tabs to switch between content.").with_style(Style::new().font_size(16.0).margin_top(10.0)))
-                .into()
+                .with_child(
+                    Text::new("This demo shows the new TabContainer component.")
+                        .with_style(Style::new().font_size(16.0)),
+                )
+                .with_child(
+                    Text::new("You can click on the tabs to switch between content.")
+                        .with_style(Style::new().font_size(16.0).margin_top(10.0)),
+                )
+                .into(),
         )
-        .with_tab("Counter", 
+        .with_tab(
+            "Counter",
             Container::new()
                 .with_style(Style::new().padding(15.0))
-                .with_child(Text::new(format!("Current count: {}", model.count)).with_style(Style::new().font_size(18.0).font_weight("bold")))
+                .with_child(
+                    Text::new(format!("Current count: {}", model.count))
+                        .with_style(Style::new().font_size(18.0).font_weight("bold")),
+                )
                 .with_child(
                     Container::new()
-                        .with_layout(Layout::new().direction(FlexDirection::Row).spacing(10.0).margin_top(10.0))
+                        .with_layout(
+                            Layout::new()
+                                .direction(FlexDirection::Row)
+                                .spacing(10.0)
+                                .margin_top(10.0),
+                        )
                         .with_child(Button::new("-").on_click(CounterMessage::Decrement))
-                        .with_child(Button::new("+").on_click(CounterMessage::Increment))
+                        .with_child(Button::new("+").on_click(CounterMessage::Increment)),
                 )
-                .into()
+                .into(),
         )
-        .with_tab("History", 
+        .with_tab(
+            "History",
             Container::new()
                 .with_style(Style::new().padding(15.0))
-                .with_child(
-                    if model.history.is_empty() {
-                        Text::new("No history available.").with_style(Style::new().font_size(16.0)).into()
-                    } else {
-                        let mut history_list = Container::new()
-                            .with_layout(Layout::new().direction(FlexDirection::Column).spacing(8.0));
-                        
-                        for (index, &value) in model.history.iter().enumerate() {
-                            let is_current = index == model.history_position;
-                            history_list = history_list.with_child(
-                                Container::new()
-                                    .with_style(
-                                        Style::new()
-                                            .background_color(if is_current {
-                                                Color::rgb(0.2, 0.6, 1.0)
-                                            } else {
-                                                Color::rgb(0.9, 0.9, 0.9)
-                                            })
-                                            .padding(8.0)
-                                            .border_radius(4.0)
-                                    )
-                                    .with_child(Text::new(format!("Step {}: Value {}", index + 1, value)).with_style(
-                                        Style::new().font_size(14.0).color(if is_current {
-                                            Color::rgb(1.0, 1.0, 1.0)
+                .with_child(if model.history.is_empty() {
+                    Text::new("No history available.")
+                        .with_style(Style::new().font_size(16.0))
+                        .into()
+                } else {
+                    let mut history_list = Container::new()
+                        .with_layout(Layout::new().direction(FlexDirection::Column).spacing(8.0));
+
+                    for (index, &value) in model.history.iter().enumerate() {
+                        let is_current = index == model.history_position;
+                        history_list = history_list.with_child(
+                            Container::new()
+                                .with_style(
+                                    Style::new()
+                                        .background_color(if is_current {
+                                            Color::rgb(0.2, 0.6, 1.0)
                                         } else {
-                                            Color::rgb(0.2, 0.2, 0.2)
-                                        }),
-                                    ))
-                            );
-                        }
-                        
-                        Container::new()
-                            .with_child(Text::new("History:").with_style(Style::new().font_size(18.0).font_weight("bold").margin_bottom(10.0)))
-                            .with_child(history_list)
-                            .into()
+                                            Color::rgb(0.9, 0.9, 0.9)
+                                        })
+                                        .padding(8.0)
+                                        .border_radius(4.0),
+                                )
+                                .with_child(
+                                    Text::new(format!("Step {}: Value {}", index + 1, value))
+                                        .with_style(Style::new().font_size(14.0).color(
+                                            if is_current {
+                                                Color::rgb(1.0, 1.0, 1.0)
+                                            } else {
+                                                Color::rgb(0.2, 0.2, 0.2)
+                                            },
+                                        )),
+                                ),
+                        );
                     }
-                )
-                .into()
+
+                    Container::new()
+                        .with_child(
+                            Text::new("History:").with_style(
+                                Style::new()
+                                    .font_size(18.0)
+                                    .font_weight("bold")
+                                    .margin_bottom(10.0),
+                            ),
+                        )
+                        .with_child(history_list)
+                        .into()
+                })
+                .into(),
         )
         .with_active_tab(model.active_tab)
         .with_width(Dimension::Percent(100.0))
         .with_height(Dimension::Pixels(300.0))
-        .with_style(StyleProperties::new().with_attr("border", "1px solid #d0d0d0").with_attr("border-radius", "6px"))
+        .with_style(
+            StyleProperties::new()
+                .with_attr("border", "1px solid #d0d0d0")
+                .with_attr("border-radius", "6px"),
+        )
         .with_on_tab_change("TAB_CHANGED", None);
-    
+
     // Create accordion
     let accordion = Accordion::new()
         .with_item("About this Demo", 
@@ -371,11 +402,21 @@ fn create_components_demo(model: &CounterModel) -> Element {
     // Add components to demo container
     let demo_container = demo_container
         .with_child(
-            Text::new("TabContainer Example:").with_style(Style::new().font_size(16.0).font_weight("bold").margin_top(10.0))
+            Text::new("TabContainer Example:").with_style(
+                Style::new()
+                    .font_size(16.0)
+                    .font_weight("bold")
+                    .margin_top(10.0),
+            ),
         )
         .with_child(tab_container)
         .with_child(
-            Text::new("Accordion Example:").with_style(Style::new().font_size(16.0).font_weight("bold").margin_top(20.0))
+            Text::new("Accordion Example:").with_style(
+                Style::new()
+                    .font_size(16.0)
+                    .font_weight("bold")
+                    .margin_top(20.0),
+            ),
         )
         .with_child(accordion);
 
@@ -388,22 +429,29 @@ fn create_components_demo(model: &CounterModel) -> Element {
         .with_item("Five", "5")
         .with_width(Dimension::Pixels(250.0))
         .with_max_height(Dimension::Pixels(200.0))
-        .with_style(StyleProperties::new()
-            .with_attr("border", "1px solid #d0d0d0")
-            .with_attr("border-radius", "4px")
-            .with_attr("background-color", "#ffffff"))
+        .with_style(
+            StyleProperties::new()
+                .with_attr("border", "1px solid #d0d0d0")
+                .with_attr("border-radius", "4px")
+                .with_attr("background-color", "#ffffff"),
+        )
         .with_on_select("DROPDOWN_SELECTED", None)
         .with_on_toggle("DROPDOWN_TOGGLED", None);
-    
+
     // Add dropdown menu to demo container
     let demo_container = demo_container
         .with_child(
-            Text::new("Dropdown Menu Example:").with_style(Style::new().font_size(16.0).font_weight("bold").margin_top(20.0))
+            Text::new("Dropdown Menu Example:").with_style(
+                Style::new()
+                    .font_size(16.0)
+                    .font_weight("bold")
+                    .margin_top(20.0),
+            ),
         )
         .with_child(
             Container::new()
                 .with_style(Style::new().margin_top(10.0))
-                .with_child(dropdown_menu)
+                .with_child(dropdown_menu),
         );
 
     demo_container.into()
@@ -443,16 +491,28 @@ fn element_to_scene(element: &Element, parent_id: NodeId, scene: &mut Scene) -> 
             "tab-container" => {
                 // Create a container for the tab component
                 node.visual = VisualData::Rectangle {
-                    width: element.get_attribute("width").map(|a| a.to_f64().unwrap_or(300.0)).unwrap_or(300.0),
-                    height: element.get_attribute("height").map(|a| a.to_f64().unwrap_or(200.0)).unwrap_or(200.0),
+                    width: element
+                        .get_attribute("width")
+                        .map(|a| a.to_f64().unwrap_or(300.0))
+                        .unwrap_or(300.0),
+                    height: element
+                        .get_attribute("height")
+                        .map(|a| a.to_f64().unwrap_or(200.0))
+                        .unwrap_or(200.0),
                     color: [0.95, 0.95, 0.95, 1.0],
                 };
             }
             "accordion" => {
                 // Create a container for the accordion component
                 node.visual = VisualData::Rectangle {
-                    width: element.get_attribute("width").map(|a| a.to_f64().unwrap_or(300.0)).unwrap_or(300.0),
-                    height: element.get_attribute("height").map(|a| a.to_f64().unwrap_or(200.0)).unwrap_or(200.0),
+                    width: element
+                        .get_attribute("width")
+                        .map(|a| a.to_f64().unwrap_or(300.0))
+                        .unwrap_or(300.0),
+                    height: element
+                        .get_attribute("height")
+                        .map(|a| a.to_f64().unwrap_or(200.0))
+                        .unwrap_or(200.0),
                     color: [0.95, 0.95, 0.95, 1.0],
                 };
             }

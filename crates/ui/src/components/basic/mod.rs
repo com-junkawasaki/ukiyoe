@@ -1,20 +1,22 @@
 //! Basic UI Components
 //!
-//! This module contains fundamental UI components 
+//! This module contains fundamental UI components
 //! that are used to build more complex components.
 
 use crate::dsl;
 use crate::dsl::{Attribute, Element, Event};
 use crate::layout::{AlignItems, FlexDirection, JustifyContent, Layout};
-use crate::styling::{Border, BorderStyle, Color, Dimension, Spacing, Style, StyleProperties, TextAlign};
+use crate::styling::{
+    Border, BorderStyle, Color, Dimension, Spacing, Style, StyleProperties, TextAlign,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 // Re-export all types
-pub use self::container::*;
 pub use self::button::*;
-pub use self::text::*;
+pub use self::container::*;
 pub use self::layout_types::*;
+pub use self::text::*;
 
 mod layout_types {
     /// Layout type for containers
@@ -67,7 +69,8 @@ mod container {
         }
 
         pub fn with_layout(mut self, layout: Layout) -> Self {
-            self.attributes.push(Attribute::Layout(layout, "".to_string()));
+            self.attributes
+                .push(Attribute::Layout(layout, "".to_string()));
             self
         }
 
@@ -117,7 +120,7 @@ mod container {
 
 mod button {
     use super::*;
-    
+
     /// Button component
     pub struct Button {
         /// Button text
@@ -181,12 +184,12 @@ mod button {
         }
 
         /// Set the click event
-        pub fn on_click<T>(mut self, message: T) -> Self 
+        pub fn on_click<T>(mut self, message: T) -> Self
         where
-            T: Into<String> + Clone
+            T: Into<String> + Clone,
         {
             let event_id = message.into();
-            
+
             self.on_click = Some(Event {
                 name: "click".to_string(),
                 event_id,
@@ -228,8 +231,16 @@ mod button {
     impl From<Button> for Element {
         fn from(button: Button) -> Self {
             let mut container = Element::new("rect")
-                .with_attribute(Attribute::Number("width".to_string(), button.width, "".to_string()))
-                .with_attribute(Attribute::Number("height".to_string(), button.height, "".to_string()))
+                .with_attribute(Attribute::Number(
+                    "width".to_string(),
+                    button.width,
+                    "".to_string(),
+                ))
+                .with_attribute(Attribute::Number(
+                    "height".to_string(),
+                    button.height,
+                    "".to_string(),
+                ))
                 .with_attribute(Attribute::NumberArray(
                     "color".to_string(),
                     vec![
@@ -248,7 +259,11 @@ mod button {
 
             // Add text child
             let text = Element::new("text")
-                .with_attribute(Attribute::String("text".to_string(), button.text, "".to_string()))
+                .with_attribute(Attribute::String(
+                    "text".to_string(),
+                    button.text,
+                    "".to_string(),
+                ))
                 .with_attribute(Attribute::NumberArray(
                     "color".to_string(),
                     vec![
@@ -259,7 +274,11 @@ mod button {
                     ],
                     "".to_string(),
                 ))
-                .with_attribute(Attribute::Number("fontSize".to_string(), 16.0, "".to_string()))
+                .with_attribute(Attribute::Number(
+                    "fontSize".to_string(),
+                    16.0,
+                    "".to_string(),
+                ))
                 .with_attribute(Attribute::Bool("center".to_string(), true, "".to_string()));
 
             // Add as child
@@ -277,7 +296,7 @@ mod button {
 
 mod text {
     use super::*;
-    
+
     /// Text component
     pub struct Text {
         /// Text content
@@ -383,4 +402,4 @@ mod text {
             element
         }
     }
-} 
+}

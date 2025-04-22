@@ -1,4 +1,4 @@
-use crate::dsl::{Element, Attribute};
+use crate::dsl::{Attribute, Element};
 use crate::styling::{Color, Dimension, StyleProperties};
 use std::collections::HashMap;
 
@@ -420,7 +420,10 @@ impl ShaderEffect {
     }
 
     /// カスタムシェーダーエフェクトを作成
-    pub fn custom(shader_name: impl Into<String>, params: HashMap<String, ShaderParamValue>) -> Self {
+    pub fn custom(
+        shader_name: impl Into<String>,
+        params: HashMap<String, ShaderParamValue>,
+    ) -> Self {
         Self {
             effect_type: ShaderEffectType::Custom(shader_name.into()),
             gradient_options: None,
@@ -459,97 +462,94 @@ impl ShaderEffect {
     /// エフェクトをCSSスタイルに変換
     pub fn to_css_style(&self) -> Option<String> {
         match self.effect_type {
-            ShaderEffectType::Gradient => {
-                self.gradient_options.as_ref().map(|opts| {
-                    let gradient_func = match opts.gradient_type {
-                        GradientType::Linear => "linear-gradient",
-                        GradientType::Radial => "radial-gradient",
-                        GradientType::Conic => "conic-gradient",
-                    };
+            ShaderEffectType::Gradient => self.gradient_options.as_ref().map(|opts| {
+                let gradient_func = match opts.gradient_type {
+                    GradientType::Linear => "linear-gradient",
+                    GradientType::Radial => "radial-gradient",
+                    GradientType::Conic => "conic-gradient",
+                };
 
-                    let direction = match &opts.direction {
-                        GradientDirection::Default => String::new(),
-                        GradientDirection::TopToBottom => "to bottom, ".to_string(),
-                        GradientDirection::LeftToRight => "to right, ".to_string(),
-                        GradientDirection::RightToLeft => "to left, ".to_string(),
-                        GradientDirection::BottomToTop => "to top, ".to_string(),
-                        GradientDirection::Angle(angle) => format!("{}deg, ", angle),
-                    };
+                let direction = match &opts.direction {
+                    GradientDirection::Default => String::new(),
+                    GradientDirection::TopToBottom => "to bottom, ".to_string(),
+                    GradientDirection::LeftToRight => "to right, ".to_string(),
+                    GradientDirection::RightToLeft => "to left, ".to_string(),
+                    GradientDirection::BottomToTop => "to top, ".to_string(),
+                    GradientDirection::Angle(angle) => format!("{}deg, ", angle),
+                };
 
-                    let color_stops = opts.color_stops.iter()
-                        .map(|(pos, color)| format!("{} {:.1}%", color.to_css_string(), pos * 100.0))
-                        .collect::<Vec<_>>()
-                        .join(", ");
+                let color_stops = opts
+                    .color_stops
+                    .iter()
+                    .map(|(pos, color)| format!("{} {:.1}%", color.to_css_string(), pos * 100.0))
+                    .collect::<Vec<_>>()
+                    .join(", ");
 
-                    format!("{}({}{})", gradient_func, direction, color_stops)
-                })
-            },
+                format!("{}({}{})", gradient_func, direction, color_stops)
+            }),
             ShaderEffectType::Blur => {
                 self.blur_options.as_ref().map(|opts| {
                     let blur_value = match opts.blur_type {
                         BlurType::Gaussian => format!("blur({}px)", opts.strength),
                         BlurType::Box => format!("blur({}px)", opts.strength),
                         BlurType::Motion(angle) => {
-                            // CSS doesn't have direct motion blur, attempt to approximate 
+                            // CSS doesn't have direct motion blur, attempt to approximate
                             // with a directional blur using SVG filters
                             format!("url(#motionBlur{})", angle)
                         }
                     };
                     blur_value
                 })
-            },
-            ShaderEffectType::Shadow => {
-                self.shadow_options.as_ref().map(|opts| {
-                    let inset_str = if opts.inset { "inset " } else { "" };
-                    format!("{}{:.1}px {:.1}px {:.1}px {:.1}px {}",
-                        inset_str,
-                        opts.offset_x,
-                        opts.offset_y,
-                        opts.blur_radius,
-                        opts.spread_radius,
-                        opts.color.with_alpha(opts.opacity).to_css_string()
-                    )
-                })
-            },
-            ShaderEffectType::ColorAdjust => {
-                self.color_adjust_options.as_ref().map(|opts| {
-                    let mut filters = Vec::new();
-                    
-                    if (opts.brightness - 1.0).abs() > 0.01 {
-                        filters.push(format!("brightness({})", opts.brightness));
-                    }
-                    
-                    if (opts.contrast - 1.0).abs() > 0.01 {
-                        filters.push(format!("contrast({})", opts.contrast));
-                    }
-                    
-                    if (opts.saturation - 1.0).abs() > 0.01 {
-                        filters.push(format!("saturate({})", opts.saturation));
-                    }
-                    
-                    if opts.hue_rotate.abs() > 0.01 {
-                        filters.push(format!("hue-rotate({}deg)", opts.hue_rotate));
-                    }
-                    
-                    if opts.sepia > 0.01 {
-                        filters.push(format!("sepia({})", opts.sepia));
-                    }
-                    
-                    if opts.grayscale > 0.01 {
-                        filters.push(format!("grayscale({})", opts.grayscale));
-                    }
-                    
-                    if opts.invert > 0.01 {
-                        filters.push(format!("invert({})", opts.invert));
-                    }
-                    
-                    if (opts.opacity - 1.0).abs() > 0.01 {
-                        filters.push(format!("opacity({})", opts.opacity));
-                    }
-                    
-                    filters.join(" ")
-                })
-            },
+            }
+            ShaderEffectType::Shadow => self.shadow_options.as_ref().map(|opts| {
+                let inset_str = if opts.inset { "inset " } else { "" };
+                format!(
+                    "{}{:.1}px {:.1}px {:.1}px {:.1}px {}",
+                    inset_str,
+                    opts.offset_x,
+                    opts.offset_y,
+                    opts.blur_radius,
+                    opts.spread_radius,
+                    opts.color.with_alpha(opts.opacity).to_css_string()
+                )
+            }),
+            ShaderEffectType::ColorAdjust => self.color_adjust_options.as_ref().map(|opts| {
+                let mut filters = Vec::new();
+
+                if (opts.brightness - 1.0).abs() > 0.01 {
+                    filters.push(format!("brightness({})", opts.brightness));
+                }
+
+                if (opts.contrast - 1.0).abs() > 0.01 {
+                    filters.push(format!("contrast({})", opts.contrast));
+                }
+
+                if (opts.saturation - 1.0).abs() > 0.01 {
+                    filters.push(format!("saturate({})", opts.saturation));
+                }
+
+                if opts.hue_rotate.abs() > 0.01 {
+                    filters.push(format!("hue-rotate({}deg)", opts.hue_rotate));
+                }
+
+                if opts.sepia > 0.01 {
+                    filters.push(format!("sepia({})", opts.sepia));
+                }
+
+                if opts.grayscale > 0.01 {
+                    filters.push(format!("grayscale({})", opts.grayscale));
+                }
+
+                if opts.invert > 0.01 {
+                    filters.push(format!("invert({})", opts.invert));
+                }
+
+                if (opts.opacity - 1.0).abs() > 0.01 {
+                    filters.push(format!("opacity({})", opts.opacity));
+                }
+
+                filters.join(" ")
+            }),
             ShaderEffectType::Custom(_) => {
                 // Custom shaders might not be directly expressible in CSS
                 None
@@ -560,18 +560,18 @@ impl ShaderEffect {
     /// エフェクトを適用するためのスタイルプロパティを取得
     pub fn to_style_properties(&self) -> StyleProperties {
         let mut style = StyleProperties::new();
-        
+
         match self.effect_type {
             ShaderEffectType::Gradient => {
                 if let Some(css) = self.to_css_style() {
                     style = style.background_image(css);
                 }
-            },
+            }
             ShaderEffectType::Blur => {
                 if let Some(css) = self.to_css_style() {
                     style = style.filter(css);
                 }
-            },
+            }
             ShaderEffectType::Shadow => {
                 if let Some(css) = self.to_css_style() {
                     let shadow_options = self.shadow_options.as_ref().unwrap();
@@ -581,18 +581,19 @@ impl ShaderEffect {
                         style = style.box_shadow(css);
                     }
                 }
-            },
+            }
             ShaderEffectType::ColorAdjust => {
                 if let Some(css) = self.to_css_style() {
                     style = style.filter(css);
                 }
-            },
+            }
             ShaderEffectType::Custom(ref name) => {
                 if let Some(options) = &self.custom_options {
                     // カスタムシェーダーの場合、data属性を使用してシェーダー情報を渡す
-                    let shader_data = format!("{{\"name\":\"{}\",\"strength\":{}}}", name, self.strength);
+                    let shader_data =
+                        format!("{{\"name\":\"{}\",\"strength\":{}}}", name, self.strength);
                     style = style.with_attr("data-shader", &shader_data);
-                    
+
                     // パラメータをシリアライズして渡す（実際のレンダリング時に使用）
                     for (param_name, param_value) in &options.parameters {
                         let value_str = match param_value {
@@ -602,15 +603,18 @@ impl ShaderEffect {
                             ShaderParamValue::Color(v) => v.to_css_string(),
                             ShaderParamValue::Vec2(x, y) => format!("{},{}", x, y),
                             ShaderParamValue::Vec3(x, y, z) => format!("{},{},{}", x, y, z),
-                            ShaderParamValue::Vec4(x, y, z, w) => format!("{},{},{},{}", x, y, z, w),
+                            ShaderParamValue::Vec4(x, y, z, w) => {
+                                format!("{},{},{},{}", x, y, z, w)
+                            }
                             ShaderParamValue::Texture(id) => id.clone(),
                         };
-                        style = style.with_attr(&format!("data-shader-param-{}", param_name), &value_str);
+                        style = style
+                            .with_attr(&format!("data-shader-param-{}", param_name), &value_str);
                     }
                 }
             }
         }
-        
+
         style
     }
 }
@@ -619,16 +623,16 @@ impl ShaderEffect {
 pub trait ShaderEffectExt {
     /// シェーダーエフェクトを適用する
     fn with_shader_effect(self, effect: ShaderEffect) -> Self;
-    
+
     /// 複数のシェーダーエフェクトを適用する
     fn with_shader_effects(self, effects: Vec<ShaderEffect>) -> Self;
-    
+
     /// 線形グラデーションを適用する
     fn with_linear_gradient(self, stops: Vec<(f32, Color)>, direction: GradientDirection) -> Self;
-    
+
     /// ぼかしエフェクトを適用する
     fn with_blur(self, strength: f32) -> Self;
-    
+
     /// 影エフェクトを適用する
     fn with_shadow(self, offset_x: f32, offset_y: f32, blur_radius: f32, color: Color) -> Self;
 }
@@ -637,9 +641,12 @@ impl ShaderEffectExt for Element {
     fn with_shader_effect(self, effect: ShaderEffect) -> Self {
         // エフェクトをスタイルプロパティに変換して適用
         let style_props = effect.to_style_properties();
-        
+
         match self {
-            Element::Container { mut attributes, children } => {
+            Element::Container {
+                mut attributes,
+                children,
+            } => {
                 // StylePropertiesをStyleに変換して追加
                 let mut added = false;
                 for attr in &mut attributes {
@@ -649,36 +656,39 @@ impl ShaderEffectExt for Element {
                         break;
                     }
                 }
-                
+
                 if !added {
                     attributes.push(Attribute::Style(style_props.into()));
                 }
-                
-                Element::Container { attributes, children }
-            },
+
+                Element::Container {
+                    attributes,
+                    children,
+                }
+            }
             // 他の要素タイプの場合も同様に処理
-            _ => self
+            _ => self,
         }
     }
-    
+
     fn with_shader_effects(self, effects: Vec<ShaderEffect>) -> Self {
         // 優先度でエフェクトをソートして順番に適用
         let mut sorted_effects = effects;
         sorted_effects.sort_by_key(|e| e.priority);
-        
-        sorted_effects.into_iter().fold(self, |elem, effect| {
-            elem.with_shader_effect(effect)
-        })
+
+        sorted_effects
+            .into_iter()
+            .fold(self, |elem, effect| elem.with_shader_effect(effect))
     }
-    
+
     fn with_linear_gradient(self, stops: Vec<(f32, Color)>, direction: GradientDirection) -> Self {
         self.with_shader_effect(ShaderEffect::linear_gradient(stops, direction))
     }
-    
+
     fn with_blur(self, strength: f32) -> Self {
         self.with_shader_effect(ShaderEffect::blur(strength, BlurType::Gaussian))
     }
-    
+
     fn with_shadow(self, offset_x: f32, offset_y: f32, blur_radius: f32, color: Color) -> Self {
         self.with_shader_effect(ShaderEffect::shadow(offset_x, offset_y, blur_radius, color))
     }
@@ -686,10 +696,10 @@ impl ShaderEffectExt for Element {
 
 /// シェーダーエフェクトの使用例を作成する関数
 pub fn create_shader_effect_examples() -> Vec<Element> {
-    use crate::dsl::{Container, Text, Style};
-    
+    use crate::dsl::{Container, Style, Text};
+
     let mut examples = Vec::new();
-    
+
     // 1. 線形グラデーションの例
     let linear_gradient_example = Container::new()
         .with_style(
@@ -697,7 +707,7 @@ pub fn create_shader_effect_examples() -> Vec<Element> {
                 .width(200.0)
                 .height(100.0)
                 .margin(10.0)
-                .border_radius(8.0)
+                .border_radius(8.0),
         )
         .with_shader_effect(ShaderEffect::linear_gradient(
             vec![
@@ -705,21 +715,20 @@ pub fn create_shader_effect_examples() -> Vec<Element> {
                 (0.5, Color::rgba(0.4, 0.8, 0.9, 1.0)),
                 (1.0, Color::rgba(0.1, 0.6, 0.9, 1.0)),
             ],
-            GradientDirection::LeftToRight
+            GradientDirection::LeftToRight,
         ))
         .with_child(
-            Text::new("線形グラデーション")
-                .with_style(
-                    Style::new()
-                        .color(Color::rgb(1.0, 1.0, 1.0))
-                        .font_size(16.0)
-                        .padding(10.0)
-                )
+            Text::new("線形グラデーション").with_style(
+                Style::new()
+                    .color(Color::rgb(1.0, 1.0, 1.0))
+                    .font_size(16.0)
+                    .padding(10.0),
+            ),
         )
         .into();
-    
+
     examples.push(linear_gradient_example);
-    
+
     // 2. 放射状グラデーションの例
     let radial_gradient_example = Container::new()
         .with_style(
@@ -727,7 +736,7 @@ pub fn create_shader_effect_examples() -> Vec<Element> {
                 .width(200.0)
                 .height(100.0)
                 .margin(10.0)
-                .border_radius(8.0)
+                .border_radius(8.0),
         )
         .with_shader_effect(ShaderEffect::radial_gradient(
             vec![
@@ -736,21 +745,20 @@ pub fn create_shader_effect_examples() -> Vec<Element> {
                 (1.0, Color::rgba(0.8, 0.2, 0.1, 1.0)),
             ],
             (0.5, 0.5), // 中心
-            0.5 // 半径
+            0.5,        // 半径
         ))
         .with_child(
-            Text::new("放射状グラデーション")
-                .with_style(
-                    Style::new()
-                        .color(Color::rgb(1.0, 1.0, 1.0))
-                        .font_size(16.0)
-                        .padding(10.0)
-                )
+            Text::new("放射状グラデーション").with_style(
+                Style::new()
+                    .color(Color::rgb(1.0, 1.0, 1.0))
+                    .font_size(16.0)
+                    .padding(10.0),
+            ),
         )
         .into();
-    
+
     examples.push(radial_gradient_example);
-    
+
     // 3. ぼかしエフェクトの例
     let blur_example = Container::new()
         .with_style(
@@ -759,7 +767,7 @@ pub fn create_shader_effect_examples() -> Vec<Element> {
                 .height(100.0)
                 .margin(10.0)
                 .border_radius(8.0)
-                .background_color(Color::rgba(0.9, 0.9, 0.9, 1.0))
+                .background_color(Color::rgba(0.9, 0.9, 0.9, 1.0)),
         )
         .with_child(
             Text::new("ぼかしエフェクト")
@@ -767,14 +775,14 @@ pub fn create_shader_effect_examples() -> Vec<Element> {
                     Style::new()
                         .color(Color::rgb(0.2, 0.2, 0.2))
                         .font_size(16.0)
-                        .padding(10.0)
+                        .padding(10.0),
                 )
-                .with_shader_effect(ShaderEffect::blur(3.0, BlurType::Gaussian))
+                .with_shader_effect(ShaderEffect::blur(3.0, BlurType::Gaussian)),
         )
         .into();
-    
+
     examples.push(blur_example);
-    
+
     // 4. 影エフェクトの例
     let shadow_example = Container::new()
         .with_style(
@@ -783,32 +791,31 @@ pub fn create_shader_effect_examples() -> Vec<Element> {
                 .height(100.0)
                 .margin(20.0)
                 .border_radius(8.0)
-                .background_color(Color::rgba(1.0, 1.0, 1.0, 1.0))
+                .background_color(Color::rgba(1.0, 1.0, 1.0, 1.0)),
         )
         .with_shader_effect(ShaderEffect::shadow(
-            4.0, // X オフセット
-            4.0, // Y オフセット
-            10.0, // ぼかし半径
-            Color::rgba(0.0, 0.0, 0.0, 0.3) // 影の色
+            4.0,                             // X オフセット
+            4.0,                             // Y オフセット
+            10.0,                            // ぼかし半径
+            Color::rgba(0.0, 0.0, 0.0, 0.3), // 影の色
         ))
         .with_child(
-            Text::new("影エフェクト")
-                .with_style(
-                    Style::new()
-                        .color(Color::rgb(0.2, 0.2, 0.2))
-                        .font_size(16.0)
-                        .padding(10.0)
-                )
+            Text::new("影エフェクト").with_style(
+                Style::new()
+                    .color(Color::rgb(0.2, 0.2, 0.2))
+                    .font_size(16.0)
+                    .padding(10.0),
+            ),
         )
         .into();
-    
+
     examples.push(shadow_example);
-    
+
     // 5. 色調整エフェクトの例
     let mut color_adjust = ColorAdjustOptions::default();
     color_adjust.saturation = 0.2; // 彩度を下げる
     color_adjust.brightness = 1.2; // 明るさを上げる
-    
+
     let color_adjust_example = Container::new()
         .with_style(
             Style::new()
@@ -816,7 +823,7 @@ pub fn create_shader_effect_examples() -> Vec<Element> {
                 .height(100.0)
                 .margin(10.0)
                 .border_radius(8.0)
-                .background_color(Color::rgba(0.8, 0.6, 0.2, 1.0))
+                .background_color(Color::rgba(0.8, 0.6, 0.2, 1.0)),
         )
         .with_shader_effect(ShaderEffect {
             effect_type: ShaderEffectType::ColorAdjust,
@@ -824,18 +831,17 @@ pub fn create_shader_effect_examples() -> Vec<Element> {
             ..Default::default()
         })
         .with_child(
-            Text::new("色調整エフェクト")
-                .with_style(
-                    Style::new()
-                        .color(Color::rgb(1.0, 1.0, 1.0))
-                        .font_size(16.0)
-                        .padding(10.0)
-                )
+            Text::new("色調整エフェクト").with_style(
+                Style::new()
+                    .color(Color::rgb(1.0, 1.0, 1.0))
+                    .font_size(16.0)
+                    .padding(10.0),
+            ),
         )
         .into();
-    
+
     examples.push(color_adjust_example);
-    
+
     examples
 }
 
@@ -846,4 +852,4 @@ mod tests {
     use crate::styling::Style;
 
     // ... existing test code
-} 
+}

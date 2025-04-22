@@ -322,17 +322,16 @@ mod tests {
 mod responsive_layout_tests {
     use super::*;
     use crate::layout::{
-        AlignContent, Breakpoints, FlexDirection, FlexWrap, JustifyContent, Layout, MediaQueryCondition,
-        MediaQueryExpression, MediaQueryFeature, MediaQueryOperator, Orientation, ResponsiveLayout,
+        AlignContent, Breakpoints, FlexDirection, FlexWrap, JustifyContent, Layout,
+        MediaQueryCondition, MediaQueryExpression, MediaQueryFeature, MediaQueryOperator,
+        Orientation, ResponsiveLayout,
     };
     use crate::styling::Dimension;
 
     #[test]
     fn test_responsive_layout_creation() {
         // 基本レイアウトを作成
-        let base_layout = Layout::new()
-            .direction(FlexDirection::Column)
-            .padding(10.0);
+        let base_layout = Layout::new().direction(FlexDirection::Column).padding(10.0);
 
         // レスポンシブレイアウトを作成
         let responsive_layout = ResponsiveLayout::new(base_layout.clone());
@@ -345,9 +344,7 @@ mod responsive_layout_tests {
     #[test]
     fn test_responsive_layout_with_conditions() {
         // 基本レイアウト
-        let base_layout = Layout::new()
-            .direction(FlexDirection::Column)
-            .padding(10.0);
+        let base_layout = Layout::new().direction(FlexDirection::Column).padding(10.0);
 
         // モバイル用レイアウト
         let mobile_layout = Layout::new()
@@ -369,11 +366,11 @@ mod responsive_layout_tests {
 
         // 条件付きレイアウトが正しく追加されていることを確認
         assert_eq!(responsive_layout.conditions.len(), 2);
-        
+
         // モバイル条件
         let (mobile_condition, actual_mobile_layout) = &responsive_layout.conditions[0];
         assert_eq!(actual_mobile_layout, &mobile_layout);
-        
+
         // タブレット条件
         let (tablet_condition, actual_tablet_layout) = &responsive_layout.conditions[1];
         assert_eq!(actual_tablet_layout, &tablet_layout);
@@ -382,19 +379,13 @@ mod responsive_layout_tests {
     #[test]
     fn test_layout_for_viewport() {
         // 基本レイアウト
-        let base_layout = Layout::new()
-            .direction(FlexDirection::Column)
-            .padding(10.0);
+        let base_layout = Layout::new().direction(FlexDirection::Column).padding(10.0);
 
         // モバイル用レイアウト
-        let mobile_layout = Layout::new()
-            .direction(FlexDirection::Column)
-            .padding(5.0);
+        let mobile_layout = Layout::new().direction(FlexDirection::Column).padding(5.0);
 
         // タブレット用レイアウト
-        let tablet_layout = Layout::new()
-            .direction(FlexDirection::Row)
-            .padding(8.0);
+        let tablet_layout = Layout::new().direction(FlexDirection::Row).padding(8.0);
 
         // デスクトップ用レイアウト
         let desktop_layout = Layout::new()
@@ -422,7 +413,10 @@ mod responsive_layout_tests {
         // デスクトップビューポートの場合のレイアウト
         let desktop_result = responsive_layout.get_layout_for_viewport(1200.0, 900.0);
         assert_eq!(desktop_result.direction, Some(FlexDirection::Row));
-        assert_eq!(desktop_result.justify_content, Some(JustifyContent::SpaceAround));
+        assert_eq!(
+            desktop_result.justify_content,
+            Some(JustifyContent::SpaceAround)
+        );
         assert_eq!(desktop_result.align_items, Some(AlignItems::Center));
         assert_eq!(desktop_result.padding[0], Some(Dimension::Pixels(15.0)));
     }
@@ -435,14 +429,18 @@ mod responsive_layout_tests {
 
         // 単純な条件
         let min_width_condition = MediaQueryCondition {
-            first: MediaQueryExpression::Feature(MediaQueryFeature::MinWidth(Dimension::Pixels(800.0))),
+            first: MediaQueryExpression::Feature(MediaQueryFeature::MinWidth(Dimension::Pixels(
+                800.0,
+            ))),
             operator: None,
             second: None,
         };
 
         // AND条件
         let and_condition = MediaQueryCondition {
-            first: MediaQueryExpression::Feature(MediaQueryFeature::MinWidth(Dimension::Pixels(600.0))),
+            first: MediaQueryExpression::Feature(MediaQueryFeature::MinWidth(Dimension::Pixels(
+                600.0,
+            ))),
             operator: Some(MediaQueryOperator::And),
             second: Some(Box::new(MediaQueryExpression::Feature(
                 MediaQueryFeature::MaxWidth(Dimension::Pixels(1000.0)),
@@ -451,7 +449,9 @@ mod responsive_layout_tests {
 
         // OR条件
         let or_condition = MediaQueryCondition {
-            first: MediaQueryExpression::Feature(MediaQueryFeature::MaxWidth(Dimension::Pixels(600.0))),
+            first: MediaQueryExpression::Feature(MediaQueryFeature::MaxWidth(Dimension::Pixels(
+                600.0,
+            ))),
             operator: Some(MediaQueryOperator::Or),
             second: Some(Box::new(MediaQueryExpression::Feature(
                 MediaQueryFeature::MinWidth(Dimension::Pixels(1200.0)),
@@ -460,71 +460,93 @@ mod responsive_layout_tests {
 
         // NOT条件
         let not_condition = MediaQueryCondition {
-            first: MediaQueryExpression::Feature(MediaQueryFeature::MinWidth(Dimension::Pixels(800.0))),
+            first: MediaQueryExpression::Feature(MediaQueryFeature::MinWidth(Dimension::Pixels(
+                800.0,
+            ))),
             operator: Some(MediaQueryOperator::Not),
             second: None,
         };
 
         // 方向条件
         let orientation_condition = MediaQueryCondition {
-            first: MediaQueryExpression::Feature(MediaQueryFeature::Orientation(Orientation::Portrait)),
+            first: MediaQueryExpression::Feature(MediaQueryFeature::Orientation(
+                Orientation::Portrait,
+            )),
             operator: None,
             second: None,
         };
 
         // 条件の評価をテスト
         // 小さいビューポート (500x800)
-        let small_viewport_result1 = responsive_layout.evaluate_condition(&min_width_condition, 500.0, 800.0);
-        let small_viewport_result2 = responsive_layout.evaluate_condition(&and_condition, 500.0, 800.0);
-        let small_viewport_result3 = responsive_layout.evaluate_condition(&or_condition, 500.0, 800.0);
-        let small_viewport_result4 = responsive_layout.evaluate_condition(&not_condition, 500.0, 800.0);
-        let small_viewport_result5 = responsive_layout.evaluate_condition(&orientation_condition, 500.0, 800.0);
+        let small_viewport_result1 =
+            responsive_layout.evaluate_condition(&min_width_condition, 500.0, 800.0);
+        let small_viewport_result2 =
+            responsive_layout.evaluate_condition(&and_condition, 500.0, 800.0);
+        let small_viewport_result3 =
+            responsive_layout.evaluate_condition(&or_condition, 500.0, 800.0);
+        let small_viewport_result4 =
+            responsive_layout.evaluate_condition(&not_condition, 500.0, 800.0);
+        let small_viewport_result5 =
+            responsive_layout.evaluate_condition(&orientation_condition, 500.0, 800.0);
 
         assert!(!small_viewport_result1); // 500 < 800なのでfalse
         assert!(!small_viewport_result2); // 500 < 600なのでfalse
-        assert!(small_viewport_result3);  // 500 < 600なのでtrue
-        assert!(small_viewport_result4);  // 500 < 800なのでtrueを返す
-        assert!(small_viewport_result5);  // height > widthなのでportrait = true
+        assert!(small_viewport_result3); // 500 < 600なのでtrue
+        assert!(small_viewport_result4); // 500 < 800なのでtrueを返す
+        assert!(small_viewport_result5); // height > widthなのでportrait = true
 
         // 中間のビューポート (800x600)
-        let medium_viewport_result1 = responsive_layout.evaluate_condition(&min_width_condition, 800.0, 600.0);
-        let medium_viewport_result2 = responsive_layout.evaluate_condition(&and_condition, 800.0, 600.0);
-        let medium_viewport_result3 = responsive_layout.evaluate_condition(&or_condition, 800.0, 600.0);
-        let medium_viewport_result4 = responsive_layout.evaluate_condition(&not_condition, 800.0, 600.0);
-        let medium_viewport_result5 = responsive_layout.evaluate_condition(&orientation_condition, 800.0, 600.0);
+        let medium_viewport_result1 =
+            responsive_layout.evaluate_condition(&min_width_condition, 800.0, 600.0);
+        let medium_viewport_result2 =
+            responsive_layout.evaluate_condition(&and_condition, 800.0, 600.0);
+        let medium_viewport_result3 =
+            responsive_layout.evaluate_condition(&or_condition, 800.0, 600.0);
+        let medium_viewport_result4 =
+            responsive_layout.evaluate_condition(&not_condition, 800.0, 600.0);
+        let medium_viewport_result5 =
+            responsive_layout.evaluate_condition(&orientation_condition, 800.0, 600.0);
 
-        assert!(medium_viewport_result1);  // 800 >= 800なのでtrue
-        assert!(medium_viewport_result2);  // 800 >= 600 && 800 <= 1000なのでtrue
+        assert!(medium_viewport_result1); // 800 >= 800なのでtrue
+        assert!(medium_viewport_result2); // 800 >= 600 && 800 <= 1000なのでtrue
         assert!(!medium_viewport_result3); // 800 > 600 && 800 < 1200なのでfalse
         assert!(!medium_viewport_result4); // 800 >= 800なのでfalse
         assert!(!medium_viewport_result5); // width > heightなのでportrait = false
 
         // 大きいビューポート (1500x900)
-        let large_viewport_result1 = responsive_layout.evaluate_condition(&min_width_condition, 1500.0, 900.0);
-        let large_viewport_result2 = responsive_layout.evaluate_condition(&and_condition, 1500.0, 900.0);
-        let large_viewport_result3 = responsive_layout.evaluate_condition(&or_condition, 1500.0, 900.0);
-        let large_viewport_result4 = responsive_layout.evaluate_condition(&not_condition, 1500.0, 900.0);
+        let large_viewport_result1 =
+            responsive_layout.evaluate_condition(&min_width_condition, 1500.0, 900.0);
+        let large_viewport_result2 =
+            responsive_layout.evaluate_condition(&and_condition, 1500.0, 900.0);
+        let large_viewport_result3 =
+            responsive_layout.evaluate_condition(&or_condition, 1500.0, 900.0);
+        let large_viewport_result4 =
+            responsive_layout.evaluate_condition(&not_condition, 1500.0, 900.0);
 
-        assert!(large_viewport_result1);  // 1500 > 800なのでtrue
+        assert!(large_viewport_result1); // 1500 > 800なのでtrue
         assert!(!large_viewport_result2); // 1500 > 1000なのでfalse
-        assert!(large_viewport_result3);  // 1500 > 1200なのでtrue
+        assert!(large_viewport_result3); // 1500 > 1200なのでtrue
         assert!(!large_viewport_result4); // 1500 > 800なのでfalse
     }
 
     #[test]
     fn test_predefined_breakpoints() {
         // 基本レイアウト
-        let base_layout = Layout::new()
-            .direction(FlexDirection::Column)
-            .padding(10.0);
+        let base_layout = Layout::new().direction(FlexDirection::Column).padding(10.0);
 
         // レスポンシブレイアウトを作成
         let responsive_layout = ResponsiveLayout::new(base_layout)
             .with_condition(Breakpoints::mobile(), Layout::new().padding(5.0))
             .with_condition(Breakpoints::tablet(), Layout::new().padding(8.0))
             .with_condition(Breakpoints::desktop(), Layout::new().padding(15.0))
-            .with_condition(Breakpoints::portrait(), Layout::new().direction(FlexDirection::Column))
-            .with_condition(Breakpoints::landscape(), Layout::new().direction(FlexDirection::Row));
+            .with_condition(
+                Breakpoints::portrait(),
+                Layout::new().direction(FlexDirection::Column),
+            )
+            .with_condition(
+                Breakpoints::landscape(),
+                Layout::new().direction(FlexDirection::Row),
+            );
 
         // モバイルビューポートの場合のレイアウト
         let mobile_result = responsive_layout.get_layout_for_viewport(400.0, 800.0);
@@ -557,28 +579,29 @@ mod responsive_layout_tests {
             .gap(8.0);
 
         // レスポンシブレイアウトを作成
-        let responsive_layout = ResponsiveLayout::new(base_layout.clone())
-            .with_condition(
-                MediaQueryCondition {
-                    first: MediaQueryExpression::Feature(MediaQueryFeature::MinWidth(Dimension::Pixels(800.0))),
-                    operator: None,
-                    second: None,
-                },
-                overlay_layout.clone(),
-            );
+        let responsive_layout = ResponsiveLayout::new(base_layout.clone()).with_condition(
+            MediaQueryCondition {
+                first: MediaQueryExpression::Feature(MediaQueryFeature::MinWidth(
+                    Dimension::Pixels(800.0),
+                )),
+                operator: None,
+                second: None,
+            },
+            overlay_layout.clone(),
+        );
 
         // マージ結果を確認
         let result = responsive_layout.get_layout_for_viewport(1000.0, 800.0);
 
         // 方向はベースレイアウトから継承
         assert_eq!(result.direction, Some(FlexDirection::Column));
-        
+
         // justify_contentはオーバーレイレイアウトから取得
         assert_eq!(result.justify_content, Some(JustifyContent::Center));
-        
+
         // paddingはオーバーレイレイアウトのものが優先される
         assert_eq!(result.padding[0], Some(Dimension::Pixels(15.0)));
-        
+
         // gapもオーバーレイレイアウトのものが優先される
         assert_eq!(result.gap, Some(Dimension::Pixels(8.0)));
     }

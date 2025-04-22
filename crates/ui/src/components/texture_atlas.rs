@@ -315,13 +315,11 @@ impl TextureAtlas {
 
     /// テクスチャUV座標を取得（0.0-1.0の範囲の正規化された座標）
     pub fn get_texture_uv(&self, id: &str) -> Option<Rect> {
-        self.entries.get(id).map(|entry| {
-            Rect {
-                x: entry.rect.x / self.width as f32,
-                y: entry.rect.y / self.height as f32,
-                width: entry.rect.width / self.width as f32,
-                height: entry.rect.height / self.height as f32,
-            }
+        self.entries.get(id).map(|entry| Rect {
+            x: entry.rect.x / self.width as f32,
+            y: entry.rect.y / self.height as f32,
+            width: entry.rect.width / self.width as f32,
+            height: entry.rect.height / self.height as f32,
         })
     }
 
@@ -329,18 +327,22 @@ impl TextureAtlas {
     pub fn dump_state(&self) -> String {
         let mut result = format!("テクスチャアトラス {}x{}\n", self.width, self.height);
         result.push_str("登録テクスチャ:\n");
-        
+
         for (id, entry) in &self.entries {
-            result.push_str(&format!("  {} - 位置: ({:.1}, {:.1}) サイズ: {:.1}x{:.1}\n",
-                id, entry.rect.x, entry.rect.y, entry.rect.width, entry.rect.height));
+            result.push_str(&format!(
+                "  {} - 位置: ({:.1}, {:.1}) サイズ: {:.1}x{:.1}\n",
+                id, entry.rect.x, entry.rect.y, entry.rect.width, entry.rect.height
+            ));
         }
-        
+
         result.push_str("空き領域:\n");
         for (i, rect) in self.free_rects.iter().enumerate() {
-            result.push_str(&format!("  #{} - 位置: ({:.1}, {:.1}) サイズ: {:.1}x{:.1}\n",
-                i, rect.x, rect.y, rect.width, rect.height));
+            result.push_str(&format!(
+                "  #{} - 位置: ({:.1}, {:.1}) サイズ: {:.1}x{:.1}\n",
+                i, rect.x, rect.y, rect.width, rect.height
+            ));
         }
-        
+
         result
     }
 }
@@ -398,7 +400,7 @@ impl TextureAtlasManager {
         }
 
         let mut atlases = self.atlases.lock().unwrap();
-        
+
         // アトラスが一つもなければ作成
         if atlases.is_empty() && self.auto_create {
             atlases.push(TextureAtlas::new(self.default_size.0, self.default_size.1));
@@ -421,7 +423,7 @@ impl TextureAtlasManager {
                 Ok(entry) => {
                     atlases.push(new_atlas);
                     Ok((index, entry))
-                },
+                }
                 Err(e) => Err(format!("新しいアトラスにも追加できませんでした: {}", e)),
             }
         } else {
@@ -480,10 +482,16 @@ impl TextureAtlasManager {
                 if let Ok(_) = new_atlas.add_texture(&texture) {
                     atlases.push(new_atlas);
                 } else {
-                    return Err(format!("テクスチャ '{}' をアトラスに配置できません", texture.id));
+                    return Err(format!(
+                        "テクスチャ '{}' をアトラスに配置できません",
+                        texture.id
+                    ));
                 }
             } else if !placed {
-                return Err(format!("テクスチャ '{}' をアトラスに配置できません", texture.id));
+                return Err(format!(
+                    "テクスチャ '{}' をアトラスに配置できません",
+                    texture.id
+                ));
             }
         }
 
@@ -503,14 +511,15 @@ pub fn texture_atlas_example() {
     println!("アトラス #{} を作成しました", atlas_index);
 
     // テクスチャを追加
-    let texture1 = TextureInfo::new("texture1", 64, 64)
-        .with_metadata("type", "sprite");
-    
+    let texture1 = TextureInfo::new("texture1", 64, 64).with_metadata("type", "sprite");
+
     match manager.add_texture(texture1) {
         Ok((atlas_idx, entry)) => {
-            println!("テクスチャを追加しました: アトラス #{}, 位置: ({}, {})",
-                atlas_idx, entry.rect.x, entry.rect.y);
-        },
+            println!(
+                "テクスチャを追加しました: アトラス #{}, 位置: ({}, {})",
+                atlas_idx, entry.rect.x, entry.rect.y
+            );
+        }
         Err(e) => {
             println!("テクスチャの追加に失敗しました: {}", e);
         }
@@ -520,7 +529,7 @@ pub fn texture_atlas_example() {
     for i in 2..=20 {
         let size = 16 + (i % 5) * 16; // いろいろなサイズ
         let texture = TextureInfo::new(format!("texture{}", i), size, size);
-        
+
         if let Ok((atlas_idx, _)) = manager.add_texture(texture) {
             println!("テクスチャ {} をアトラス #{} に追加しました", i, atlas_idx);
         }
@@ -533,8 +542,10 @@ pub fn texture_atlas_example() {
 
     // テクスチャの配置情報を取得
     if let Some((atlas_idx, entry)) = manager.find_texture("texture5") {
-        println!("テクスチャ5の配置: アトラス #{}, UV: ({:.2}, {:.2}, {:.2}, {:.2})",
-            atlas_idx, entry.rect.x, entry.rect.y, entry.rect.width, entry.rect.height);
+        println!(
+            "テクスチャ5の配置: アトラス #{}, UV: ({:.2}, {:.2}, {:.2}, {:.2})",
+            atlas_idx, entry.rect.x, entry.rect.y, entry.rect.width, entry.rect.height
+        );
     }
 
     // アトラスの状態をダンプ
@@ -550,4 +561,4 @@ pub struct Rect {
     pub y: f32,
     pub width: f32,
     pub height: f32,
-} 
+}

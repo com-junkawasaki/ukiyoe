@@ -643,7 +643,7 @@ impl Element {
             Element::Custom { attributes, .. } => attributes,
         }
     }
-    
+
     /// Get a mutable reference to the attributes of this element
     pub fn get_attributes_mut(&mut self) -> &mut Vec<Attribute> {
         match self {

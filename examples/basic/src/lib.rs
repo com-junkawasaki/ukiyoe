@@ -116,7 +116,8 @@ impl Update<CounterModel, CounterMessage> for CounterUpdater {
             }
             CounterMessage::ToggleSection(section_index) => {
                 if section_index < &new_model.expanded_sections.len() {
-                    new_model.expanded_sections[*section_index] = !new_model.expanded_sections[*section_index];
+                    new_model.expanded_sections[*section_index] =
+                        !new_model.expanded_sections[*section_index];
                     new_model.last_action = Some(format!("Toggled Section {}", section_index));
                 }
             }
@@ -128,4 +129,4 @@ impl Update<CounterModel, CounterMessage> for CounterUpdater {
 
         Ok(new_model)
     }
-} 
+}
