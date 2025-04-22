@@ -18,10 +18,10 @@ members = [
 ]
 
 [workspace.dependencies]
-gftd_backends = { path = "crates/backends" }
-gftd_core = { path = "crates/core" }
-gftd_pal = { path = "crates/pal" }
-gftd_ui = { path = "crates/ui" }
+hokusai_backends = { path = "crates/backends" }
+hokusai_core = { path = "crates/core" }
+hokusai_pal = { path = "crates/pal" }
+hokusai_ui = { path = "crates/ui" }
 anyhow = "1.0"
 log = "0.4"
 glam = "0.24"
