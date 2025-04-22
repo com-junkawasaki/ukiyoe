@@ -104,7 +104,7 @@ pub fn create_styled_list_view() -> Element {
     list_view = list_view
         .with_padding(Spacing::All(16.0))
         .with_item_gap(12.0)
-        .with_style(style);
+        .with_style(style.into());
 
     // Convert to Element
     list_view.into()
@@ -230,7 +230,7 @@ pub fn list_view_demo_app() -> Element {
     let mut container = Container::new().with_style(
         StyleProperties::new()
             .with_attr("padding", "20px")
-            .with_attr("gap", "30px"),
+            .with_attr("gap", "30px").into(),
     );
 
     // Add a title

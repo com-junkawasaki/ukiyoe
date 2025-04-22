@@ -588,9 +588,12 @@ impl Element {
             | Element::Select { attributes, .. }
             | Element::GridContainer { attributes, .. }
             | Element::Modal { attributes, .. }
+            | Element::TabContainer { attributes, .. }
+            | Element::Accordion { attributes, .. }
+            | Element::ListView { attributes, .. }
             | Element::Custom { attributes, .. } => {
                 attributes.push(attr);
-            } // _ => {} // No attributes for other types? Add if needed
+            }
         }
         self
     }
@@ -605,6 +608,8 @@ impl Element {
             | Element::RadioButton { events, .. }
             | Element::Select { events, .. }
             | Element::Modal { events, .. }
+            | Element::TabContainer { events, .. }
+            | Element::Accordion { events, .. }
             | Element::Custom { events, .. } => {
                 events.push(event);
             }
@@ -618,8 +623,12 @@ impl Element {
         match &mut self {
             Element::Container { children, .. }
             | Element::GridContainer { children, .. }
-            | Element::Custom { children, .. } => {
+            | Element::Custom { children, .. }
+            | Element::ListView { children, .. } => {
                 children.push(child.into());
+            }
+            Element::Modal { content, .. } => {
+                content.push(child.into());
             }
             _ => {} // Add default arm for elements without children
         }
@@ -631,8 +640,12 @@ impl Element {
         match &mut self {
             Element::Container { children, .. }
             | Element::GridContainer { children, .. }
-            | Element::Custom { children, .. } => {
+            | Element::Custom { children, .. }
+            | Element::ListView { children, .. } => {
                 children.append(&mut new_children);
+            }
+            Element::Modal { content, .. } => {
+                content.append(&mut new_children);
             }
             _ => {} // Add default arm for elements without children
         }

@@ -203,11 +203,11 @@ pub fn create_combined_example() -> Element {
                 .with_attr("padding", "20px")
                 .with_attr("display", "flex")
                 .with_attr("flex-direction", "column")
-                .with_attr("gap", "30px"),
+                .with_attr("gap", "30px").into(),
         )
         .with_child(
             Text::new("Tabs and Accordion Components")
-                .with_style(Style::new().font_size(24.0).font_weight("bold")),
+                .with_style(Style::new().font_size(24.0).font_weight_name("bold")),
         )
         .with_child(
             Text::new("Tab Container Example:")
@@ -257,13 +257,13 @@ pub fn tab_accordion_demo_app(model: &TabAccordionModel) -> Element {
                 .with_attr("max-width", "800px")
                 .with_attr("margin", "0 auto")
                 .with_attr("background-color", "#f5f5f5")
-                .with_attr("border-radius", "8px"),
+                .with_attr("border-radius", "8px").into(),
         )
         .with_child(
             Text::new("Tab and Accordion Demo").with_style(
                 Style::new()
                     .font_size(24.0)
-                    .font_weight("bold")
+                    .font_weight_name("bold")
                     .margin_bottom(20.0),
             ),
         );
@@ -278,7 +278,7 @@ pub fn tab_accordion_demo_app(model: &TabAccordionModel) -> Element {
         ("Examples", 
             Container::new()
                 .with_style(Style::new().gap(20.0))
-                .with_child(Text::new("Here are some example uses:").with_style(Style::new().font_weight("bold")))
+                .with_child(Text::new("Here are some example uses:").with_style(Style::new().font_weight_name("bold")))
                 .with_child(Text::new("• Navigation between pages"))
                 .with_child(Text::new("• Settings panels"))
                 .with_child(Text::new("• User profiles"))

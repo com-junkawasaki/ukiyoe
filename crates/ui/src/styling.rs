@@ -381,9 +381,63 @@ impl StyleProperties {
                     Attribute::Number("max-width".to_string(), value.into(), "%".to_string()),
                 );
             }
-            _ => {}
+            _ => {
+                self.0.insert(
+                    "max-width".to_string(),
+                    Attribute::String("max-width".to_string(), dimension.to_string(), "".to_string()),
+                );
+            }
         }
         self
+    }
+
+    pub fn width(mut self, dimension: Dimension) -> Self {
+        match dimension {
+            Dimension::Pixels(value) => {
+                self.0.insert(
+                    "width".to_string(),
+                    Attribute::Number("width".to_string(), value.into(), "px".to_string()),
+                );
+            }
+            Dimension::Percent(value) => {
+                self.0.insert(
+                    "width".to_string(),
+                    Attribute::Number("width".to_string(), value.into(), "%".to_string()),
+                );
+            }
+            _ => {
+                self.0.insert(
+                    "width".to_string(),
+                    Attribute::String("width".to_string(), dimension.to_string(), "".to_string()),
+                );
+            }
+        }
+        self
+    }
+
+    pub fn margin_left(mut self, value: impl Into<String>) -> Self {
+        let value = value.into();
+        self.0.insert(
+            "margin-left".to_string(),
+            Attribute::String("margin-left".to_string(), value, "".to_string()),
+        );
+        self
+    }
+
+    pub fn to_inline_style(&self) -> String {
+        let mut result = String::new();
+        for (key, value) in self.0.iter() {
+            match value {
+                Attribute::String(_, val, _) => {
+                    result.push_str(&format!("{}:{};", key, val));
+                }
+                Attribute::Number(_, val, unit) => {
+                    result.push_str(&format!("{}:{}{};", key, val, unit));
+                }
+                _ => {} // Skip other attribute types
+            }
+        }
+        result
     }
 }
 

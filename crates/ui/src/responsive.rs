@@ -50,7 +50,7 @@ impl Breakpoint {
 }
 
 /// メディアクエリの方向
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MediaQueryDirection {
     /// 指定サイズ以上
     Min,
@@ -249,7 +249,7 @@ impl ResponsiveStyleSet {
             &sorted_queries.len().to_string(),
         );
 
-        Attribute::Style(style.into())
+        Attribute::Style(style.into(), "".to_string())
     }
 }
 
@@ -320,7 +320,7 @@ impl Component for ResponsiveContainer {
         // ベースのコンテナにレスポンシブスタイル属性を追加
         let mut base = self.base;
         base = match style_attr {
-            Attribute::Style(style) => base.with_style(style),
+            Attribute::Style(style, _) => base.with_style(style),
             _ => base, // これは起こらないはず
         };
 

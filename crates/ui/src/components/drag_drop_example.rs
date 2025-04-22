@@ -139,7 +139,7 @@ pub fn draggable_example() -> Element {
     container
         .with_child(
             Text::new("ドラッグ＆ドロップの例")
-                .with_style(Style::new().font_size(18.0).font_weight("bold"))
+                .with_style(Style::new().font_size(18.0).font_weight(700))
                 .into(),
         )
         .with_child(
@@ -435,7 +435,7 @@ pub fn sortable_list_example() -> Element {
     container
         .with_child(
             Text::new("ソート可能なリストの例")
-                .with_style(Style::new().font_size(18.0).font_weight("bold"))
+                .with_style(Style::new().font_size(18.0).font_weight(700))
                 .into(),
         )
         .with_child(
@@ -485,7 +485,8 @@ pub fn multi_selection_drag_example() -> Element {
                 .height(500.0)
                 .padding(20.0)
                 .background_color(Color::rgb(0.95, 0.95, 0.95))
-                .border(1.0, Color::rgb(0.8, 0.8, 0.8))
+                .border_width(1.0)
+                .border_color(Color::rgb(0.8, 0.8, 0.8))
                 .border_radius(5.0),
         );
 
@@ -596,12 +597,14 @@ pub fn multi_selection_drag_example() -> Element {
     .with_drop_allowed_style(
         Style::new()
             .background_color(Color::rgb(0.8, 1.0, 0.8))
-            .border(2.0, Color::rgb(0.0, 0.8, 0.0)),
+            .border_width(2.0)
+            .border_color(Color::rgb(0.0, 0.8, 0.0)),
     )
     .with_drop_denied_style(
         Style::new()
             .background_color(Color::rgb(1.0, 0.8, 0.8))
-            .border(2.0, Color::rgb(0.8, 0.0, 0.0)),
+            .border_width(2.0)
+            .border_color(Color::rgb(0.8, 0.0, 0.0)),
     )
     .on_drop("DROP_SELECTION");
 
@@ -609,7 +612,7 @@ pub fn multi_selection_drag_example() -> Element {
     container
         .with_child(
             Text::new("複数選択ドラッグ＆ドロップの例")
-                .with_style(Style::new().font_size(18.0).font_weight("bold"))
+                .with_style(Style::new().font_size(18.0).font_weight(700))
                 .into(),
         )
         .with_child(
