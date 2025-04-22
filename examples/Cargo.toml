@@ -17,13 +17,15 @@ tokio = { workspace = true }
 # Optional dependencies
 hokusai-renderer = { path = "../crates/renderer", optional = true }
 hokusai-dsl = { path = "../crates/dsl", optional = true }
+hokusai-ui = { path = "../crates/ui", optional = true }
 
 # Features
 [features]
 default = []
 renderer = ["hokusai-renderer"]
 dsl = ["hokusai-dsl", "renderer"]
-all = ["renderer", "dsl"]
+ui = ["hokusai-ui", "renderer"]
+all = ["renderer", "dsl", "ui"]
 
 # Basic example - only uses core
 [[example]]
@@ -39,4 +41,10 @@ path = "src/desktop.rs"
 [[example]]
 name = "triangle"
 path = "src/triangle.rs"
-required-features = ["all"] 
+required-features = ["all"]
+
+# UI example - demonstrates TSX, CSS, and Tailwind rendering
+[[example]]
+name = "ui_example"
+path = "src/ui_example.rs"
+required-features = ["ui"] 

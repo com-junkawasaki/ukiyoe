@@ -1,0 +1,38 @@
+/* Custom CSS styles that complement Tailwind */
+
+/* Animation for elements with custom-animation class */
+.custom-animation {
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% { opacity: 1; }
+  50% { opacity: 0.5; }
+  100% { opacity: 1; }
+}
+
+/* Custom accent color */
+.hokusai-accent {
+  color: #ff6b6b;
+  font-weight: bold;
+}
+
+/* Custom responsive styles */
+@media (max-width: 640px) {
+  .hokusai-card {
+    flex-direction: column;
+    padding: 1rem;
+  }
+  
+  .hokusai-card img {
+    margin-bottom: 0.5rem;
+  }
+}
+
+/* Optional dark mode support */
+@media (prefers-color-scheme: dark) {
+  .dark-mode-support {
+    background-color: #1f2937;
+    color: #f9fafb;
+  }
+} 

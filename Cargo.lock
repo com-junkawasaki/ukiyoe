@@ -966,6 +966,7 @@ dependencies = [
  "hokusai-core",
  "hokusai-dsl",
  "hokusai-renderer",
+ "hokusai-ui",
  "log",
  "pollster",
  "tokio",
