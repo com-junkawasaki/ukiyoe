@@ -1,17 +1,17 @@
 #[cfg(feature = "ui")]
 use anyhow::Result;
 #[cfg(feature = "ui")]
-use gftd_backends::{common::RenderBackend as RenderBackendTrait, RenderBackend};
+use hokusai_backends::{common::RenderBackend as RenderBackendTrait, RenderBackend};
 #[cfg(feature = "ui")]
-use gftd_core::renderer::RenderContext;
+use hokusai_core::renderer::RenderContext;
 #[cfg(feature = "ui")]
-use gftd_core::scene::{NodeId, Scene, VisualData};
+use hokusai_core::scene::{NodeId, Scene, VisualData};
 #[cfg(feature = "ui")]
-use gftd_core::{App, ElmApp, Message, Model, Update, View};
+use hokusai_core::{App, ElmApp, Message, Model, Update, View};
 #[cfg(feature = "ui")]
-use gftd_pal::{Event, EventLoop, WindowEvent};
+use hokusai_pal::{Event, EventLoop, WindowEvent};
 #[cfg(feature = "ui")]
-use gftd_ui::{
+use hokusai_ui::{
     Accordion, AlignItems, Button, Color, Container, Dimension, Element, FlexDirection, 
     JustifyContent, Layout, ListDirection, ListView, Style, StyleProperties, TabContainer, Text,
     components::DropdownMenu,
@@ -19,7 +19,7 @@ use gftd_ui::{
 
 // Import the model and updater from our lib.rs
 #[cfg(feature = "ui")]
-use gftd_basic_example::{CounterMessage, CounterModel, CounterUpdater};
+use hokusai_basic_example::{CounterMessage, CounterModel, CounterUpdater};
 
 #[cfg(feature = "ui")]
 use std::sync::{Arc, Mutex};
@@ -511,13 +511,13 @@ fn main() -> Result<()> {
     }
 
     // Initialize platform abstraction layer
-    gftd_pal::init()?;
+    hokusai_pal::init()?;
 
     // Create window and event loop
-    let (window, event_loop) = gftd_pal::create_window("GFTD Counter Example", 800, 600)?;
+    let (window, event_loop) = hokusai_pal::create_window("GFTD Counter Example", 800, 600)?;
 
     // Create backend
-    let mut backend = gftd_backends::create_backend()?;
+    let mut backend = hokusai_backends::create_backend()?;
     backend.init()?;
 
     // Create render target
@@ -614,27 +614,27 @@ fn main() -> Result<()> {
             } => {
                 if let Some(key_code) = input.virtual_keycode {
                     match key_code {
-                        gftd_pal::VirtualKeyCode::Up => {
+                        hokusai_pal::VirtualKeyCode::Up => {
                             let mut app = app_clone.lock().unwrap();
                             let _ = app.dispatch(&CounterMessage::Increment);
                         }
-                        gftd_pal::VirtualKeyCode::Down => {
+                        hokusai_pal::VirtualKeyCode::Down => {
                             let mut app = app_clone.lock().unwrap();
                             let _ = app.dispatch(&CounterMessage::Decrement);
                         }
-                        gftd_pal::VirtualKeyCode::R => {
+                        hokusai_pal::VirtualKeyCode::R => {
                             let mut app = app_clone.lock().unwrap();
                             let _ = app.dispatch(&CounterMessage::Reset);
                         }
-                        gftd_pal::VirtualKeyCode::Z => {
+                        hokusai_pal::VirtualKeyCode::Z => {
                             let mut app = app_clone.lock().unwrap();
                             let _ = app.dispatch(&CounterMessage::Undo);
                         }
-                        gftd_pal::VirtualKeyCode::Y => {
+                        hokusai_pal::VirtualKeyCode::Y => {
                             let mut app = app_clone.lock().unwrap();
                             let _ = app.dispatch(&CounterMessage::Redo);
                         }
-                        gftd_pal::VirtualKeyCode::S => {
+                        hokusai_pal::VirtualKeyCode::S => {
                             let mut app = app_clone.lock().unwrap();
                             let _ = app.dispatch(&CounterMessage::ToggleStats);
                         }
@@ -646,8 +646,8 @@ fn main() -> Result<()> {
                 event: WindowEvent::MouseInput { state, button, .. },
                 ..
             } => {
-                if state == gftd_pal::ElementState::Released
-                    && button == gftd_pal::MouseButton::Left
+                if state == hokusai_pal::ElementState::Released
+                    && button == hokusai_pal::MouseButton::Left
                 {
                     // Handle mouse clicks (would check against scene nodes in a real app)
                 }

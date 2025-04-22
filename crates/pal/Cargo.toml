@@ -1,5 +1,5 @@
 [package]
-name = "gftd-pal"
+name = "hokusai-pal"
 version = "0.1.0"
 edition = "2021"
 authors = ["GFTD Team"]

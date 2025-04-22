@@ -1,5 +1,5 @@
-use gftd_ui::components::Button;
-use gftd_ui::dsl::{Attribute, Element, Event};
+use hokusai_ui::components::Button;
+use hokusai_ui::dsl::{Attribute, Element, Event};
 use std::collections::HashMap;
 
 #[test]

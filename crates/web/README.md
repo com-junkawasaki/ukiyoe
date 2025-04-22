@@ -50,7 +50,7 @@ Then navigate to `http://localhost:8000` in your browser.
 
 ## Integration with GFTD Engine
 
-This web frontend serves as a demonstration of how the GFTD UI components can be used with a reactive web framework like Sycamore. The components in this crate are Sycamore versions of the native GFTD UI components defined in the `gftd-ui` crate.
+This web frontend serves as a demonstration of how the GFTD UI components can be used with a reactive web framework like Sycamore. The components in this crate are Sycamore versions of the native GFTD UI components defined in the `hokusai-ui` crate.
 
 ## Notes
 

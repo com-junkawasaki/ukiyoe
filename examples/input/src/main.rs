@@ -1,15 +1,15 @@
 use anyhow::Result;
-use gftd_backends::wgpu::WgpuBackend;
-use gftd_core::app::{Application, WindowConfig};
-use gftd_core::elm::{Cmd, Model, Msg, Sub, Update};
-use gftd_core::renderer::Renderer;
-use gftd_pal::event::{Event, Key, WindowEvent};
-use gftd_ui::components::{
+use hokusai_backends::wgpu::WgpuBackend;
+use hokusai_core::app::{Application, WindowConfig};
+use hokusai_core::elm::{Cmd, Model, Msg, Sub, Update};
+use hokusai_core::renderer::Renderer;
+use hokusai_pal::event::{Event, Key, WindowEvent};
+use hokusai_ui::components::{
     Button, Checkbox, Container, GridContainer, ListView, RadioButton, Select, Text,
 };
-use gftd_ui::dsl::{Element, Event as UiEvent};
-use gftd_ui::layout::{Direction, Layout};
-use gftd_ui::styling::Style;
+use hokusai_ui::dsl::{Element, Event as UiEvent};
+use hokusai_ui::layout::{Direction, Layout};
+use hokusai_ui::styling::Style;
 use std::collections::HashMap;
 
 // Input form model
@@ -135,13 +135,13 @@ impl Update for FormModel {
                 // Name text field
                 Element::TextField {
                     attributes: vec![
-                        gftd_ui::dsl::Attribute::String(
+                        hokusai_ui::dsl::Attribute::String(
                             "placeholder".to_string(),
                             "Enter your name".to_string(),
                         ),
-                        gftd_ui::dsl::Attribute::Number("width".to_string(), 300.0),
-                        gftd_ui::dsl::Attribute::Number("height".to_string(), 30.0),
-                        gftd_ui::dsl::Attribute::Style(Style {
+                        hokusai_ui::dsl::Attribute::Number("width".to_string(), 300.0),
+                        hokusai_ui::dsl::Attribute::Number("height".to_string(), 30.0),
+                        hokusai_ui::dsl::Attribute::Style(Style {
                             margin_bottom: Some(15.0),
                             border_width: Some(1.0),
                             border_color: Some([0.7, 0.7, 0.7, 1.0]),
@@ -166,13 +166,13 @@ impl Update for FormModel {
                 // Email text field
                 Element::TextField {
                     attributes: vec![
-                        gftd_ui::dsl::Attribute::String(
+                        hokusai_ui::dsl::Attribute::String(
                             "placeholder".to_string(),
                             "Enter your email".to_string(),
                         ),
-                        gftd_ui::dsl::Attribute::Number("width".to_string(), 300.0),
-                        gftd_ui::dsl::Attribute::Number("height".to_string(), 30.0),
-                        gftd_ui::dsl::Attribute::Style(Style {
+                        hokusai_ui::dsl::Attribute::Number("width".to_string(), 300.0),
+                        hokusai_ui::dsl::Attribute::Number("height".to_string(), 30.0),
+                        hokusai_ui::dsl::Attribute::Style(Style {
                             margin_bottom: Some(20.0),
                             border_width: Some(1.0),
                             border_color: Some([0.7, 0.7, 0.7, 1.0]),

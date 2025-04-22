@@ -33,7 +33,7 @@ pub fn ListView<'a, G: GenericNode>(props: ListViewProps<'a, G>) -> Template<G> 
 
     template! {
         div(
-            class=format!("gftd-list-view {}", props.class),
+            class=format!("hokusai-list-view {}", props.class),
             style=format!("height: {}; width: {}; overflow-y: auto; overflow-x: hidden;", props.height, props.width)
         ) {
             div(style=format!("display: flex; flex-direction: column; gap: {}", props.item_gap)) {
@@ -43,7 +43,7 @@ pub fn ListView<'a, G: GenericNode>(props: ListViewProps<'a, G>) -> Template<G> 
                         let index = index;
                         template! {
                             div(
-                                class="gftd-list-item",
+                                class="hokusai-list-item",
                                 on:click=move |_| item_clicked(index)
                             ) {
                                 (item)

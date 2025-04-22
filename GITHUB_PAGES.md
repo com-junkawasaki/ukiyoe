@@ -5,7 +5,7 @@
 ## デモサイトの URL
 
 デモサイトは次の URL でアクセスできます：
-[https://yourusername.github.io/render.gftd.co.jp](https://yourusername.github.io/render.gftd.co.jp)
+[https://yourusername.github.io/render.hokusai.co.jp](https://yourusername.github.io/render.hokusai.co.jp)
 
 ※ `yourusername` を実際の GitHub ユーザー名に置き換えてください。
 
@@ -44,7 +44,7 @@ docs/
 ├── styles.css        # スタイルシート
 ├── script.js         # メインの JavaScript ファイル
 ├── wasm/             # WASM モジュール（実際のデプロイ用）
-│   └── gftd_ui.js    # WASM モジュールプレースホルダー
+│   └── hokusai_ui.js    # WASM モジュールプレースホルダー
 ├── .nojekyll         # Jekyll 処理を無効化するファイル
 └── README.md         # デモサイトの説明
 ```

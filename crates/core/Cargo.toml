@@ -1,5 +1,5 @@
 [package]
-name = "gftd-core"
+name = "hokusai-core"
 version = "0.1.0"
 edition = "2021"
 authors = ["GFTD Team"]
@@ -13,7 +13,7 @@ thiserror = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 
 # Platform abstraction
-gftd-pal = { path = "../pal" }
+hokusai-pal = { path = "../pal" }
 
 # Math
 glam = "0.25"

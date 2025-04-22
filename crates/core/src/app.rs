@@ -3,7 +3,7 @@
 //! This module provides a high-level wrapper for applications.
 
 use anyhow::Result;
-use gftd_pal::{EventLoop, InputState, Window};
+use hokusai_pal::{EventLoop, InputState, Window};
 
 use crate::elm::{ElmApp, Update, View};
 use crate::model::Model;
@@ -209,7 +209,7 @@ where
     /// Build the application
     pub fn build(self) -> anyhow::Result<App<M, U, V, R>> {
         // Create window and event loop
-        let (window, event_loop) = gftd_pal::create_window(&self.title, self.width, self.height)?;
+        let (window, event_loop) = hokusai_pal::create_window(&self.title, self.width, self.height)?;
 
         // Create the app
         let mut app = App::new(window, event_loop)?;

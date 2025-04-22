@@ -1,4 +1,4 @@
-use gftd_pal::window::{WindowBuilder, WindowEvent};
+use hokusai_pal::window::{WindowBuilder, WindowEvent};
 
 /// 重要度: 5 - WindowBuilderの設定が正しく設定されていることを確認
 #[test]

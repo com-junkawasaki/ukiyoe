@@ -1,5 +1,5 @@
 [package]
-name = "gftd-input-example"
+name = "hokusai-input-example"
 version = "0.1.0"
 edition = "2021"
 description = "Input controls example for GFTD Render Engine"
@@ -9,10 +9,10 @@ license = "MIT"
 [dependencies]
 anyhow = { workspace = true }
 log = { workspace = true }
-gftd-core = { path = "../../crates/core" }
-gftd-ui = { path = "../../crates/ui" }
-gftd-pal = { path = "../../crates/pal" }
-gftd-backends = { path = "../../crates/backends" }
+hokusai-core = { path = "../../crates/core" }
+hokusai-ui = { path = "../../crates/ui" }
+hokusai-pal = { path = "../../crates/pal" }
+hokusai-backends = { path = "../../crates/backends" }
 winit = { workspace = true }
 wgpu = { workspace = true }
 

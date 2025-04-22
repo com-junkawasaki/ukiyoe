@@ -35,7 +35,7 @@ pub fn Text<'a, G: GenericNode>(props: TextProps<'a>) -> Template<G> {
 
     template! {
         p(
-            class=format!("gftd-text {}", props.class),
+            class=format!("hokusai-text {}", props.class),
             style=style
         ) {
             (props.content)

@@ -19,12 +19,12 @@ If you want to run this demo locally:
 
 1. Clone the repository:
    ```
-   git clone https://github.com/yourusername/render.gftd.co.jp.git
+   git clone https://github.com/yourusername/render.hokusai.co.jp.git
    ```
 
 2. Navigate to the docs directory:
    ```
-   cd render.gftd.co.jp/docs
+   cd render.hokusai.co.jp/docs
    ```
 
 3. Serve the files using a local web server. For example, with Python:
@@ -61,7 +61,7 @@ To publish this demo on GitHub Pages:
 1. Push the repository to GitHub
 2. Go to the repository settings
 3. Under "GitHub Pages", set the source to the `docs` folder on the main branch
-4. The site will be available at `https://yourusername.github.io/render.gftd.co.jp`
+4. The site will be available at `https://yourusername.github.io/render.hokusai.co.jp`
 
 # Hokusai - GitHub Pages Site
 

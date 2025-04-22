@@ -5,10 +5,10 @@ edition = "2021"
 
 [dependencies]
 anyhow = { workspace = true }
-gftd-backends = { path = "../../crates/backends" }
-gftd-core = { path = "../../crates/core" }
-gftd-pal = { path = "../../crates/pal" }
-gftd-ui = { path = "../../crates/ui" }
+hokusai-backends = { path = "../../crates/backends" }
+hokusai-core = { path = "../../crates/core" }
+hokusai-pal = { path = "../../crates/pal" }
+hokusai-ui = { path = "../../crates/ui" }
 log = { workspace = true }
 glam = { workspace = true }
 winit = { workspace = true }

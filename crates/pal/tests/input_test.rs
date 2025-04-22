@@ -1,4 +1,4 @@
-use gftd_pal::input::{
+use hokusai_pal::input::{
     InputState, KeyCode, KeyboardState, Modifiers, MouseButton, MouseState, TouchInput, TouchPhase,
 };
 

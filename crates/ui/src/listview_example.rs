@@ -1,13 +1,13 @@
 #[cfg(feature = "core")]
-use gftd_core::scene::{NodeId, Scene, VisualData};
+use hokusai_core::scene::{NodeId, Scene, VisualData};
 #[cfg(feature = "core")]
-use gftd_core::elm::{ElmApp, Update, View};
+use hokusai_core::elm::{ElmApp, Update, View};
 #[cfg(feature = "core")]
-use gftd_core::model::Model;
+use hokusai_core::model::Model;
 #[cfg(feature = "core")]
-use gftd_core::message::Message;
+use hokusai_core::message::Message;
 #[cfg(all(feature = "core", feature = "pal"))]
-use gftd_pal::{Event, EventLoop, InputState, VirtualKeyCode, Window, WindowEvent};
+use hokusai_pal::{Event, EventLoop, InputState, VirtualKeyCode, Window, WindowEvent};
 
 #[cfg(not(feature = "core"))]
 use crate::mock::scene::{NodeId, Scene, VisualData};

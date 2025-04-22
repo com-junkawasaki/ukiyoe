@@ -1,5 +1,5 @@
 [package]
-name = "gftd-backends"
+name = "hokusai-backends"
 version = "0.1.0"
 edition = "2021"
 description = "Rendering backends for GFTD Render Engine"

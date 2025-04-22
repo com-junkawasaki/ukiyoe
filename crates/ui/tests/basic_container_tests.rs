@@ -1,6 +1,6 @@
-use gftd_ui::components::BasicContainer;
-use gftd_ui::dsl::{Attribute, Element};
-use gftd_ui::layout::Layout;
+use hokusai_ui::components::BasicContainer;
+use hokusai_ui::dsl::{Attribute, Element};
+use hokusai_ui::layout::Layout;
 
 #[test]
 fn test_basic_container_creation() {

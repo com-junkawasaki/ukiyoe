@@ -1,10 +1,10 @@
 use anyhow::Result;
-use gftd_core::{Message, Model, Update};
+use hokusai_core::{Message, Model, Update};
 use std::time::Instant;
 
 // Re-export the main types for tests
 #[cfg(feature = "ui")]
-pub use gftd_ui;
+pub use hokusai_ui;
 
 // Define our app's model
 #[derive(Debug, Clone, PartialEq)]

@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 // このテストはプラットフォーム固有の実装に依存せず、window モジュールの基本的な型のみをテスト
-use gftd_pal::window::{WindowBuilder, WindowEvent};
+use hokusai_pal::window::{WindowBuilder, WindowEvent};
 
 /// 重要度: 5 - WindowEventの基本機能
 #[test]

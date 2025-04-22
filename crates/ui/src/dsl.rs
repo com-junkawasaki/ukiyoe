@@ -9,7 +9,7 @@ use std::collections::HashMap;
 #[cfg(not(feature = "core"))]
 use crate::mock::scene::{Node, NodeId, Scene, VisualData};
 #[cfg(feature = "core")]
-use gftd_core::scene::{Node, NodeId, Scene, VisualData};
+use hokusai_core::scene::{Node, NodeId, Scene, VisualData};
 
 use crate::layout::Layout;
 use crate::styling::Style;

@@ -1,4 +1,4 @@
-use gftd_pal::window::WindowBuilder;
+use hokusai_pal::window::WindowBuilder;
 
 /// 重要度: 4 - ウィンドウビルダーのチェーン設定のテスト
 #[test]

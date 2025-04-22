@@ -1,6 +1,6 @@
 #![cfg(target_arch = "wasm32")]
 
-use gftd_pal::*;
+use hokusai_pal::*;
 use wasm_bindgen_test::*;
 
 wasm_bindgen_test_configure!(run_in_browser);

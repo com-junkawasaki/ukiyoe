@@ -23,9 +23,9 @@ rand = { version = "0.8.5", features = ["small_rng"] }
 getrandom = { version = "0.2.6", features = ["js"] }
 
 # Hokusai dependencies
-gftd-core = { path = "../core" }
-gftd-pal = { path = "../pal" }
-gftd-backends = { path = "../backends" }
+hokusai-core = { path = "../core" }
+hokusai-pal = { path = "../pal" }
+hokusai-backends = { path = "../backends" }
 
 # For error display
 console_error_panic_hook = { version = "0.1.7", optional = true }

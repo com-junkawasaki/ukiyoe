@@ -1,6 +1,6 @@
 mod mocks;
 
-use gftd_pal::*;
+use hokusai_pal::*;
 use mockall::predicate::*;
 use mocks::*;
 

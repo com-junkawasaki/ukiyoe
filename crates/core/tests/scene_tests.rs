@@ -1,4 +1,4 @@
-use gftd_core::scene::Scene;
+use hokusai_core::scene::Scene;
 
 #[test]
 fn test_scene_node_creation() {

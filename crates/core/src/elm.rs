@@ -10,7 +10,7 @@ use std::time::Instant;
 use crate::model::Model;
 use crate::renderer::{RenderContext, RenderStats, Renderer};
 use crate::scene::{NodeId, Scene};
-use gftd_pal::InputState;
+use hokusai_pal::InputState;
 
 /// Update trait for ELM applications
 pub trait Update<M>

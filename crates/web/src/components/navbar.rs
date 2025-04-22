@@ -3,7 +3,7 @@ use sycamore::prelude::*;
 #[component]
 pub fn Navbar<G: GenericNode>() -> Template<G> {
     template! {
-        nav(class="gftd-navbar") {
+        nav(class="hokusai-navbar") {
             div(class="navbar-brand") {
                 h1 { "GFTD UI Framework" }
             }

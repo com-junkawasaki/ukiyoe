@@ -17,7 +17,7 @@ use crate::common::{
     SamplerDescriptor, ShaderType, TextureDescriptor, TextureFormat, TextureUsage,
 };
 
-/// Convert from gftd texture format to wgpu texture format
+/// Convert from hokusai texture format to wgpu texture format
 fn to_wgpu_texture_format(format: TextureFormat) -> wgpu::TextureFormat {
     match format {
         TextureFormat::RGBA8Unorm => wgpu::TextureFormat::Rgba8Unorm,
@@ -35,7 +35,7 @@ fn to_wgpu_texture_format(format: TextureFormat) -> wgpu::TextureFormat {
     }
 }
 
-/// Convert from gftd texture usage to wgpu texture usage
+/// Convert from hokusai texture usage to wgpu texture usage
 fn to_wgpu_texture_usage(usage: TextureUsage) -> wgpu::TextureUsages {
     let mut result = wgpu::TextureUsages::empty();
 
@@ -62,7 +62,7 @@ fn to_wgpu_texture_usage(usage: TextureUsage) -> wgpu::TextureUsages {
     result
 }
 
-/// Convert from gftd filter mode to wgpu filter mode
+/// Convert from hokusai filter mode to wgpu filter mode
 fn to_wgpu_filter_mode(mode: FilterMode) -> wgpu::FilterMode {
     match mode {
         FilterMode::Nearest => wgpu::FilterMode::Nearest,
@@ -70,7 +70,7 @@ fn to_wgpu_filter_mode(mode: FilterMode) -> wgpu::FilterMode {
     }
 }
 
-/// Convert from gftd address mode to wgpu address mode
+/// Convert from hokusai address mode to wgpu address mode
 fn to_wgpu_address_mode(mode: AddressMode) -> wgpu::AddressMode {
     match mode {
         AddressMode::ClampToEdge => wgpu::AddressMode::ClampToEdge,

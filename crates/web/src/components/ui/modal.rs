@@ -35,16 +35,16 @@ pub fn Modal<'a, G: GenericNode>(props: ModalProps<'a, G>) -> Template<G> {
         (if *props.visible.get() {
             template! {
                 div(
-                    class="gftd-modal-backdrop",
+                    class="hokusai-modal-backdrop",
                     on:click=on_backdrop_click,
                     style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000;"
                 ) {
                     div(
-                        class=format!("gftd-modal {}", props.class),
+                        class=format!("hokusai-modal {}", props.class),
                         on:click=stop_propagation,
                         style=format!("background-color: white; border-radius: 8px; padding: 20px; width: {}; max-width: 90%; max-height: 90vh; overflow-y: auto;", props.width)
                     ) {
-                        div(class="gftd-modal-header", style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;") {
+                        div(class="hokusai-modal-header", style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;") {
                             (if let Some(title) = props.title {
                                 template! {
                                     h3(style="margin: 0;") { (title) }
@@ -53,12 +53,12 @@ pub fn Modal<'a, G: GenericNode>(props: ModalProps<'a, G>) -> Template<G> {
                                 template! { }
                             })
                             button(
-                                class="gftd-modal-close",
+                                class="hokusai-modal-close",
                                 on:click=|_| (props.on_close)(),
                                 style="background: none; border: none; font-size: 18px; cursor: pointer;"
                             ) { "×" }
                         }
-                        div(class="gftd-modal-content") {
+                        div(class="hokusai-modal-content") {
                             (props.children.call())
                         }
                     }

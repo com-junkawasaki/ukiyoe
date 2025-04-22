@@ -1,4 +1,4 @@
-use gftd_pal::*;
+use hokusai_pal::*;
 
 /// 重要度: 5 - 入力イベントの状態更新の検証
 #[test]

@@ -1,5 +1,5 @@
 [package]
-name = "gftd-basic-example"
+name = "hokusai-basic-example"
 version = "0.1.0"
 edition = "2021"
 description = "Basic example for GFTD Render Engine"
@@ -8,19 +8,19 @@ description = "Basic example for GFTD Render Engine"
 path = "src/lib.rs"
 
 [[bin]]
-name = "gftd-basic-example"
+name = "hokusai-basic-example"
 path = "src/main.rs"
 
 [features]
 default = ["ui"]
-ui = ["gftd-ui"]
+ui = ["hokusai-ui"]
 
 [dependencies]
 anyhow = { workspace = true }
-gftd-core = { path = "../../crates/core" }
-gftd-ui = { path = "../../crates/ui", optional = true }
-gftd-pal = { path = "../../crates/pal" }
-gftd-backends = { path = "../../crates/backends" }
+hokusai-core = { path = "../../crates/core" }
+hokusai-ui = { path = "../../crates/ui", optional = true }
+hokusai-pal = { path = "../../crates/pal" }
+hokusai-backends = { path = "../../crates/backends" }
 winit = { workspace = true }
 env_logger = "0.10"
 log = { workspace = true }

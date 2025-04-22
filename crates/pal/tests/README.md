@@ -19,19 +19,19 @@
 基本的なテスト実行:
 
 ```
-cargo test --package gftd-pal
+cargo test --package hokusai-pal
 ```
 
 特定のテストファイルのみ実行:
 
 ```
-cargo test --package gftd-pal --test input_test
+cargo test --package hokusai-pal --test input_test
 ```
 
 出力を表示するテスト実行:
 
 ```
-cargo test --package gftd-pal --test input_test -- --show-output
+cargo test --package hokusai-pal --test input_test -- --show-output
 ```
 
 ## 既知の問題

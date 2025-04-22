@@ -85,7 +85,7 @@ UI フレームワークの機能を体験できるデモサイトを GitHub Pag
 ## プロジェクト構造
 
 ```
-gftd-render/
+hokusai-render/
 ├── crates/
 │   ├── backends/     # レンダリングバックエンド
 │   │   └── src/
@@ -139,7 +139,7 @@ cargo build
 cargo build --release
 
 # 基本サンプルの実行
-cargo run --package gftd-basic-example
+cargo run --package hokusai-basic-example
 ```
 
 ## キーボードショートカット（基本サンプル）
@@ -160,7 +160,7 @@ cargo run --package gftd-basic-example
 基本的なカウンターアプリケーションで、ELMアーキテクチャの基本的な使い方を示しています。カウンターの増減、リセット、undo/redo機能を含みます。
 
 ```bash
-cargo run --package gftd-basic-example
+cargo run --package hokusai-basic-example
 ```
 
 ### テクスチャサンプル (examples/texture)
@@ -168,7 +168,7 @@ cargo run --package gftd-basic-example
 テクスチャのロードと表示、シェーダーエフェクトの適用方法を示すサンプルです。
 
 ```bash
-cargo run --package gftd-texture-example
+cargo run --package hokusai-texture-example
 ```
 
 ### 入力フォームサンプル (examples/input)
@@ -176,7 +176,7 @@ cargo run --package gftd-texture-example
 テキストフィールドなどの入力コントロールを使用したフォームアプリケーションのサンプルです。入力検証やフォーム送信の基本的な仕組みを示しています。
 
 ```bash
-cargo run --package gftd-input-example
+cargo run --package hokusai-input-example
 ```
 
 ## プロジェクト評価（2024年6月7日現在）

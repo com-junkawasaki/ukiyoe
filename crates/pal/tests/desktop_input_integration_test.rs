@@ -3,14 +3,14 @@
     not(any(target_os = "ios", target_os = "android"))
 ))]
 
-use gftd_pal::event::InputEvent;
-use gftd_pal::*;
+use hokusai_pal::event::InputEvent;
+use hokusai_pal::*;
 
 /// 重要度: 5 - デスクトッププラットフォームでの入力処理の統合テスト
 #[test]
 fn test_desktop_input_integration() {
     // デスクトッププラットフォームの初期化
-    match gftd_pal::init() {
+    match hokusai_pal::init() {
         Ok(_) => (),
         Err(e) => {
             println!(
@@ -22,7 +22,7 @@ fn test_desktop_input_integration() {
     }
 
     // ウィンドウとイベントループの作成
-    let (_window, mut event_loop) = match gftd_pal::create_window("Input Test", 640, 480) {
+    let (_window, mut event_loop) = match hokusai_pal::create_window("Input Test", 640, 480) {
         Ok((w, e)) => (w, e),
         Err(e) => {
             println!(

@@ -33,7 +33,7 @@ pub fn Container<'a, G: GenericNode>(props: ContainerProps<'a, G>) -> Template<G
 
     template! {
         div(
-            class=format!("gftd-container {}", props.class),
+            class=format!("hokusai-container {}", props.class),
             style=style
         ) {
             (props.children.call())

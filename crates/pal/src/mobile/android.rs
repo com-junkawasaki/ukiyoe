@@ -19,7 +19,7 @@ mod ffi {
 
     // JNI method declarations that would be implemented in Java/Kotlin
     #[no_mangle]
-    pub extern "C" fn Java_com_gftd_render_NativeRenderer_init(
+    pub extern "C" fn Java_com_hokusai_render_NativeRenderer_init(
         env: JNIEnv,
         _class: JClass,
     ) -> jint {
@@ -28,7 +28,7 @@ mod ffi {
     }
 
     #[no_mangle]
-    pub extern "C" fn Java_com_gftd_render_NativeRenderer_createSurface(
+    pub extern "C" fn Java_com_hokusai_render_NativeRenderer_createSurface(
         env: JNIEnv,
         _class: JClass,
         width: jint,
@@ -40,7 +40,7 @@ mod ffi {
     }
 
     #[no_mangle]
-    pub extern "C" fn Java_com_gftd_render_NativeRenderer_handleTouchEvent(
+    pub extern "C" fn Java_com_hokusai_render_NativeRenderer_handleTouchEvent(
         env: JNIEnv,
         _class: JClass,
         action: jint,
@@ -69,7 +69,7 @@ mod ffi {
     }
 
     #[no_mangle]
-    pub extern "C" fn Java_com_gftd_render_NativeRenderer_handleOrientationChange(
+    pub extern "C" fn Java_com_hokusai_render_NativeRenderer_handleOrientationChange(
         env: JNIEnv,
         _class: JClass,
         is_landscape: jint,
@@ -79,7 +79,7 @@ mod ffi {
     }
 
     #[no_mangle]
-    pub extern "C" fn Java_com_gftd_render_NativeRenderer_handleLifecycleEvent(
+    pub extern "C" fn Java_com_hokusai_render_NativeRenderer_handleLifecycleEvent(
         env: JNIEnv,
         _class: JClass,
         event_type: jint,

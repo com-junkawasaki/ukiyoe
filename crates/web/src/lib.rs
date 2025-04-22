@@ -6,17 +6,17 @@ use anyhow::{Result as AnyhowResult, anyhow};
 use rand::Rng;
 
 // Hokusai backend imports for common types
-use gftd_backends::common::{
+use hokusai_backends::common::{
     RenderBackend, RenderCommand, RenderTarget, ShaderType, VertexFormat,
 };
 
 // Import WebAssembly-specific backend
 #[cfg(target_arch = "wasm32")]
-use gftd_backends::WasmBackend;
+use hokusai_backends::WasmBackend;
 
 // Import WebAssembly-specific types from the backend
 #[cfg(target_arch = "wasm32")]
-use gftd_backends::{
+use hokusai_backends::{
     BlendState, BlendFactor, BlendOperation, BlendComponent,
     VertexAttribute, BufferDescriptor, BufferUsage,
     BindGroupLayoutEntry, BindingResource, BindGroupEntry,

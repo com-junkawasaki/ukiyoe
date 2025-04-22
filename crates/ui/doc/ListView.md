@@ -9,7 +9,7 @@ The ListView component provides a flexible and efficient way to display collecti
 ### Creating a ListView
 
 ```rust
-use gftd_ui::components::{ListView, Element};
+use hokusai_ui::components::{ListView, Element};
 
 // Create a vertical ListView (default)
 let mut list = ListView::new();
@@ -157,7 +157,7 @@ let element: Element = list.into();
 ## Complete Example
 
 ```rust
-use gftd_ui::components::{ListView, Element, StyleProperties, Spacing};
+use hokusai_ui::components::{ListView, Element, StyleProperties, Spacing};
 
 // Create a styled, scrollable list with custom dimensions
 let mut list = ListView::new()

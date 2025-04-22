@@ -4,7 +4,7 @@
 mod tests {
     use crate::prelude::*;
     #[cfg(feature = "core")]
-    use gftd_core::scene::{Scene, NodeId, VisualData};
+    use hokusai_core::scene::{Scene, NodeId, VisualData};
 
     #[test]
     fn test_tab_container_creation() {

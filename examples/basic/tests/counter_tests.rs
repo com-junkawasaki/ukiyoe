@@ -1,8 +1,8 @@
 use anyhow::Result;
-use gftd_core::{Message, Model, Update};
+use hokusai_core::{Message, Model, Update};
 
 // Import the model and updater from the main code
-use gftd_basic_example::{CounterMessage, CounterModel, CounterUpdater};
+use hokusai_basic_example::{CounterMessage, CounterModel, CounterUpdater};
 
 #[test]
 fn test_increment() -> Result<()> {
