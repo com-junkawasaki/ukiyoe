@@ -1,0 +1,98 @@
+{
+  "ontologyRid": "ri.ontology.main.ontology.com-junkawasaki-ukiyoe-v1",
+  "ontologyApiName": "comJunkawasakiUkiyoe",
+  "ontologySha256": "d992f771433bad56da2f2fee90b3fb7e34fbf992db8cdeb7bd13364bad78267d",
+  "ontologyMetadataSha256": "d73505765530f0600e17fc5506587e1307c4dfff4679085b7a9b9cd5c2d7777c",
+  "sdkTreeSha256": "e2b8d4196ec299e23e8df78a1286b3f6fb4d67cf7fa60605b6e9ef8fec1305be",
+  "fileCount": 22,
+  "files": [
+    {
+      "path": "sdk/OntologyMetadata.ts",
+      "sha256": "7656d5a34e4194f1e98c05d3ee355418ee5dae2d79e3934073fab88d70cd537f"
+    },
+    {
+      "path": "sdk/index.ts",
+      "sha256": "22b23b17083fa0f80094d2b22002a0cd3b2a9fee4e1337baf706beedbeb2f4d5"
+    },
+    {
+      "path": "sdk/ontology/actions.ts",
+      "sha256": "09a4e7df2a24f992516eb451245df5164c1d3e0fe73bad9eb9d2803eaaee2031"
+    },
+    {
+      "path": "sdk/ontology/actions/compileDslArtifact.ts",
+      "sha256": "3b6344f34989d33b05011f9fb2656845d6548010af6460d013196611931818e8"
+    },
+    {
+      "path": "sdk/ontology/actions/registerRenderPipeline.ts",
+      "sha256": "a9fd0e403471046ee0b55c932866928e155c43ea9064b5faa439558b5e3abdcd"
+    },
+    {
+      "path": "sdk/ontology/actions/spawnSceneEntity.ts",
+      "sha256": "d59a4e7e344ce054322d5f0b3c92db00bf61f8b02cffc2c933db95237be89332"
+    },
+    {
+      "path": "sdk/ontology/actions/toggleUiOverlay.ts",
+      "sha256": "16d701a1a328dd2d65ae38a552922af8a67663d4de68f9da836c2eae82bcae01"
+    },
+    {
+      "path": "sdk/ontology/actions/transitionEngineState.ts",
+      "sha256": "91c03dabaee8c02c7a141a0d3846c46bb7daac921cea5292a9f2f97fc80bc92d"
+    },
+    {
+      "path": "sdk/ontology/actions/uploadTextureResource.ts",
+      "sha256": "d50d6ed4cb2f4247dd3e172b6b91dc24d91dba13ec776eb8bac88a877a90408b"
+    },
+    {
+      "path": "sdk/ontology/agents.ts",
+      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+    },
+    {
+      "path": "sdk/ontology/interfaces.ts",
+      "sha256": "880015bae18831f601d8d4b2bac91a534e2cc2b1b79c6e75658dbf90cf86e3b5"
+    },
+    {
+      "path": "sdk/ontology/interfaces/DomainGovernedArtifact.ts",
+      "sha256": "ac53fde8353c9801d02af7d3d3bfeb11ad11ae20d715e847a3bde7fb8a24ea8b"
+    },
+    {
+      "path": "sdk/ontology/objects.ts",
+      "sha256": "dc32bd4d60978cdfadc566a252d88970aabc9963e2ab5835331a9d95e37f8d88"
+    },
+    {
+      "path": "sdk/ontology/objects/DslArtifact.ts",
+      "sha256": "61037f4c3e872257f01a13cf6304c36f733191f027acb021f026b860844be122"
+    },
+    {
+      "path": "sdk/ontology/objects/EngineStateMachine.ts",
+      "sha256": "45f08b527a7cf634959fea9419118832c0c53c8f304c6812771cdcd5a3092d17"
+    },
+    {
+      "path": "sdk/ontology/objects/RenderPipeline.ts",
+      "sha256": "47897e63498090dd5b3e2a493228202ec3b84cdcd64f676cf4fb242aa2241b5c"
+    },
+    {
+      "path": "sdk/ontology/objects/RepositoryAnchor.ts",
+      "sha256": "f646b15db2886dd1a086735540e6a9e5ce402d706b79c52d709c0b9ecfc2b7f4"
+    },
+    {
+      "path": "sdk/ontology/objects/SceneEntity.ts",
+      "sha256": "7cf84f86ffeb187f2788476202902ad8fbc9fb1aed731d11d10706368b9c3008"
+    },
+    {
+      "path": "sdk/ontology/objects/SekaiShushuDomain.ts",
+      "sha256": "fe9a41047e6e08465aa0a49184794e3f516b494dc43259fdb8c1db278ca570d2"
+    },
+    {
+      "path": "sdk/ontology/objects/TextureResource.ts",
+      "sha256": "573c2bbfe0563143c9d3e180b103de2045f8c17ff2e66e30a85c8aae3a6cf50a"
+    },
+    {
+      "path": "sdk/ontology/objects/UiOverlay.ts",
+      "sha256": "a67fadcca2908254674441e555fe7f624726b57999a754e59272c70ff2e9d84d"
+    },
+    {
+      "path": "sdk/ontology/queries.ts",
+      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+    }
+  ]
+}

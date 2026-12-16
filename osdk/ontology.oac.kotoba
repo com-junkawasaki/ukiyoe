@@ -1,0 +1,142 @@
+; Pure Kotoba S-form Companion Ontology for com-junkawasaki/ukiyoe
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology com.junkawasaki.hokusairenderingengine.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:verification-state :hypothesis)
+  (:as-of "2026-12-16")
+  (:authority "com-junkawasaki/ukiyoe")
+  (:iri-base "https://itonami.cloud/ns/hokusai-rendering-engine#")
+  (:imports ["lang/ontology-as-code.kotoba" "west-manifest/docs/process-cycle/ontology/oac/governance-core.kotoba" "itonami/ontology/oac-keisan-shushu.kotoba"])
+
+  (class :hokusai-rendering-engine/EngineStateMachine
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :hokusai-rendering-engine/entityId)
+    (:required [:hokusai-rendering-engine/entityId :hokusai-rendering-engine/stateName :hokusai-rendering-engine/currentState :hokusai-rendering-engine/transitionCount :hokusai-rendering-engine/lastTransitionAt :hokusai-rendering-engine/isRunning])
+    (:invariant "An EngineStateMachine must never transition from ShuttingDown to Running; once shutdown begins, only terminal states are reachable.")
+    (:meaning "Guards valid state transitions within the engine state machine."))
+
+  (class :hokusai-rendering-engine/RenderPipeline
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :hokusai-rendering-engine/entityId)
+    (:required [:hokusai-rendering-engine/entityId :hokusai-rendering-engine/pipelineName :hokusai-rendering-engine/shaderStageCount :hokusai-rendering-engine/swapchainFormat :hokusai-rendering-engine/renderPassCount :hokusai-rendering-engine/isGpuBound])
+    (:invariant "A RenderPipeline with isGpuBound=false must not be submitted to the swapchain; all bound textures must have isUploaded=true.")
+    (:meaning "Ensures render pipelines are properly bound to GPU resources before frame submission."))
+
+  (class :hokusai-rendering-engine/SceneEntity
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :hokusai-rendering-engine/entityId)
+    (:required [:hokusai-rendering-engine/entityId :hokusai-rendering-engine/entityLabel :hokusai-rendering-engine/componentCount :hokusai-rendering-engine/transformMatrix :hokusai-rendering-engine/isVisible :hokusai-rendering-engine/spawnedAt])
+    (:invariant "Every SceneEntity must be linked to exactly one EngineStateMachine; orphaned entities without an owning engine are invalid.")
+    (:meaning "Maintains referential integrity between scene entities and their owning engine."))
+
+  (class :hokusai-rendering-engine/DslArtifact
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :hokusai-rendering-engine/entityId)
+    (:required [:hokusai-rendering-engine/entityId :hokusai-rendering-engine/sourcePath :hokusai-rendering-engine/generatedRustPath :hokusai-rendering-engine/parseErrorCount :hokusai-rendering-engine/cssClassCount :hokusai-rendering-engine/lastCompiledAt])
+    (:invariant "A DslArtifact with parseErrorCount > 0 must not have a valid generatedRustPath; compilation output is only produced when parseErrorCount equ")
+    (:meaning "Prevents code generation from proceeding when parse errors exist."))
+
+  (class :hokusai-rendering-engine/UiOverlay
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :hokusai-rendering-engine/entityId)
+    (:required [:hokusai-rendering-engine/entityId :hokusai-rendering-engine/overlayLabel :hokusai-rendering-engine/elementCount :hokusai-rendering-engine/styleSheetSize :hokusai-rendering-engine/isActive :hokusai-rendering-engine/lastUpdatedAt])
+    (:invariant "The sum of memoryBytes across all TextureResources bound to a single RenderPipeline must not exceed the configured GPU memory budget.")
+    (:meaning "Enforces GPU memory constraints across texture resources."))
+
+  (class :hokusai-rendering-engine/TextureResource
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :hokusai-rendering-engine/entityId)
+    (:required [:hokusai-rendering-engine/entityId :hokusai-rendering-engine/textureLabel :hokusai-rendering-engine/widthPx :hokusai-rendering-engine/heightPx :hokusai-rendering-engine/memoryBytes :hokusai-rendering-engine/isUploaded])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A GPU texture resource managed by the texture state machine, tracking upload status and memory allocation."))
+
+  (relation :hokusai-rendering-engine/pipelineBelongsToEngine
+    (:from :hokusai-rendering-engine/RenderPipeline)
+    (:to :hokusai-rendering-engine/EngineStateMachine)
+    (:foreign-key :hokusai-rendering-engine/entityId))
+
+  (relation :hokusai-rendering-engine/entityInSceneGraph
+    (:from :hokusai-rendering-engine/SceneEntity)
+    (:to :hokusai-rendering-engine/EngineStateMachine)
+    (:foreign-key :hokusai-rendering-engine/entityId))
+
+  (relation :hokusai-rendering-engine/dslGeneratesForEntity
+    (:from :hokusai-rendering-engine/DslArtifact)
+    (:to :hokusai-rendering-engine/SceneEntity)
+    (:foreign-key :hokusai-rendering-engine/entityId))
+
+  (relation :hokusai-rendering-engine/overlayRenderedOnEngine
+    (:from :hokusai-rendering-engine/UiOverlay)
+    (:to :hokusai-rendering-engine/EngineStateMachine)
+    (:foreign-key :hokusai-rendering-engine/entityId))
+
+  (relation :hokusai-rendering-engine/textureUsedByPipeline
+    (:from :hokusai-rendering-engine/TextureResource)
+    (:to :hokusai-rendering-engine/RenderPipeline)
+    (:foreign-key :hokusai-rendering-engine/entityId))
+
+  (cross-relation :hokusai-rendering-engine/hokusaiRenderingEngineToRepositoryAnchor
+    (:from :hokusai-rendering-engine/EngineStateMachine)
+    (:target-ontology "west-manifest.governance-core")
+    (:to :gov/RepositoryAnchor)
+    (:foreign-key :hokusai-rendering-engine/repositoryAnchorId))
+
+  (cross-relation :hokusai-rendering-engine/hokusaiRenderingEngineToCanonicalParent
+    (:from :hokusai-rendering-engine/EngineStateMachine)
+    (:target-ontology "itonami.oac.keisan.shushu")
+    (:to :oac/SekaiShushuDomain)
+    (:foreign-key :hokusai-rendering-engine/canonicalTargetId))
+
+  (action :hokusai-rendering-engine/transition-engine-state
+    (:target :hokusai-rendering-engine/EngineStateMachine)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Advances the engine state machine to a new state (e.g., from Initialized to Running or Running to Paused)."))
+
+  (action :hokusai-rendering-engine/register-render-pipeline
+    (:target :hokusai-rendering-engine/RenderPipeline)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Registers a new wgpu render pipeline with shader stages and binds it to the active GPU device."))
+
+  (action :hokusai-rendering-engine/spawn-scene-entity
+    (:target :hokusai-rendering-engine/SceneEntity)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates a new entity in the scene graph with A-Frame components and attaches it to the engine."))
+
+  (action :hokusai-rendering-engine/compile-dsl-artifact
+    (:target :hokusai-rendering-engine/DslArtifact)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Parses a TSX source file and generates corresponding Rust code for scene or UI composition."))
+
+  (action :hokusai-rendering-engine/upload-texture-resource
+    (:target :hokusai-rendering-engine/TextureResource)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Transfers texture data from CPU memory to GPU memory and marks the resource as uploaded."))
+
+  (action :hokusai-rendering-engine/toggle-ui-overlay
+    (:target :hokusai-rendering-engine/UiOverlay)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Enables or disables the rendering of a UI overlay panel on top of the 3D scene."))
+
+)
