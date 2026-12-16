@@ -1,0 +1,24 @@
+; Markdown Documentation OaC Manifest for com-junkawasaki/ukiyoe
+; Metadata + SHA-256 index only (full-text-held: false, ADR-0093 safe).
+
+(ontology com.junkawasaki.hokusairenderingengine.docs
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:authority "com-junkawasaki/ukiyoe")
+  (:imports ["lang/ontology-as-code.kotoba" "west-manifest/docs/process-cycle/ontology/oac/governance-core.kotoba"])
+  (:md-count 2)
+  (:full-text-held false)
+
+  (instance :gov/DocumentationArtifact :md/doc-1
+    (:md/path "README.md")
+    (:md/role :readme)
+    (:md/bytes 1770)
+    (:md/sha256 "08209c137b8d01cda4675a53671eb828cc17c6765a5451c58f17d4f595eb8173"))
+
+  (instance :gov/DocumentationArtifact :md/doc-2
+    (:md/path "examples/README.md")
+    (:md/role :readme)
+    (:md/bytes 2571)
+    (:md/sha256 "0f45e1544e9d9686fedc8f26804bcda667f6599bf5212da1c75e3ebc00383712"))
+
+)
